@@ -1159,6 +1159,7 @@ function worldName(w: World): string {
   if (w === "pokemon3") return T.hatch.worldPokemon3;
   if (w === "pokemon4") return T.hatch.worldPokemon4;
   if (w === "roco") return T.hatch.worldRoco;
+  if (w === "moc") return T.hatch.worldMoc;
   return T.hatch.worldPokemon;
 }
 

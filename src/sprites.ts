@@ -7,6 +7,7 @@ import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
+import { MOC_FAMILIES, MOC_SPRITES } from "./moc-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
 export type Stage = 1 | 2 | 3;
@@ -49,6 +50,10 @@ export const PAL: Record<Species, Pal> = {
   miao: { base: "#8FBE3C", shade: "#5E8A26", outline: "#263B24", belly: "#EAF6C6", cheek: "#E87884" },
   spark: { base: "#F08A45", shade: "#C2542A", outline: "#40231A", belly: "#FBE38E", cheek: "#E85B4A" },
   bubbl: { base: "#7CC9EE", shade: "#4990D0", outline: "#1E3348", belly: "#DBF6FD", cheek: "#EF94A1" },
+  // Moc World families: grass pup, fire turtle and water snake.
+  pup: { base: "#8FBE3C", shade: "#5E8A26", outline: "#263B24", belly: "#EAF6C6", cheek: "#E87884" },
+  tort: { base: "#F08A45", shade: "#C2542A", outline: "#40231A", belly: "#FBE38E", cheek: "#E85B4A" },
+  jade: { base: "#7CC9EE", shade: "#4990D0", outline: "#1E3348", belly: "#DBF6FD", cheek: "#EF94A1" },
   // Gen IV families from the fourth Pokémon world.
   turt: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   chimp: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
@@ -87,6 +92,9 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of ROCO_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, ROCO_SPRITES[fam][st]]);
+  }
+  for (const fam of MOC_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, MOC_SPRITES[fam][st]]);
   }
   return list;
 }

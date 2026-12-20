@@ -4,13 +4,15 @@ import { POKEMON2_FAMILIES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES } from "./roco-sprites";
+import { MOC_FAMILIES } from "./moc-sprites";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
+export type World = "origin" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco" | "moc";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
+export type MocId = (typeof MOC_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = PokeId | RocoId;
+export type EmbeddedId = PokeId | RocoId | MocId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -43,25 +45,26 @@ export interface SpeciesInfo {
   lines: Record<Lang, SpeciesLines>;
 }
 
-export const WORLDS: World[] = ["origin", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
+export const WORLDS: World[] = ["origin", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco", "moc"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...MOC_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   pokemon: [...POKEMON_FAMILIES],
   pokemon2: [...POKEMON2_FAMILIES],
   pokemon3: [...POKEMON3_FAMILIES],
   pokemon4: [...POKEMON4_FAMILIES],
-  roco: [...ROCO_FAMILIES]
+  roco: [...ROCO_FAMILIES],
+  moc: [...MOC_FAMILIES]
 };
 
 /** True for species backed by embedded sprite frames (every world except the original home). */
 export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
-  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp) || (POKEMON3_FAMILIES as readonly string[]).includes(sp) || (POKEMON4_FAMILIES as readonly string[]).includes(sp) || (ROCO_FAMILIES as readonly string[]).includes(sp);
+  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp) || (POKEMON3_FAMILIES as readonly string[]).includes(sp) || (POKEMON4_FAMILIES as readonly string[]).includes(sp) || (ROCO_FAMILIES as readonly string[]).includes(sp) || (MOC_FAMILIES as readonly string[]).includes(sp);
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco";
+  return v === "origin" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco" || v === "moc";
 }
 
 export function speciesIdsForWorld(world: World): Species[] {
@@ -940,6 +943,144 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         dizzy: ["Ugh... the world is spinning...", "Bubbles... bubbles everywhere..."],
         ok: ["Fresh and clear, feeling great.", "Calm inside, like a still lake."],
         max: ["Maxed out! I'll protect you with gentle water.", "Thank you for always staying by my side~"]
+      }
+    }
+  },
+  pup: {
+    id: "pup",
+    world: "moc",
+    color: "#6FA83C",
+    tag: { zh: "草", en: "Grass" },
+    names: { zh: ["青芽犬", "青锋犬", "游侠汪"], en: ["Sprig", "Blade", "Ranger"] },
+    intro: { zh: "爱奔跑的小狗，头顶的嫩芽跟着一起晃", en: "A pup that loves to run, its sprout bobbing along" },
+    lines: {
+      zh: {
+        greet: ["青芽犬，请多关照！一起去跑吧！", "你好呀！我的芽都精神起来了！"],
+        pat: ["呜～再摸摸耳朵！", "尾巴摇停不下来啦。", "你回来啦！我一直在门口等你。"],
+        dream: ["汪……梦见一大片草地……", "（爪子蹬了蹬）……再追一会儿蝴蝶……"],
+        lift: ["汪？！我要掉下去啦！", "放我下来，我自己能跑！"],
+        drop: ["嗒！站稳啦。", "四脚落地，满分！"],
+        eat: ["肉干！肉干！", "唔，嚼嚼，真香。", "再来一块嘛，跑得更快！"],
+        play: ["来追我呀！", "捡球捡球！", "绕着你跑三圈——呼！"],
+        clean: ["洗掉泥巴，清爽！", "甩甩毛，干啦！", "香喷喷，闻闻！"],
+        hungry: ["肚子咕咕叫，跑不动了……", "饿得连芽都耷拉了……"],
+        bored: ["好想出去跑一圈！", "陪我玩球嘛，就一会儿。"],
+        dirty: ["爪子全是泥……", "毛脏了，蹭到你别介意哦。"],
+        evolve: ["看！我的芽变成利刃啦！", "我跑得更快了，跟上我！"],
+        level: ["腿脚更有劲了！", "嗅觉更灵了！"],
+        dizzy: ["汪……草地在转圈圈……", "跑太快了……晕乎乎……"],
+        ok: ["精神十足，随时开跑！", "耳朵竖得高高的，状态很好。"],
+        max: ["满级啦！我是最棒的游侠汪！", "谢谢你一直陪我奔跑！"]
+      },
+      en: {
+        greet: ["Sprig, nice to meet you! Let's go run!", "Hi there! My sprout is all perked up!"],
+        pat: ["Awooo~ scratch my ears more!", "My tail won't stop wagging.", "You're back! I waited at the door the whole time."],
+        dream: ["Woof... dreaming of a big meadow...", "(paws twitching) ...Chasing butterflies a little longer..."],
+        lift: ["Woof?! I'm gonna fall!", "Put me down, I can run by myself!"],
+        drop: ["Tap! All steady.", "Four paws landed, perfect score!"],
+        eat: ["Jerky! Jerky!", "Mm, chew chew, so tasty.", "One more piece, I'll run even faster!"],
+        play: ["Chase me!", "Fetch, fetch!", "Three laps around you — whoosh!"],
+        clean: ["Mud washed off, so fresh!", "Shake shake, all dry!", "Smell me, I smell great!"],
+        hungry: ["My tummy's rumbling, I can't run...", "So hungry my sprout drooped..."],
+        bored: ["I really want to run a lap!", "Play fetch with me, just for a bit."],
+        dirty: ["My paws are all muddy...", "My fur's dirty, sorry if I rub on you."],
+        evolve: ["Look! My sprout has become a blade!", "I run even faster now, keep up!"],
+        level: ["My legs are stronger!", "My nose is sharper!"],
+        dizzy: ["Woof... the meadow is spinning...", "Ran too fast... so dizzy..."],
+        ok: ["Full of energy, ready to run!", "Ears up tall, feeling great."],
+        max: ["Maxed out! I'm the best ranger pup ever!", "Thank you for running with me all along!"]
+      }
+    }
+  },
+  tort: {
+    id: "tort",
+    world: "moc",
+    color: "#E0722E",
+    tag: { zh: "火", en: "Fire" },
+    names: { zh: ["憨焰龟", "明煌龟", "耀阳龟"], en: ["Cinder", "Pyroshell", "Solarshell"] },
+    intro: { zh: "慢吞吞的小龟，壳里藏着一小簇火苗", en: "A slow little turtle with a tiny flame tucked in its shell" },
+    lines: {
+      zh: {
+        greet: ["憨焰龟，请多……关照。", "你好……我走得慢，别急哦。"],
+        pat: ["唔……壳有点烫，小心。", "摸头可以，很舒服。", "你回来啦……我一直在这儿晒太阳。"],
+        dream: ["呼……梦见暖烘烘的火山……", "（壳里火苗轻轻跳）……再睡会儿……"],
+        lift: ["唔哇……好高……我有点慌。", "慢慢放，慢慢放……"],
+        drop: ["咚。没事，壳很硬。", "稳稳的。"],
+        eat: ["烤果子，香。", "唔……慢慢嚼。", "再来一个，火才旺。"],
+        play: ["来比赛……看谁沉得住气。", "我喷个小火苗给你看——呼！", "晒太阳也是玩耍哦。"],
+        clean: ["冲冲壳，凉快。", "唔……火苗小了点，一会儿就旺。", "干干净净。"],
+        hungry: ["饿了……火苗都小了……", "没吃的，连壳都发凉……"],
+        bored: ["好无聊……一起晒太阳吧。", "陪我说会儿话嘛。"],
+        dirty: ["壳上都是灰……", "脏兮兮的，火都闷了。"],
+        evolve: ["壳变亮了……看，有纹路了！", "火更旺了一点。"],
+        level: ["火苗旺了一点点。", "壳更结实了。"],
+        dizzy: ["唔……天旋地转……", "火苗在壳里乱窜……"],
+        ok: ["暖烘烘的，状态很好。", "火苗稳稳的。"],
+        max: ["满级……我现在像太阳一样亮。", "谢谢你一直耐心陪着我。"]
+      },
+      en: {
+        greet: ["Cinder, nice... to meet you.", "Hello... I walk slowly, please don't rush me."],
+        pat: ["Mm... my shell's a bit hot, careful.", "Head pats are nice.", "You're back... I've been here sunbathing all along."],
+        dream: ["Whoosh... dreaming of a warm volcano...", "(flame flickering in the shell) ...A little longer..."],
+        lift: ["Wh-whoa... so high... I'm nervous.", "Slowly now, slowly..."],
+        drop: ["Thud. I'm fine, my shell is tough.", "Steady."],
+        eat: ["Roasted fruit, smells good.", "Mm... chew slowly.", "One more, the fire needs fuel."],
+        play: ["Let's see... who can stay still longest.", "Watch me puff a little flame — whoosh!", "Sunbathing counts as play too."],
+        clean: ["Rinse the shell, nice and cool.", "Mm... the flame dipped a bit, it'll be back.", "All clean."],
+        hungry: ["Hungry... my flame is shrinking...", "No food, even my shell is going cold..."],
+        bored: ["So bored... let's sunbathe together.", "Talk with me for a bit."],
+        dirty: ["My shell is covered in ash...", "So dusty, the flame is smothered."],
+        evolve: ["My shell is shining... look, patterns appeared!", "The flame is a bit brighter."],
+        level: ["The flame flickered up a notch.", "My shell is tougher."],
+        dizzy: ["Ugh... everything is spinning...", "The flame is bouncing around inside..."],
+        ok: ["Warm and toasty, feeling great.", "The flame is burning steady."],
+        max: ["Maxed out... I shine like the sun now.", "Thank you for patiently staying with me."]
+      }
+    }
+  },
+  jade: {
+    id: "jade",
+    world: "moc",
+    color: "#4C94D6",
+    tag: { zh: "水", en: "Water" },
+    names: { zh: ["润玉蛇", "皎月蛇", "月仙蛇"], en: ["Jadelet", "Moonjade", "Moonfairy"] },
+    intro: { zh: "安静的小蛇，鳞片像玉一样润", en: "A quiet little snake with jade-smooth scales" },
+    lines: {
+      zh: {
+        greet: ["润玉蛇，请多关照。", "你好……今晚的月色真好。"],
+        pat: ["唔……凉凉的，很舒服。", "轻一点，鳞片会乱。", "你回来啦，我一直在等你。"],
+        dream: ["……梦见一片月光下的湖……", "（尾巴轻轻卷了卷）……睡得好沉……"],
+        lift: ["哇……别抖，我会滑下去。", "托稳一点哦。"],
+        drop: ["嘶……没事，我盘好了。", "轻轻落地。"],
+        eat: ["露水团子，清甜。", "唔……小口小口吃。", "再来一点，谢谢。"],
+        play: ["来玩水波纹吧。", "看我盘成一个圈——怎么样？", "月光下散步最好了。"],
+        clean: ["泡一泡，鳞片更润了。", "冲干净啦，亮晶晶的。", "凉丝丝的，舒服。"],
+        hungry: ["有点饿了……鳞片都没光了。", "想喝点露水……"],
+        bored: ["好安静呀……陪我看看月亮吧。", "想在水里游一圈。"],
+        dirty: ["鳞片沾了灰……", "脏了，光泽都不见了。"],
+        evolve: ["鳞片更润了，像月光一样。", "我长大了，身体更轻盈了。"],
+        level: ["更沉稳了一点。", "鳞片的光泽更好了。"],
+        dizzy: ["唔……月亮在晃……", "眼前一圈一圈的……"],
+        ok: ["心如止水，状态很好。", "凉凉的，很安稳。"],
+        max: ["满级了。我会用月光守护你。", "谢谢你一直温柔待我。"]
+      },
+      en: {
+        greet: ["Jadelet, nice to meet you.", "Hello... the moon is lovely tonight."],
+        pat: ["Mm... cool and soothing.", "Gently, my scales will ruffle.", "You're back, I've been waiting."],
+        dream: ["...Dreaming of a lake under moonlight...", "(tail curls softly) ...Sleeping so deeply..."],
+        lift: ["Whoa... don't shake, I'll slip.", "Hold me steady."],
+        drop: ["Hiss... I'm fine, I coiled up.", "A gentle landing."],
+        eat: ["Dew dumpling, so sweet.", "Mm... small bites.", "A little more, thank you."],
+        play: ["Let's make ripples.", "Watch me coil into a circle — how's that?", "A walk under moonlight is best."],
+        clean: ["A soak makes my scales smoother.", "All rinsed, sparkling.", "Cool and lovely."],
+        hungry: ["A bit hungry... my scales lost their shine.", "I'd like some dew..."],
+        bored: ["So quiet... watch the moon with me.", "I want to swim a lap."],
+        dirty: ["Dust on my scales...", "Dirty, the gloss is gone."],
+        evolve: ["My scales are smoother, like moonlight.", "I've grown, my body feels lighter."],
+        level: ["A little more composed.", "My scales shine even better."],
+        dizzy: ["Ugh... the moon is wobbling...", "Everything's going in circles..."],
+        ok: ["Calm as still water, feeling great.", "Cool and settled."],
+        max: ["Maxed out. I'll guard you with moonlight.", "Thank you for always being gentle with me."]
       }
     }
   }
