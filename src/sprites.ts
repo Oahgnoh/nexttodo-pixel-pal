@@ -3,6 +3,7 @@
 import type { Species } from "./species";
 import { isPokemon } from "./species";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
+import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
 export type Stage = 1 | 2 | 3;
@@ -32,7 +33,11 @@ export const PAL: Record<Species, Pal> = {
   bulba: { base: "#7BCE7B", shade: "#528C52", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   char: { base: "#F79429", shade: "#D66342", outline: "#40231A", belly: "#F7E69C", cheek: "#F76B4A" },
   squirtle: { base: "#73C5F7", shade: "#529C9C", outline: "#1E3348", belly: "#D6E6F7", cheek: "#94A5F7" },
-  pika: { base: "#F6D531", shade: "#C5A429", outline: "#3E2D14", belly: "#FFFF6B", cheek: "#F66252" }
+  pika: { base: "#F6D531", shade: "#C5A429", outline: "#3E2D14", belly: "#FFFF6B", cheek: "#F66252" },
+  // Gen II families from the second Pokémon world.
+  chiko: { base: "#7BCE7B", shade: "#5A9E5A", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
+  cynda: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
+  toto: { base: "#6FBDEB", shade: "#4A8FC7", outline: "#1E3348", belly: "#DDF3FD", cheek: "#F2A0B4" }
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -50,20 +55,29 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Loads the 12 × 2 data-URI images once; pages await this before their first paint. */
+/** Every embedded Pokémon frame from all Pokémon worlds, keyed by family and stage. */
+function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
+  const list: [string, "1" | "2" | "3", PokeFrame][] = [];
+  for (const fam of POKEMON_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, POKEMON_SPRITES[fam][st]]);
+  }
+  for (const fam of POKEMON2_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, POKEMON2_SPRITES[fam][st]]);
+  }
+  return list;
+}
+
+/** Loads every Pokémon frame image once; pages await this before their first paint. */
 export function preloadSprites(): Promise<void> {
   if (pokeReady) return pokeReady;
   const jobs: Promise<void>[] = [];
-  for (const fam of POKEMON_FAMILIES) {
-    for (const st of ["1", "2", "3"] as const) {
-      const frame: PokeFrame = POKEMON_SPRITES[fam][st];
-      const key = `${fam}-${st}`;
-      jobs.push(
-        Promise.all([loadImage(frame.normal), loadImage(frame.sil)]).then(([normal, sil]) => {
-          POKE_IMGS[key] = { normal, sil };
-        })
-      );
-    }
+  for (const [fam, st, frame] of allPokeFrames()) {
+    const key = `${fam}-${st}`;
+    jobs.push(
+      Promise.all([loadImage(frame.normal), loadImage(frame.sil)]).then(([normal, sil]) => {
+        POKE_IMGS[key] = { normal, sil };
+      })
+    );
   }
   pokeReady = Promise.all(jobs).then(() => undefined);
   return pokeReady;
@@ -116,7 +130,7 @@ function drawPokeCreature(ctx: Ctx, ox: number, oy: number, sp: Species, stage: 
 
 /** True once every Pokémon frame is decoded (always true after preloadSprites()). */
 export function spritesReady(): boolean {
-  return POKEMON_FAMILIES.every((fam) => ["1", "2", "3"].every((st) => !!POKE_IMGS[`${fam}-${st}`]));
+  return allPokeFrames().every(([fam, st]) => !!POKE_IMGS[`${fam}-${st}`]);
 }
 
 export interface CreatureOpt {

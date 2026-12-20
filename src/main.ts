@@ -1130,7 +1130,7 @@ function drawPack(w: World): HTMLButtonElement {
   head.className = "wp-head";
   const title = document.createElement("span");
   title.className = "wp-title";
-  title.textContent = w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
+  title.textContent = worldName(w);
   const check = document.createElement("span");
   check.className = "wp-check";
   check.textContent = "✓";
@@ -1154,7 +1154,9 @@ function drawPack(w: World): HTMLButtonElement {
 }
 
 function worldName(w: World): string {
-  return w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
+  if (w === "origin") return T.hatch.worldOrigin;
+  if (w === "pokemon2") return T.hatch.worldPokemon2;
+  return T.hatch.worldPokemon;
 }
 
 function refreshWorldBtn() {
@@ -1512,7 +1514,7 @@ async function renderDex() {
     group.className = "codex-group";
     const title = document.createElement("div");
     title.className = "codex-group-title";
-    title.textContent = w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
+    title.textContent = worldName(w);
     const grid = document.createElement("div");
     grid.className = "codex";
 
@@ -1671,8 +1673,8 @@ async function renderHistory() {
     name.textContent = e.name;
     const sub = document.createElement("div");
     sub.className = "hi-sub";
-    const worldName = SPECIES[e.species].world === "pokemon" ? T.hatch.worldPokemon : T.hatch.worldOrigin;
-    sub.textContent = speciesName(e.species, 3, lang) + " · " + fmt(T.home.historyWorld, { name: worldName });
+    const wLabel = worldName(SPECIES[e.species].world);
+    sub.textContent = speciesName(e.species, 3, lang) + " · " + fmt(T.home.historyWorld, { name: wLabel });
     const date = document.createElement("div");
     date.className = "hi-date";
     let shown = dayStr(e.graduatedAt);
