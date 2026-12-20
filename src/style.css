@@ -1,0 +1,2326 @@
+[hidden] {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* Same as NextTodo: dragging and double taps don't select the interface; fields do. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ==========================================================================
+   Pixel corners: still follow the theme's radii, but cap them so the 2px
+   pixel frames never turn into pills on a roomy theme (the default ships
+   18px cards and 12px buttons). A tighter theme still pulls every corner in
+   with it, because each cap is min() over the theme's own variable.
+   ========================================================================== */
+:root {
+  --pd-space: var(--nt-space, 16px);
+  --pd-radius: min(var(--nt-radius), 10px);
+  --pd-radius-small: min(var(--nt-radius-small), 7px);
+  --pd-radius-button: min(var(--nt-radius-button), 8px);
+}
+
+/* Host components draw their own corners from the --nt- variables: hand them
+   the capped copies (resolved on :root, so no self-reference cycle). */
+nt-card {
+  --nt-radius: var(--pd-radius);
+}
+nt-button,
+nt-segmented {
+  --nt-radius-button: var(--pd-radius-button);
+}
+nt-time {
+  --nt-radius-small: var(--pd-radius-small);
+}
+
+:root {
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+
+/* Taps respond at once on phones and never zoom on double tap. */
+button,
+nt-button {
+  touch-action: manipulation;
+}
+
+/* Pixel kit: hard 1–2px edges, stepped bevels and offset block shadows instead of soft glows.
+   Corners come from NextTodo's radius variables so they follow the theme. */
+/* What is on the page, no wider than 560 and in its middle. Cards keep NextTodo's own side margin
+   (`--nt-card-margin`), the rest lines up with them. */
+.shell {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* Each view fills the frame; when it has room to spare the content sits in the middle, and a short
+   screen simply scrolls because the auto margins give way. */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.75);
+  min-height: 100vh;
+  padding: calc(var(--pd-space) * 0.625) 0 var(--pd-space);
+}
+
+@supports (height: 100dvh) {
+  .view {
+    min-height: 100dvh;
+  }
+}
+
+.view > :first-child {
+  margin-top: auto;
+}
+
+.view > :last-child {
+  margin-bottom: auto;
+}
+
+/* The hatch picker is the busiest screen: a slightly tighter rhythm keeps it on one phone screen. */
+.hatch {
+  gap: calc(var(--pd-space) * 0.625);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--nt-title-font, var(--nt-font));
+  font-weight: var(--nt-title-weight, 700);
+  letter-spacing: var(--nt-title-tracking, normal);
+  font-size: calc(var(--nt-font-size, 15px) * 1.4);
+  line-height: 1.3;
+  color: var(--nt-text);
+}
+
+.sub {
+  margin: 0;
+  font-size: calc(var(--nt-font-size, 15px) * 0.9);
+  line-height: 1.55;
+  color: var(--nt-text-variant);
+}
+
+.hint {
+  color: var(--nt-text-variant);
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  line-height: 1.4;
+}
+
+.err {
+  color: var(--nt-error);
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  min-height: 1em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Everything outside a <nt-card>: the same side margin the cards have. */
+.head,
+.hatch-hero,
+.arch-hero,
+.cares,
+.cards,
+.grid2 {
+  margin-inline: var(--nt-card-margin);
+}
+
+/* ----------------------------------------------------------- stage canvas */
+
+/* The stage keeps its 16:10 shape and shrinks on short screens so the rest of the page still fits. */
+.stageWrap {
+  position: relative;
+  width: calc(100% - 2 * var(--nt-card-margin));
+  max-width: min(480px, max(220px, calc((100vh - 398px) * 1.6)));
+  margin: 0 auto;
+  border-radius: var(--pd-radius);
+  overflow: hidden;
+  background: var(--nt-surface-container);
+  box-shadow: var(--nt-card-edge);
+  -webkit-backdrop-filter: var(--nt-card-backdrop);
+  backdrop-filter: var(--nt-card-backdrop);
+}
+
+@supports (height: 100dvh) {
+  .stageWrap {
+    max-width: min(480px, max(220px, calc((100dvh - 398px) * 1.6)));
+  }
+}
+
+.stageWrap.small {
+  max-width: 420px;
+}
+
+.stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage:focus-visible {
+  outline: 2px solid var(--nt-primary);
+  outline-offset: -2px;
+}
+
+.bubble {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  max-width: min(78%, 260px);
+  padding: calc(var(--pd-space) * 0.3125) calc(var(--pd-space) * 0.5625);
+  border-radius: var(--pd-radius-small);
+  background: var(--nt-inverse-surface);
+  color: var(--nt-on-inverse-surface);
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  line-height: 1.45;
+  box-shadow:
+    0 0 0 2px var(--nt-inverse-primary),
+    3px 3px 0 color-mix(in srgb, var(--nt-inverse-surface) 32%, transparent);
+  pointer-events: none;
+  animation: pop 0.18s var(--ease);
+  z-index: 2;
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(4px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+.floats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.float {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  font-weight: 700;
+  color: var(--nt-inverse-primary);
+  text-shadow:
+    1px 1px 0 var(--nt-inverse-surface),
+    -1px 0 0 var(--nt-inverse-surface),
+    0 1px 0 var(--nt-inverse-surface);
+  white-space: nowrap;
+  animation: floatUp 1.05s ease-out forwards;
+}
+
+@keyframes floatUp {
+  0% {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, -70%) scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -190%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ head */
+
+.head {
+  padding: 2px 0 0;
+}
+
+/* Title on the left, a compact archive chip pinned to the top-right. */
+.head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+.head-row .title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: calc(var(--nt-font-size, 15px) * 1.267);
+  overflow-wrap: anywhere;
+}
+
+.head-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(var(--pd-space) * 0.625);
+  margin-top: calc(var(--pd-space) * 0.375);
+}
+
+#xpValue {
+  color: var(--nt-primary);
+  font-weight: 600;
+}
+
+.xpbar {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+  margin-top: calc(var(--pd-space) * 0.5625);
+  padding: calc(var(--pd-space) * 0.25);
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--nt-primary) 8%, var(--nt-surface-container));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 10%, transparent);
+}
+
+.xpbar i {
+  height: 10px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--nt-primary) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 9%, transparent);
+  transition: background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+/* Filled blocks are flat tiles with a hard top highlight and dark foot, like a pixel meter. */
+.xpbar i.on {
+  background: var(--nt-primary);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--nt-surface) 38%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--nt-text) 18%, transparent);
+}
+
+/* The leading block blinks, as the next bit of progress to fill. */
+.xpbar i.on.tip {
+  animation: pxBlink 1s steps(1) infinite;
+}
+
+@keyframes pxBlink {
+  50% {
+    background: color-mix(in srgb, var(--nt-primary) 62%, var(--nt-surface));
+  }
+}
+
+/* ----------------------------------------------------------------- stats */
+
+/* <nt-card> keeps NextTodo's own card box; the padding lives inside it. */
+.stats .pad {
+  display: grid;
+  grid-template-columns: 22px max-content minmax(56px, 1fr) max-content;
+  column-gap: calc(var(--pd-space) * 0.5);
+  row-gap: calc(var(--pd-space) * 0.5625);
+  align-items: center;
+  padding: 12px var(--nt-space);
+}
+
+/* One row is icon, name, bar, words; the labels share one column so the bars line up in any language. */
+.stat {
+  display: contents;
+}
+
+/* Each stat has its own hue: warm food, rosy mood, cool water. */
+.stat[data-stat="satiety"] {
+  --c: var(--nt-chart-2);
+}
+
+.stat[data-stat="mood"] {
+  --c: var(--nt-chart-5);
+}
+
+.stat[data-stat="clean"] {
+  --c: var(--nt-chart-1);
+}
+
+.sicon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 34%, transparent);
+}
+
+.sicon canvas {
+  display: block;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+.sname {
+  font-size: calc(var(--nt-font-size, 15px) * 0.867);
+  color: var(--nt-text-variant);
+  white-space: nowrap;
+}
+
+.segs {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+}
+
+/* Square pixel cells: empty ones show a faint tint of the stat's hue, filled ones are solid
+   tiles with a stepped highlight and shadow. */
+.segs i {
+  height: 11px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--c) 12%, var(--nt-surface-container));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 11%, transparent);
+  transition: background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.segs i.on {
+  background: var(--c);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--nt-surface) 36%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--nt-text) 16%, transparent);
+}
+
+.segs.low {
+  --c: var(--nt-error);
+}
+
+.sword {
+  min-width: 72px;
+  text-align: right;
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  color: var(--nt-text);
+  white-space: nowrap;
+}
+
+.stat:has(.segs.low) .sword {
+  color: var(--nt-error);
+  font-weight: 600;
+}
+
+.stat:has(.segs.low) .sname {
+  color: var(--nt-text);
+}
+
+/* ------------------------------------------------------------------ care */
+
+.cares {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+/* The tiles wear the same three hues as the stats they fill. */
+.care {
+  --c: var(--nt-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 78px;
+  padding: calc(var(--pd-space) * 0.4375) calc(var(--pd-space) * 0.25) calc(var(--pd-space) * 0.375);
+  border: 0;
+  border-radius: var(--pd-radius-button);
+  background: var(--nt-surface-container);
+  color: var(--nt-text);
+  font: inherit;
+  white-space: normal;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 8%, transparent),
+    0 2px 0 color-mix(in srgb, var(--nt-text) 10%, transparent);
+  transition: transform 0.08s var(--ease), background-color 0.15s var(--ease), box-shadow 0.15s var(--ease),
+    opacity 0.18s var(--ease);
+}
+
+.care[data-action="feed"] {
+  --c: var(--nt-chart-2);
+}
+
+.care[data-action="play"] {
+  --c: var(--nt-chart-5);
+}
+
+.care[data-action="clean"] {
+  --c: var(--nt-chart-1);
+}
+
+/* A square pixel badge holds the 16px glyph at 1:1, so its pixels stay crisp. */
+.care .cico {
+  width: 24px;
+  height: 24px;
+  padding: calc(var(--pd-space) * 0.25);
+  margin-bottom: 1px;
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent);
+  image-rendering: pixelated;
+  transition: background-color 0.15s var(--ease);
+}
+
+.care .clabel {
+  font-size: calc(var(--nt-font-size, 15px) * 0.933);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.care .csub {
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--nt-text-variant);
+  text-align: center;
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 2px;
+}
+
+.care:not(:disabled):hover {
+  background: color-mix(in srgb, var(--c) 9%, var(--nt-surface-container));
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--c) 42%, transparent),
+    0 2px 0 color-mix(in srgb, var(--c) 35%, transparent);
+}
+
+.care:not(:disabled):hover .cico {
+  background: color-mix(in srgb, var(--c) 24%, transparent);
+}
+
+/* Pressed tiles sink into their own shadow by a pixel step. */
+.care:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+/* Cooling down or used up: the tile stays calm but the reason stays readable. */
+.care:disabled {
+  cursor: default;
+  background: color-mix(in srgb, var(--nt-surface-container) 65%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 6%, transparent);
+}
+
+.care:disabled .cico {
+  opacity: 0.45;
+}
+
+.care:disabled .clabel {
+  opacity: 0.45;
+}
+
+.care:disabled .csub {
+  color: var(--nt-text-variant);
+}
+
+.care:focus-visible {
+  outline: 2px solid var(--nt-primary);
+  outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------------- hatch */
+
+.hatch-hero {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.5);
+  text-align: center;
+}
+
+/* The hero already keeps the cards' side margin. */
+.hatch-hero .stageWrap {
+  width: min(100%, max(190px, calc((100vh - 390px) * 1.6)));
+  max-width: 420px;
+}
+
+@supports (height: 100dvh) {
+  .hatch-hero .stageWrap {
+    width: min(100%, max(190px, calc((100dvh - 390px) * 1.6)));
+  }
+}
+
+.hatch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.25);
+}
+
+.hatch-copy .title {
+  font-size: calc(var(--nt-font-size, 15px) * 1.267);
+}
+
+/* Two lines are reserved so picking a companion (which swaps the guide for its line) never shifts the page. */
+.hatch-copy .sub {
+  max-width: 420px;
+  min-height: 2.9em;
+  margin: 0 auto;
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  line-height: 1.45;
+}
+
+/* Hatch-time world packs: chunky cards with name + avatar previews, mirroring the old world cards.
+   A grid that wraps, so adding a future world never stretches a horizontal bar. */
+.hatch-packs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+.hatch-pack {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.1875);
+  min-width: 0;
+  padding: calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.5625) calc(var(--pd-space) * 0.5625);
+  border: 2px solid transparent;
+  border-radius: var(--pd-radius);
+  background: var(--nt-group);
+  box-shadow: var(--nt-card-edge), 0 2px 0 color-mix(in srgb, var(--nt-text) 8%, transparent);
+  -webkit-backdrop-filter: var(--nt-card-backdrop);
+  backdrop-filter: var(--nt-card-backdrop);
+  color: var(--nt-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s var(--ease), background-color 0.14s var(--ease), transform 0.08s var(--ease);
+}
+
+.hatch-pack:hover {
+  background: color-mix(in srgb, var(--nt-text) 4%, var(--nt-group));
+}
+
+.hatch-pack:active {
+  transform: translateY(1px);
+}
+
+.hatch-pack.on {
+  border-color: var(--nt-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 35%, transparent), 0 2px 0 color-mix(in srgb, var(--nt-primary) 45%, transparent);
+}
+
+.hatch-pack:focus-visible {
+  outline: 2px solid var(--nt-primary);
+  outline-offset: 2px;
+}
+
+.wp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--pd-space) * 0.25);
+}
+
+.wp-title {
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.wp-check {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--pd-radius-small);
+  background: var(--nt-surface-container);
+  color: var(--nt-on-primary);
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  line-height: 16px;
+  text-align: center;
+  opacity: 0;
+}
+
+.hatch-pack.on .wp-check {
+  background: var(--nt-primary);
+  opacity: 1;
+}
+
+.wp-previews {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.3125);
+  min-width: 0;
+}
+
+.wp-av {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+.pcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.1875);
+  padding: calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.25) calc(var(--pd-space) * 0.5);
+  border: 2px solid transparent;
+  border-radius: var(--pd-radius);
+  background: var(--nt-group);
+  box-shadow: var(--nt-card-edge), 0 2px 0 color-mix(in srgb, var(--nt-text) 8%, transparent);
+  -webkit-backdrop-filter: var(--nt-card-backdrop);
+  backdrop-filter: var(--nt-card-backdrop);
+  color: var(--nt-text);
+  font: inherit;
+  white-space: normal;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.14s var(--ease), background-color 0.14s var(--ease), transform 0.08s var(--ease),
+    box-shadow 0.14s var(--ease);
+}
+
+.pcard:hover {
+  background: color-mix(in srgb, var(--nt-text) 4%, var(--nt-group));
+}
+
+/* Picked cards step down like a pressed block: solid frame, hard offset shadow, no blur. */
+.pcard:active {
+  transform: translateY(1px);
+}
+
+.pcard.on {
+  border-color: var(--nt-primary);
+  background: color-mix(in srgb, var(--nt-primary) 12%, var(--nt-group));
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--nt-primary) 32%, transparent);
+}
+
+.pcard:focus-visible {
+  outline: 2px solid var(--nt-primary);
+  outline-offset: 2px;
+}
+
+.pcard .ptag {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.25);
+  padding: 1px calc(var(--pd-space) * 0.375);
+  border-radius: var(--pd-radius-small);
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--nt-text);
+  background: color-mix(in srgb, var(--dot, var(--nt-primary)) 10%, var(--nt-surface-container));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dot, var(--nt-primary)) 36%, transparent);
+}
+
+.pcard .ptag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--dot, var(--nt-primary));
+}
+
+.pcard .pportrait {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  margin-top: 1px;
+}
+
+.pcard .pname {
+  font-size: calc(var(--nt-font-size, 15px) * 0.933);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pcard .pstages {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin-top: calc(var(--pd-space) * 0.1875);
+  padding-top: calc(var(--pd-space) * 0.3125);
+  border-top: 1px solid var(--nt-outline-variant);
+}
+
+/* A small silhouette on the left, the level over the name on the right: long names in English fit. */
+.pcard .pstage {
+  display: grid;
+  grid-template-columns: 15px minmax(0, auto);
+  align-items: center;
+  justify-content: center;
+  column-gap: calc(var(--pd-space) * 0.25);
+  font-size: calc(var(--nt-font-size, 15px) * 0.633);
+  line-height: 1.2;
+  color: var(--nt-text-variant);
+  text-align: left;
+}
+
+/* A mid-grey silhouette stays readable on both light and dark cards. */
+.sil {
+  filter: brightness(0) invert(0.5);
+  opacity: 0.5;
+}
+
+.pcard .pstage canvas {
+  grid-row: 1 / span 2;
+  width: 15px;
+  height: 15px;
+  image-rendering: pixelated;
+}
+
+.pcard .pstage b {
+  grid-column: 2;
+  font-size: calc(var(--nt-font-size, 15px) * 0.7);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--nt-text);
+  overflow-wrap: anywhere;
+}
+
+.pcard .pcheck {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--pd-radius-small);
+  background: var(--nt-primary);
+  color: var(--nt-on-primary);
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-primary) 35%, transparent);
+  opacity: 0;
+  transform: translate(-2px, 2px);
+  transition: opacity 0.14s var(--ease), transform 0.14s var(--ease);
+}
+
+.pcard.on .pcheck {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* ------------------------------------------------- four-pick world (Pokémon) */
+
+/* Four cards share one row, so each one tightens its spacing and type; everything still fits 320px. */
+.cards[data-count="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cards[data-count="4"] .pcard {
+  gap: 2px;
+  padding: calc(var(--pd-space) * 0.375) 2px calc(var(--pd-space) * 0.4375);
+}
+
+.cards[data-count="4"] .pcard .pportrait {
+  width: 40px;
+  height: 40px;
+  margin-top: 0;
+}
+
+.cards[data-count="4"] .pcard .pname {
+  width: 100%;
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cards[data-count="4"] .pcard .ptag {
+  gap: calc(var(--pd-space) * 0.1875);
+  padding: 0 calc(var(--pd-space) * 0.25);
+  font-size: calc(var(--nt-font-size, 15px) * 0.633);
+}
+
+.cards[data-count="4"] .pcard .ptag::before {
+  width: 5px;
+  height: 5px;
+}
+
+.cards[data-count="4"] .pcard .pstages {
+  gap: 1px;
+  margin-top: 2px;
+  padding-top: calc(var(--pd-space) * 0.25);
+}
+
+.cards[data-count="4"] .pcard .pstage {
+  grid-template-columns: 12px minmax(0, auto);
+  column-gap: 2px;
+  font-size: calc(var(--nt-font-size, 15px) * 0.567);
+}
+
+.cards[data-count="4"] .pcard .pstage canvas {
+  width: 12px;
+  height: 12px;
+}
+
+.cards[data-count="4"] .pcard .pstage b {
+  font-size: calc(var(--nt-font-size, 15px) * 0.633);
+  line-height: 1.15;
+}
+
+.cards[data-count="4"] .pcard .pcheck {
+  top: 3px;
+  right: 3px;
+  width: 15px;
+  height: 15px;
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  line-height: 15px;
+}
+
+.name-card .pad {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.375);
+  padding: 10px var(--nt-space) 12px;
+}
+
+.name-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--pd-space) * 0.5);
+  min-width: 0;
+}
+
+.name-top label {
+  flex: none;
+  font-size: calc(var(--nt-font-size, 15px) * 0.867);
+  font-weight: 600;
+  color: var(--nt-text);
+}
+
+.name-top .hint,
+.name-top .err {
+  min-width: 0;
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only one of the hint and the error takes the right-hand side. */
+.name-top .err:empty {
+  display: none;
+}
+
+.name-top:has(.err:not(:empty)) .hint {
+  display: none;
+}
+
+/* A shorter phone: tighten the hero further. The world packs add height, so this kicks in at 700. */
+@media (max-height: 700px) {
+  .hatch-copy .title {
+    font-size: calc(var(--nt-font-size, 15px) * 1.2);
+  }
+  .hatch-copy .sub {
+    min-height: 0;
+  }
+  .hatch-hero .stageWrap {
+    width: min(100%, max(150px, calc((100vh - 340px) * 1.6)));
+  }
+  .hatch-pack {
+    padding: calc(var(--pd-space) * 0.375) calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.4375);
+  }
+  .wp-av {
+    width: 20px;
+    height: 20px;
+  }
+  .pcard .pportrait {
+    width: 40px;
+    height: 40px;
+  }
+  .pcard .pstages {
+    display: none;
+  }
+  .name-card .pad {
+    padding-top: calc(var(--pd-space) * 0.625);
+    padding-bottom: calc(var(--pd-space) * 0.625);
+  }
+}
+
+@media (max-height: 620px) {
+  .arch-newpal {
+    margin-top: calc(var(--pd-space) * 0.5);
+  }
+  .newpal-hint {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------- archive */
+
+/* Archive page opts out of the generic .view vertical centring so the tabs always sit at the top. */
+#viewArchive > :first-child {
+  margin-top: 0;
+}
+
+#viewArchive > :last-child {
+  margin-bottom: 0;
+}
+
+/* Start a new companion from the growth-file page. Quiet but tappable, sits below both panes. */
+.arch-newpal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.25);
+  margin: 14px var(--nt-card-margin) 0;
+}
+
+.newpal-hint {
+  font-size: calc(var(--nt-font-size, 15px) * 0.767);
+  line-height: 1.4;
+  text-align: center;
+  color: var(--nt-text-variant);
+}
+
+/* History list: one pixel card per graduated companion, scrolls when long. */
+.history-card .pad {
+  padding-top: calc(var(--pd-space) * 0.75);
+}
+
+/* One line telling the two tabs apart, tucked under the history heading. */
+.history-hint {
+  margin: -2px var(--nt-card-margin) calc(var(--pd-space) * 0.75);
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  line-height: 1.5;
+  color: var(--nt-text-variant);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+.history-empty {
+  margin: calc(var(--pd-space) * 0.375) var(--nt-card-margin) calc(var(--pd-space) * 0.625);
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  line-height: 1.6;
+  color: var(--nt-text-variant);
+  text-align: center;
+}
+
+.history-item {
+  display: block;
+}
+
+.history-item .hi-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.625);
+  padding: 2px 0 calc(var(--pd-space) * 0.5);
+}
+
+.hi-ava {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--pd-radius-small);
+  image-rendering: pixelated;
+  background: color-mix(in srgb, var(--nt-surface-container) 75%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 8%, transparent);
+}
+
+.hi-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.hi-name {
+  font-size: calc(var(--nt-font-size, 15px) * 0.933);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hi-sub {
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  line-height: 1.4;
+  color: var(--nt-text-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hi-date {
+  margin-top: 1px;
+  font-size: calc(var(--nt-font-size, 15px) * 0.7);
+  line-height: 1.3;
+  color: var(--nt-text-variant);
+}
+
+.hi-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--pd-space) * 0.375);
+}
+
+.hi-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: calc(var(--pd-space) * 0.375) 2px calc(var(--pd-space) * 0.3125);
+  border-radius: var(--pd-radius-small);
+  background: var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 7%, transparent);
+}
+
+.hi-stat:nth-child(1) {
+  box-shadow: inset 0 2px 0 var(--nt-chart-2), inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 7%, transparent);
+}
+
+.hi-stat:nth-child(2) {
+  box-shadow: inset 0 2px 0 var(--nt-chart-1), inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 7%, transparent);
+}
+
+.hi-stat:nth-child(3) {
+  box-shadow: inset 0 2px 0 var(--nt-chart-5), inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 7%, transparent);
+}
+
+.hi-val {
+  font-size: calc(var(--nt-font-size, 15px) * 1.067);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hi-key {
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  line-height: 1.2;
+  color: var(--nt-text-variant);
+  white-space: nowrap;
+}
+
+.arch-hero {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.75);
+  padding: 0 2px;
+}
+
+/* The companion's portrait sits in a pixel tile with a checker-dither base, as it does in the panels. */
+.arch-ava {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--pd-radius);
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--nt-primary) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 /
+      8px 8px,
+    var(--nt-surface-container);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--nt-primary) 35%, transparent),
+    3px 3px 0 color-mix(in srgb, var(--nt-primary) 22%, transparent);
+}
+
+.portrait {
+  image-rendering: pixelated;
+}
+
+.portrait.big {
+  width: 72px;
+  height: 72px;
+  flex: none;
+}
+
+.arch-id {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--pd-space) * 0.3125);
+  min-width: 0;
+}
+
+.arch-id .title {
+  overflow-wrap: anywhere;
+}
+
+/* Level and stage read as one little pixel tag under the name. */
+#archLevel {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px calc(var(--pd-space) * 0.5);
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--nt-primary) 13%, transparent);
+  color: var(--nt-primary);
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 40%, transparent);
+}
+
+/* Evolution date sits under the level as a quiet one-line note, not as a stats tile. */
+.evo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.3125);
+  font-size: calc(var(--nt-font-size, 15px) * 0.767);
+  line-height: 1.4;
+  color: var(--nt-text-variant);
+}
+
+.evo-tag::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--nt-chart-3);
+}
+
+.dex-card .pad {
+  padding: 12px var(--nt-space) 14px;
+}
+
+.card-label {
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  font-weight: 600;
+  color: var(--nt-text-variant);
+  margin-bottom: calc(var(--pd-space) * 0.5);
+}
+
+.dex {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+.dexItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.1875);
+  padding: calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.25) calc(var(--pd-space) * 0.4375);
+  border-radius: var(--pd-radius);
+  background: var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 7%, transparent);
+  text-align: center;
+}
+
+.dexItem canvas {
+  width: 52px;
+  height: 52px;
+  image-rendering: pixelated;
+}
+
+.dexItem .dname {
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.dexItem .dnote {
+  font-size: calc(var(--nt-font-size, 15px) * 0.7);
+  line-height: 1.3;
+  color: var(--nt-text-variant);
+}
+
+.dexItem.locked canvas {
+  opacity: 0.9;
+}
+
+.dexItem.now {
+  background: color-mix(in srgb, var(--nt-primary) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--nt-primary);
+}
+
+.dexItem.locked {
+  background: color-mix(in srgb, var(--nt-surface-container) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-outline-variant) 70%, transparent);
+}
+
+.dexItem .nowTag {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 0 calc(var(--pd-space) * 0.25);
+  border-radius: var(--pd-radius-small);
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  line-height: 1.6;
+  background: var(--nt-primary);
+  color: var(--nt-on-primary);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--nt-primary) 40%, transparent);
+}
+
+/* ------------------------------------------------------------ codex (7 species) */
+
+.codex-card .pad {
+  padding-top: calc(var(--pd-space) * 0.75);
+}
+
+.codex-worlds {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.75);
+}
+
+.codex-group-title {
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  font-weight: 700;
+  color: var(--nt-text-variant);
+  margin-bottom: calc(var(--pd-space) * 0.3125);
+  border-left: 3px solid var(--nt-primary);
+  padding-left: calc(var(--pd-space) * 0.375);
+}
+
+.codex {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--pd-space) * 0.25);
+}
+
+.codexItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: calc(var(--pd-space) * 0.25) 1px calc(var(--pd-space) * 0.1875);
+  border-radius: var(--pd-radius);
+  background: var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 7%, transparent);
+  text-align: center;
+}
+
+.codexItem canvas {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.codexItem .cname {
+  font-size: calc(var(--nt-font-size, 15px) * 0.6);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.codexItem .cnote {
+  display: none;
+}
+
+.codexItem.locked {
+  background: color-mix(in srgb, var(--nt-surface-container) 65%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-outline-variant) 70%, transparent);
+}
+
+.codexItem.locked .cname,
+.codexItem.locked .cnote {
+  color: var(--nt-outline);
+}
+
+.codexItem.done {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--nt-primary) 70%, transparent);
+}
+
+/* ------------------------------------------------------------ graduation modal */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--pd-space) * 1.25);
+  background: color-mix(in srgb, var(--nt-inverse-surface) 52%, transparent);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.5625);
+  padding: calc(var(--pd-space) * 1.25) calc(var(--pd-space) * 1.125) calc(var(--pd-space) * 1.125);
+  border-radius: var(--pd-radius);
+  background: var(--nt-surface-container-high, var(--nt-surface));
+  box-shadow:
+    var(--nt-card-edge),
+    0 4px 0 color-mix(in srgb, var(--nt-inverse-surface) 30%, transparent);
+  text-align: center;
+}
+
+.modal-art {
+  width: 112px;
+  height: 80px;
+  image-rendering: pixelated;
+}
+
+.modal-art.small {
+  width: 88px;
+  height: 64px;
+}
+
+/* New-pal confirmation: list of reminders + an acknowledgement checkbox. */
+.confirm-card {
+  text-align: left;
+  align-items: stretch;
+}
+
+.confirm-card .modal-title,
+.confirm-card .modal-desc {
+  text-align: center;
+}
+
+.confirm-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.375);
+}
+
+.confirm-list li {
+  position: relative;
+  padding-left: var(--pd-space);
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  line-height: 1.45;
+  color: var(--nt-text-variant);
+}
+
+.confirm-list li::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--nt-primary);
+}
+
+.confirm-check {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.5);
+  width: 100%;
+  margin-top: calc(var(--pd-space) * 0.25);
+  padding: calc(var(--pd-space) * 0.5625) calc(var(--pd-space) * 0.625);
+  border-radius: var(--pd-radius-small);
+  background: var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-outline) 45%, transparent);
+  cursor: pointer;
+}
+
+.confirm-check-label {
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  font-weight: 700;
+  color: var(--nt-text);
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--nt-title-font, var(--nt-font));
+  font-size: calc(var(--nt-font-size, 15px) * 1.2);
+  font-weight: 700;
+  color: var(--nt-primary);
+}
+
+.modal-desc {
+  margin: 0;
+  font-size: calc(var(--nt-font-size, 15px) * 0.867);
+  line-height: 1.5;
+  color: var(--nt-text-variant);
+}
+
+.modal-dex {
+  display: flex;
+  gap: calc(var(--pd-space) * 0.3125);
+  margin: 2px 0 calc(var(--pd-space) * 0.25);
+}
+
+.gdot {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--nt-outline) 55%, transparent);
+}
+
+.gdot.on {
+  background: var(--nt-primary);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--nt-primary) 45%, transparent);
+}
+
+.modal-actions {
+  display: flex;
+  gap: calc(var(--pd-space) * 0.5);
+  width: 100%;
+  margin-top: calc(var(--pd-space) * 0.25);
+}
+
+/* Hatch picker: mark species already in the dex. */
+.pcard {
+  position: relative;
+}
+
+.pgrad {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  padding: 0 calc(var(--pd-space) * 0.3125);
+  border-radius: var(--pd-radius-small);
+  font-size: calc(var(--nt-font-size, 15px) * 0.633);
+  font-weight: 600;
+  line-height: 1.7;
+  background: color-mix(in srgb, var(--nt-primary) 82%, transparent);
+  color: var(--nt-on-primary);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--nt-primary) 40%, transparent);
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+/* A small pixel tile of our own: square corner, colour strip along the top edge. */
+.fact {
+  --c: var(--nt-primary);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.1875);
+  min-width: 0;
+  padding: calc(var(--pd-space) * 0.6875) calc(var(--pd-space) * 0.625) calc(var(--pd-space) * 0.625);
+  border-radius: var(--pd-radius);
+  background: var(--nt-group);
+  box-shadow:
+    var(--nt-card-edge),
+    inset 0 2px 0 color-mix(in srgb, var(--c) 72%, transparent);
+  -webkit-backdrop-filter: var(--nt-card-backdrop);
+  backdrop-filter: var(--nt-card-backdrop);
+}
+
+/* Each figure gets a small coloured mark beside its label. */
+.fact:nth-child(1) {
+  --c: var(--nt-chart-2);
+}
+
+.fact:nth-child(2) {
+  --c: var(--nt-chart-1);
+}
+
+.fact:nth-child(3) {
+  --c: var(--nt-chart-5);
+}
+
+.fact:nth-child(4) {
+  --c: var(--nt-chart-3);
+}
+
+.flabel {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--pd-space) * 0.375);
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  line-height: 1.3;
+  color: var(--nt-text-variant);
+}
+
+.flabel::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: calc(var(--pd-space) * 0.1875);
+  border-radius: 1px;
+  background: var(--c);
+}
+
+.fval {
+  font-size: calc(var(--nt-font-size, 15px) * 1.333);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--nt-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fval.small {
+  font-size: calc(var(--nt-font-size, 15px) * 1.067);
+  padding-top: calc(var(--pd-space) * 0.1875);
+}
+
+@media (max-width: 400px) {
+  .cards {
+    gap: calc(var(--pd-space) * 0.375);
+  }
+  .cards[data-count="4"] {
+    gap: calc(var(--pd-space) * 0.3125);
+  }
+  .cards[data-count="4"] .pcard {
+    padding-inline: 1px;
+  }
+  .cards[data-count="4"] .pcard .pportrait {
+    width: 36px;
+    height: 36px;
+  }
+  .cards[data-count="4"] .pcard .pname {
+    font-size: calc(var(--nt-font-size, 15px) * 0.7);
+    letter-spacing: -0.01em;
+  }
+  .cards[data-count="4"] .pcard .pstage {
+    grid-template-columns: 10px minmax(0, auto);
+    column-gap: 2px;
+    font-size: calc(var(--nt-font-size, 15px) * 0.533);
+  }
+  .cards[data-count="4"] .pcard .pstage canvas {
+    width: 10px;
+    height: 10px;
+  }
+  .cards[data-count="4"] .pcard .pstage b {
+    font-size: calc(var(--nt-font-size, 15px) * 0.567);
+    letter-spacing: -0.01em;
+  }
+  .pcard {
+    padding-inline: calc(var(--pd-space) * 0.1875);
+  }
+  .pcard .ptag {
+    padding-inline: calc(var(--pd-space) * 0.3125);
+    font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  }
+  .pcard .pstage {
+    grid-template-columns: 12px minmax(0, auto);
+    column-gap: calc(var(--pd-space) * 0.1875);
+  }
+  .pcard .pstage canvas {
+    width: 12px;
+    height: 12px;
+  }
+  .pcard .pstage b {
+    font-size: calc(var(--nt-font-size, 15px) * 0.633);
+  }
+  .pcard .pportrait {
+    width: 48px;
+    height: 48px;
+  }
+  .sword {
+    min-width: 64px;
+    font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  }
+  .sname {
+    font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  }
+  .care .csub {
+    font-size: calc(var(--nt-font-size, 15px) * 0.7);
+  }
+}
+
+
+/* Cards shake a little when the hatch button is tapped before picking one. */
+@keyframes cardNudge {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-3px); }
+  70% { transform: translateY(1px); }
+}
+
+.cards.need .pcard {
+  animation: cardNudge 0.36s ease;
+  border-color: var(--nt-primary);
+}
+
+.cards.need .pcard:nth-child(2) { animation-delay: 0.04s; }
+.cards.need .pcard:nth-child(3) { animation-delay: 0.08s; }
+.cards.need .pcard:nth-child(4) { animation-delay: 0.12s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cards.need .pcard,
+  .xpbar i.on.tip {
+    animation: none;
+  }
+  .bubble,
+  .float {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Short phones: trade a few pixels of spacing for staying on one screen. */
+@media (max-height: 660px) {
+  .hatch {
+    gap: calc(var(--pd-space) * 0.5);
+  }
+  .view {
+    gap: calc(var(--pd-space) * 0.5625);
+  }
+  .codexItem canvas {
+    width: 26px;
+    height: 26px;
+  }
+  .grid2 .fact {
+    padding-top: calc(var(--pd-space) * 0.5);
+    padding-bottom: calc(var(--pd-space) * 0.5);
+  }
+  .arch-hero {
+    gap: calc(var(--pd-space) * 0.5);
+  }
+  .arch-ava {
+    width: 64px;
+    height: 64px;
+  }
+  .dex-card .pad {
+    padding-top: calc(var(--pd-space) * 0.5);
+    padding-bottom: calc(var(--pd-space) * 0.5);
+  }
+  .codexItem canvas {
+    width: 24px;
+    height: 24px;
+  }
+  .history-hint {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Handheld Cartridge skin (v1.8.0)
+   Adds a dark "console" top bar, a framed game screen with a HUD, section
+   labels with English captions and a dex progress meter. Every colour comes
+   from the host --nt-* tokens so the skin follows light/dark themes.
+   ========================================================================== */
+
+/* ---- brand bar: a dark console frame pinned across the top ---- */
+.brandbar {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.5625);
+  margin-inline: var(--nt-card-margin);
+  padding: calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.625);
+  border-radius: var(--pd-radius);
+  background: var(--nt-inverse-surface);
+  color: var(--nt-on-inverse-surface);
+  box-shadow: 0 3px 0 var(--nt-primary);
+}
+.brandbar .cart {
+  position: relative;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px var(--nt-inverse-surface);
+}
+.brandbar .cart::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  width: 6px;
+  height: 4px;
+  background: currentColor;
+}
+.brandbar .cart::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+}
+.brandbar .b-id {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.brandbar .b-name {
+  font-family: var(--nt-title-font, var(--nt-font));
+  font-weight: var(--nt-title-weight, 800);
+  font-size: calc(var(--nt-font-size, 15px) * 0.933);
+  line-height: 1.15;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brandbar .b-tag {
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--nt-on-inverse-surface) 68%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brandbar .b-right {
+  flex: 0 0 auto;
+  font-family: var(--nt-font);
+  font-size: calc(var(--nt-font-size, 15px) * 0.6);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: color-mix(in srgb, var(--nt-on-inverse-surface) 68%, transparent);
+  text-align: right;
+}
+
+/* Home head: keep the brand bar tight against the info block beneath it. */
+.head .brandbar {
+  margin-bottom: calc(var(--pd-space) * 0.375);
+}
+.head-row {
+  align-items: center;
+}
+.head-row .title {
+  font-size: calc(var(--nt-font-size, 15px) * 1.2);
+}
+
+/* EXP badge beside the pet name. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 2px calc(var(--pd-space) * 0.4375);
+  border-radius: var(--pd-radius-small);
+  font-family: var(--nt-font);
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  background: var(--nt-primary);
+  color: var(--nt-on-primary);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-primary) 35%, transparent);
+}
+
+/* ---- game screen: a framed "display" with a HUD strip over the canvas ---- */
+.game-screen {
+  border: 2px solid var(--nt-inverse-surface);
+  border-radius: var(--pd-radius);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--nt-inverse-surface) 30%, transparent);
+}
+.screen-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--pd-space) * 0.3125) calc(var(--pd-space) * 0.4375);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--nt-inverse-surface) 42%, transparent), transparent);
+  pointer-events: none;
+}
+.screen-hud .lives {
+  display: flex;
+  gap: calc(var(--pd-space) * 0.1875);
+}
+.screen-hud .lives b {
+  width: 11px;
+  height: 11px;
+  background: var(--nt-primary);
+  border: 1px solid var(--nt-on-primary);
+  clip-path: polygon(50% 0, 100% 38%, 100% 100%, 0 100%, 0 38%);
+}
+.screen-hud .lv-chip {
+  padding: 1px calc(var(--pd-space) * 0.3125);
+  border-radius: var(--pd-radius-small);
+  font-family: var(--nt-font);
+  font-size: calc(var(--nt-font-size, 15px) * 0.6);
+  font-weight: 800;
+  color: var(--nt-on-inverse-surface);
+  background: color-mix(in srgb, var(--nt-inverse-surface) 55%, transparent);
+}
+
+/* Speech bubble becomes a white pixel dialog box with a hard tail. */
+.bubble {
+  background: var(--nt-surface-container-high, var(--nt-surface));
+  color: var(--nt-text);
+  border-radius: var(--pd-radius-small);
+  box-shadow:
+    0 0 0 2px var(--nt-inverse-surface),
+    3px 3px 0 color-mix(in srgb, var(--nt-inverse-surface) 32%, transparent);
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  bottom: -7px;
+  width: 10px;
+  height: 10px;
+  background: var(--nt-surface-container-high, var(--nt-surface));
+  border-right: 2px solid var(--nt-inverse-surface);
+  border-bottom: 2px solid var(--nt-inverse-surface);
+  transform: rotate(45deg);
+}
+
+/* ---- section headings with English captions ---- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--pd-space) * 0.5);
+  margin: 2px var(--nt-card-margin) 0;
+}
+.section-head .sec-title {
+  margin: 0;
+  font-family: var(--nt-title-font, var(--nt-font));
+  font-size: calc(var(--nt-font-size, 15px) * 0.933);
+  font-weight: 800;
+  color: var(--nt-text);
+}
+.section-head .sec-num {
+  font-family: var(--nt-font);
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--nt-outline);
+}
+
+/* ---- dex progress meter ---- */
+.dex-progress {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.5);
+  margin: 0 var(--nt-card-margin) 8px;
+}
+.dex-progress .track {
+  flex: 1 1 auto;
+  height: 10px;
+  border-radius: var(--pd-radius-button);
+  overflow: hidden;
+  background: var(--nt-surface-container);
+  box-shadow: inset 0 0 0 2px var(--nt-outline-variant);
+}
+.dex-progress .track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--nt-primary);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--nt-on-primary) 30%, transparent);
+  transition: width 0.3s var(--ease);
+}
+.dex-progress .pct {
+  font-family: var(--nt-font);
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  font-weight: 800;
+  color: var(--nt-primary);
+  min-width: 34px;
+  text-align: right;
+}
+
+/* Cards and stat tiles take a firmer pixel edge and a harder offset shadow. */
+.stats,
+.dex-card,
+.codex-card,
+.history-card {
+  box-shadow: var(--nt-card-edge), 3px 3px 0 color-mix(in srgb, var(--nt-text) 12%, transparent);
+}
+.fact {
+  border: 1px solid color-mix(in srgb, var(--nt-text) 16%, transparent);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-text) 12%, transparent), inset 0 2px 0 color-mix(in srgb, var(--c) 72%, transparent);
+}
+.codex-group-title {
+  font-weight: 800;
+}
+
+/* Section head inside the current-pal pane sits just under the tabs. */
+#paneCurrent .section-head,
+#paneDex .section-head,
+#paneHistory .section-head {
+  margin-top: calc(var(--pd-space) * 0.75);
+}
+
+/* The dex grid items are a touch larger and grouped cards get a hard edge. */
+.codexItem,
+.dexItem {
+  border: 1px solid color-mix(in srgb, var(--nt-text) 12%, transparent);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-text) 10%, transparent);
+}
+
+/* Keeps the tall-shell vertical centring from pushing the console bar down. */
+#viewHome > :first-child,
+#viewHatch > :first-child {
+  margin-top: 0;
+}
+
+/* ---- keep the console bar pinned to the top; content scrolls if a very short screen runs out ---- */
+#viewHome > :first-child,
+#viewHome > :last-child,
+#viewHatch > :first-child,
+#viewHatch > :last-child {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+/* Short screens: shave the skin's own chrome so the core picker stays on one screen. */
+@media (max-height: 700px) {
+  .brandbar {
+    padding: calc(var(--pd-space) * 0.375) calc(var(--pd-space) * 0.5625);
+  }
+  .brandbar .cart {
+    width: 18px;
+    height: 18px;
+  }
+  .head .brandbar {
+    margin-bottom: calc(var(--pd-space) * 0.25);
+  }
+  .section-head {
+    margin-top: 0;
+  }
+  #paneCurrent .section-head,
+  #paneDex .section-head,
+  #paneHistory .section-head {
+    margin-top: calc(var(--pd-space) * 0.5);
+  }
+}
+@media (max-height: 620px) {
+  .brandbar {
+    padding: calc(var(--pd-space) * 0.25) calc(var(--pd-space) * 0.5);
+  }
+  .brandbar .b-name {
+    font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  }
+  .brandbar .b-tag {
+    display: none;
+  }
+  .brandbar .cart {
+    width: 16px;
+    height: 16px;
+  }
+  .head .brandbar {
+    margin-bottom: calc(var(--pd-space) * 0.1875);
+  }
+  .head-row .title {
+    font-size: calc(var(--nt-font-size, 15px) * 1.067);
+  }
+  .hatch-hero .stageWrap {
+    width: min(100%, max(150px, calc((100vh - 330px) * 1.6)));
+  }
+}
+
+/* Tighter mid-height phones (e.g. 414x736): treat as short so the console bar fits. */
+@media (max-height: 760px) {
+  .brandbar {
+    padding: calc(var(--pd-space) * 0.3125) calc(var(--pd-space) * 0.5625);
+  }
+  .brandbar .b-name {
+    font-size: calc(var(--nt-font-size, 15px) * 0.867);
+  }
+  .head .brandbar {
+    margin-bottom: calc(var(--pd-space) * 0.25);
+  }
+  .hatch-hero .stageWrap {
+    width: min(100%, max(160px, calc((100vh - 420px) * 1.6)));
+  }
+  .hatch-copy .sub {
+    min-height: 0;
+    font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  }
+}
+/* Very short phones (320x568): shrink the stage further and tighten the picker. */
+@media (max-height: 600px) {
+  .hatch-hero .stageWrap {
+    width: min(100%, max(140px, calc((100vh - 400px) * 1.6)));
+  }
+  .hatch-copy .title {
+    font-size: calc(var(--nt-font-size, 15px) * 1.067);
+  }
+  .hatch {
+    gap: calc(var(--pd-space) * 0.375);
+  }
+  .hatch-packs {
+    gap: calc(var(--pd-space) * 0.375);
+  }
+  .hatch-pack {
+    padding: calc(var(--pd-space) * 0.3125) calc(var(--pd-space) * 0.4375) calc(var(--pd-space) * 0.375);
+  }
+  .cards {
+    gap: calc(var(--pd-space) * 0.375);
+  }
+  .pcard {
+    padding: calc(var(--pd-space) * 0.375) calc(var(--pd-space) * 0.1875) calc(var(--pd-space) * 0.375);
+  }
+  .name-card .pad {
+    padding-top: calc(var(--pd-space) * 0.5);
+    padding-bottom: calc(var(--pd-space) * 0.5);
+  }
+}
+
+/* 701-760px tall: cap the hatch stage a bit shorter than the wide default. */
+@media (min-height: 701px) and (max-height: 760px) {
+  .hatch-hero .stageWrap {
+    max-width: 330px;
+  }
+  .hatch-copy .sub {
+    min-height: 0;
+  }
+  .pcard {
+    padding-top: calc(var(--pd-space) * 0.375);
+    padding-bottom: calc(var(--pd-space) * 0.375);
+    gap: 2px;
+  }
+  .pcard .pportrait {
+    width: 42px;
+    height: 42px;
+  }
+  .pcard .pstages {
+    display: none;
+  }
+  .cards {
+    gap: calc(var(--pd-space) * 0.375);
+  }
+}
+
+/* ==========================================================================
+   v1.9.0 — "do more with less" refinement.
+   - Home: no console top bar, no stage HUD (life pips / level chip).
+   - Hatch: no egg stage, world choice is a button opening a modal, the name
+     field is simplified and sits beside the world button, cards below.
+   - Archive: quiet tabs (no loud fill), portrait visually centred.
+   All colours still come from host --nt-* tokens.
+   ========================================================================== */
+
+/* ---- home: the head no longer carries a console bar ---- */
+#viewHome .head .brandbar { display: none; }
+
+/* ---- hatch: guide text first; the retired egg stage is gone (v1.10.0) ---- */
+.hatch-copy { margin-inline: var(--nt-card-margin); }
+.hatch-copy .sub { min-height: 0; }
+
+/* ---- hatch control row: [world button] [name field] ---- */
+.hatch-controls {
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--pd-space) * 0.5);
+  margin-inline: var(--nt-card-margin);
+}
+.name-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.name-field .err {
+  font-size: calc(var(--nt-font-size, 15px) * 0.767);
+  line-height: 1.3;
+  min-height: 0;
+  padding-top: 2px;
+}
+.name-field .err:empty { display: none; }
+
+/* ---- world modal: reuse the modal card, world packs in a two-column grid ---- */
+.world-modal .modal-title { margin-inline: 0; }
+.world-modal .hatch-packs {
+  margin: calc(var(--pd-space) * 0.875) 0 calc(var(--pd-space) * 0.75);
+  text-align: left;
+}
+.world-modal .hatch-pack { min-height: 62px; }
+.world-modal .wp-check {
+  width: 18px;
+  height: 18px;
+  aspect-ratio: 1;
+  line-height: 18px;
+}
+.world-modal #worldClose { width: 100%; }
+
+/* ---- current-pal portrait: nudge the sprite down to balance its top-heavy art ---- */
+#archBig.portrait.big { transform: translateY(3px); }
+
+/* ---- uniform companion cards: one size for 3-pick and 4-pick worlds ---- */
+.cards,
+.cards[data-count="4"] {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+.cards .pcard,
+.cards[data-count="4"] .pcard {
+  gap: calc(var(--pd-space) * 0.1875);
+  padding: calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.1875) calc(var(--pd-space) * 0.5);
+}
+.cards .pcard .pportrait,
+.cards[data-count="4"] .pcard .pportrait {
+  width: 44px;
+  height: 44px;
+  margin-top: 1px;
+}
+.cards .pcard .pname,
+.cards[data-count="4"] .pcard .pname {
+  width: 100%;
+  font-size: calc(var(--nt-font-size, 15px) * 0.867);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.cards .pcard .ptag,
+.cards[data-count="4"] .pcard .ptag {
+  gap: calc(var(--pd-space) * 0.1875);
+  padding: 0 calc(var(--pd-space) * 0.3125);
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+}
+.cards .pcard .ptag::before,
+.cards[data-count="4"] .pcard .ptag::before {
+  width: 5px;
+  height: 5px;
+}
+.cards .pcard .pstages,
+.cards[data-count="4"] .pcard .pstages {
+  gap: 1px;
+  margin-top: calc(var(--pd-space) * 0.1875);
+  padding-top: calc(var(--pd-space) * 0.25);
+}
+.cards .pcard .pstage,
+.cards[data-count="4"] .pcard .pstage {
+  grid-template-columns: 12px minmax(0, auto);
+  column-gap: calc(var(--pd-space) * 0.1875);
+  font-size: calc(var(--nt-font-size, 15px) * 0.567);
+}
+.cards .pcard .pstage canvas,
+.cards[data-count="4"] .pcard .pstage canvas {
+  width: 12px;
+  height: 12px;
+}
+.cards .pcard .pstage b,
+.cards[data-count="4"] .pcard .pstage b {
+  font-size: calc(var(--nt-font-size, 15px) * 0.633);
+  line-height: 1.15;
+}
+.cards .pcard .pcheck,
+.cards[data-count="4"] .pcard .pcheck {
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  aspect-ratio: 1;
+  font-size: calc(var(--nt-font-size, 15px) * 0.667);
+  line-height: 16px;
+}
+
+/* Make the picked checkbox a true square everywhere (it looked squashed). */
+.wp-check,
+.pcheck {
+  aspect-ratio: 1;
+  flex: none;
+  box-sizing: border-box;
+}
+
+/* Short screens: the hatch page is now much shorter, so relax the old stage-driven shrinks. */
+@media (max-height: 620px) {
+  .hatch-copy .title { font-size: calc(var(--nt-font-size, 15px) * 1.2); }
+  .cards .pcard .pportrait,
+  .cards[data-count="4"] .pcard .pportrait { width: 40px; height: 40px; }
+  .cards .pcard .pstages,
+  .cards[data-count="4"] .pcard .pstages { display: none; }
+}
+
+/* ---- v1.9.1 tweaks: portrait fills its tile and sits centred; quieter tab hover ---- */
+/* A slightly larger, naturally centred portrait reads as centred despite the top-heavy sprite. */
+#archBig.portrait.big {
+  width: 80px;
+  height: 80px;
+  transform: translateY(1px);
+}
+/* On short screens the tile shrinks — keep the portrait inside it. */
+@media (max-height: 660px) {
+  #archBig.portrait.big { width: 56px; height: 56px; transform: translateY(1px); }
+}
+
+/* Quieter pixel dots instead of chunky bullets. */
+.confirm-list li {
+  padding-left: calc(var(--pd-space) * 0.8125);
+}
+.confirm-list li::before {
+  left: 2px;
+  top: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--nt-text) 35%, transparent);
+}
+
+/* ==========================================================================
+   v1.13.0 — controls come from NextTodo.
+   Buttons, the segmented archive tabs, the name field and the acknowledgement
+   checkbox are now the host's own components and follow the user's theme.
+   This layer only carries the layout glue they need.
+   ========================================================================== */
+
+/* Full-row buttons: a flex host lets the inner control stretch edge to edge. */
+#hatchBtn,
+#newPalBtn,
+#worldClose {
+  display: flex;
+}
+#hatchBtn {
+  margin-inline: var(--nt-card-margin);
+  align-self: stretch;
+}
+#newPalBtn {
+  width: 100%;
+}
+#worldClose {
+  width: 100%;
+}
+
+/* Modal action rows: two equal columns, like the old pair. */
+.modal-actions nt-button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+
+/* The archive chip keeps its small pixel glyph inside the tonal button. */
+#openArchive .arch-ico {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+}
+
+/* World button caret inside the tonal picker button. */
+#worldBtn .caret {
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  opacity: 0.8;
+}
+
+/* Segmented archive tabs stay pinned while a long history list scrolls. */
+#archTabs {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin: 4px var(--nt-card-margin);
+}
+
+/* The name field is a plain host text input with no skin of ours: cap its corner and keep
+   its text at 16px or more so focusing it never zooms the page on phones. */
+#nameInput {
+  border-radius: var(--pd-radius-small);
+  font-size: max(16px, var(--nt-font-size, 15px));
+}

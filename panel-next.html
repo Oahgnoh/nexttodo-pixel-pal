@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+  </head>
+  <body>
+    <section id="card" class="pn" hidden>
+      <nt-card>
+        <div class="pn-in">
+          <div class="pn-row">
+            <button id="pet" class="pn-pet" type="button">
+              <canvas id="portrait" aria-hidden="true"></canvas>
+            </button>
+            <div class="pn-text">
+              <div id="pnName" class="pn-name"></div>
+              <div id="pnLine" class="pn-line" aria-live="polite"></div>
+            </div>
+            <nt-button id="quick"></nt-button>
+          </div>
+        </div>
+      </nt-card>
+    </section>
+    <script type="module" src="./src/panel-next.ts"></script>
+  </body>
+</html>

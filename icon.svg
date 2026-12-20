@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <!-- 口袋小屋 · 线条图标：裂纹宠物蛋。宿主只取形状、按文字色单色描绘，内部镂空 -->
+  <g fill="currentColor">
+    <!-- 蛋壳轮廓 -->
+    <rect x="10" y="3" width="4" height="2"/>
+    <rect x="7" y="5" width="3" height="2"/>
+    <rect x="14" y="5" width="3" height="2"/>
+    <rect x="5" y="7" width="2" height="8"/>
+    <rect x="17" y="7" width="2" height="8"/>
+    <rect x="7" y="15" width="3" height="2"/>
+    <rect x="14" y="15" width="3" height="2"/>
+    <rect x="10" y="17" width="4" height="2"/>
+    <!-- 孵化裂纹 -->
+    <rect x="9" y="8" width="2" height="2"/>
+    <rect x="11" y="10" width="2" height="2"/>
+    <rect x="9" y="12" width="2" height="2"/>
+    <rect x="13" y="12" width="2" height="2"/>
+  </g>
+</svg>

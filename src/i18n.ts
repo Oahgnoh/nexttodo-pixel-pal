@@ -1,0 +1,306 @@
+/** All interface text in Chinese and English. */
+
+export type Lang = "zh" | "en";
+
+const ZH = {
+  appName: "口袋小屋",
+  tag: "完成事项，陪它长大",
+  hatch: {
+    welcome: "先选一只陪你",
+    introLine: "{name}：{intro}",
+    sub: "完成一件事，它 +10 经验；喂食、玩耍、清洁，它会慢慢长大。不喂也不会生病。",
+    stageUnlock: "Lv.{lv} 解锁",
+    nameLabel: "给它起个名字",
+    nameHint: "1–8 个字",
+    namePlaceholder: "留空就用它的名字",
+    confirm: "孵化",
+    worldLabel: "选择世界包",
+    worldChange: "更换世界",
+    worldClose: "选好了",
+    worldOrigin: "最初的小屋",
+    worldPokemon: "宝可梦世界",
+    pickFirst: "先选一只伙伴",
+    noneSelected: "还没选伙伴",
+    selected: "已选",
+    errEmpty: "名字不能为空",
+    errLong: "最多 8 个字",
+    errBad: "名字里有不能用的字符",
+    hatching: "孵化中…"
+  },
+  home: {
+    level: "Lv.{lv}",
+    statusTitle: "状态",
+    stageNames: ["幼体", "成长期", "完全体"],
+    done: "已完成 {n} 件事",
+    hint: "再完成 {n} 件事到 Lv.{lv}",
+    hintFull: "满级啦",
+    exp: "经验",
+    stats: { satiety: "饱食", mood: "心情", clean: "清洁" },
+    words: {
+      satiety: ["吃得很饱", "有点饿", "肚子咕咕叫"],
+      mood: ["很开心", "还不错", "有点无聊"],
+      clean: ["干干净净", "有点灰", "灰扑扑的"]
+    },
+    care: {
+      feed: { label: "喂食", ready: "饱食 +30", full: "今天吃得够多啦", effect: "饱食 +30 · 经验 +5" },
+      play: { label: "玩耍", ready: "心情 +25", full: "玩够啦", effect: "心情 +25 · 经验 +5" },
+      clean: { label: "清洁", ready: "清洁 +40", full: "洗过啦", effect: "清洁 +40 · 经验 +5" }
+    },
+    cooldownSec: "{n} 秒后可再试",
+    cooldownMin: "{n} 分钟后可再试",
+    cooldownHour: "{h} 小时 {m} 分后可再试",
+    cooldownHourOnly: "{h} 小时后再试",
+    evolving: "演出中…",
+    archive: "成长档案",
+    archiveTitle: "成长档案",
+    back: "返回",
+    stageNow: "当前",
+    days: "陪伴天数",
+    dayUnit: "{n} 天",
+    totalDone: "陪伴完成事项",
+    totalCare: "累计照料次数",
+    evolved: "进化时刻",
+    evolvedTag: "进化于 {d}",
+    evolvedNone: "尚未进化",
+    dex: "成长形态",
+    codex: "图鉴 · {n}/{total}",
+    codexGrad: "已毕业",
+    codexLocked: "未解锁",
+    codexDate: "毕业 {d}",
+    master: "图鉴大师",
+    masterDesc: "七位伙伴全部毕业，图鉴集齐啦！",
+    tabCurrent: "当前伙伴",
+    tabDex: "图鉴",
+    tabHistory: "回忆录",
+    historyLabel: "回忆录 · {n} 位伙伴",
+    historyHint: "图鉴记录集齐了哪些物种，回忆录记下你养过的每一只。",
+    historyEmpty: "还没有毕业的伙伴。养到满级，它就会留下一条回忆。",
+    historyTasks: "完成事项",
+    historyDays: "陪伴天数",
+    historyCare: "照料次数",
+    historyGrad: "毕业 {d}",
+    historyWorld: "来自{name}",
+    historyDetail: "伙伴档案",
+    newPal: "养一只新伙伴",
+    newPalHint: "满级毕业的伙伴会存入回忆录；确认后当前伙伴将被替换。",
+    confirm: {
+      title: "养一只新伙伴？",
+      desc: "开始前，先确认这几件事：",
+      items: [
+        "满级毕业的伙伴会存入回忆录，随时可以回看。",
+        "还没毕业的伙伴不会留档，确认后就没了。",
+        "确认后当前伙伴立即结束陪伴，开始挑选新伙伴。",
+        "新伙伴从 Lv.1 开始，陪伴数据重新累积。"
+      ],
+      ack: "我已了解，继续",
+      cancel: "再想想",
+      go: "去选伙伴"
+    },
+    notYet: "还没有伙伴",
+    xpFloat: "+{n} 经验",
+    xpFloatStat: "{k} +{n}",
+    levelUp: "升级啦！Lv.{lv}",
+    heard: "听说你完成了 {n} 件事！",
+    statFull: "{name} 满啦",
+    statLabel: { satiety: "饱食", mood: "心情", clean: "清洁" }
+  },
+  grad: {
+    title: "{name} 毕业啦！",
+    desc: "{name} 已长成完全体，图鉴点亮了它。",
+    allTitle: "全图鉴达成！",
+    allDesc: "七位伙伴全部毕业，你已是图鉴大师。",
+    progress: "图鉴 {n}/{total}",
+    next: "养下一只",
+    nextAll: "再养一只",
+    stay: "继续陪它"
+  },
+  settings: {
+    title: "设置",
+    reminder: {
+      label: "每天提醒一次",
+      desc: "打开后每天最多一条，只在你当天没来过时说「在等你回来看看它」。",
+      time: "提醒时间",
+      unsupported: "此设备不支持通知",
+      saved: "提醒设置已保存"
+    },
+    sound: { label: "音效", desc: "点击、进食、升级与进化的 8-bit 短音。" },
+    data: { label: "养成数据", desc: "名字、等级、形态与照料记录保存在 NextTodo 的插件数据中，随你的账号同步。" },
+    privacy: "本插件只读取事项与完成记录，不联网，不修改你的事项，也不做任何统计上报。"
+  },
+  panel: {
+    open: "口袋小屋",
+    pat: "摸摸",
+    patDone: "摸到啦",
+    feed: "喂食",
+    play: "玩耍",
+    clean: "清洁",
+    detail: "完成这件事，{name} +10 经验 · 距 Lv.{lv} 还差 {n} 件",
+    detailFull: "完成这件事，{name} +10 经验 · 已经满级",
+    detailHatch: "完成这件事，口袋小屋里的伙伴 +10 经验",
+    notYet: "先去口袋小屋领一只伙伴吧"
+  },
+  notice: {
+    title: "口袋小屋",
+    body: "{name}在等你回来看看它",
+    stateCorrupt: "有一部分养成数据损坏了，已尽量恢复",
+    petCorrupt: "伙伴档案读不出来了，请重新选一只",
+    saveFailed: "没保存上，再试一次"
+  }
+};
+
+const EN: typeof ZH = {
+  appName: "Pocket Den",
+  tag: "Finish tasks, help it grow",
+  hatch: {
+    welcome: "Pick one to stay with you",
+    introLine: "{name}: {intro}",
+    sub: "Finish a task: +10 XP. Feed, play and wash it to help it grow. It never gets sick while you're away.",
+    stageUnlock: "Unlocks at Lv.{lv}",
+    nameLabel: "Give it a name",
+    nameHint: "1–8 characters",
+    namePlaceholder: "Leave blank to use its own name",
+    confirm: "Hatch",
+    worldLabel: "Choose a world pack",
+    worldChange: "Change world",
+    worldClose: "Done",
+    worldOrigin: "The First Home",
+    worldPokemon: "Pokémon World",
+    pickFirst: "Pick a companion first",
+    noneSelected: "No one picked yet",
+    selected: "Picked",
+    errEmpty: "The name can't be empty",
+    errLong: "At most 8 characters",
+    errBad: "The name has characters that can't be used",
+    hatching: "Hatching…"
+  },
+  home: {
+    level: "Lv.{lv}",
+    statusTitle: "Status",
+    stageNames: ["Hatchling", "Growing", "Fully grown"],
+    done: "{n} tasks done",
+    hint: "{n} more tasks to Lv.{lv}",
+    hintFull: "Max level",
+    exp: "XP",
+    stats: { satiety: "Satiety", mood: "Mood", clean: "Clean" },
+    words: {
+      satiety: ["Well fed", "A bit hungry", "Tummy rumbling"],
+      mood: ["Very happy", "Doing fine", "A bit bored"],
+      clean: ["Squeaky clean", "A bit dusty", "All dusty"]
+    },
+    care: {
+      feed: { label: "Feed", ready: "Satiety +30", full: "Full for today", effect: "Satiety +30 · XP +5" },
+      play: { label: "Play", ready: "Mood +25", full: "Played enough", effect: "Mood +25 · XP +5" },
+      clean: { label: "Clean", ready: "Clean +40", full: "Already washed", effect: "Clean +40 · XP +5" }
+    },
+    cooldownSec: "Try again in {n}s",
+    cooldownMin: "Try again in {n} min",
+    cooldownHour: "Try again in {h}h {m}m",
+    cooldownHourOnly: "Try again in {h}h",
+    evolving: "Evolving…",
+    archive: "Growth file",
+    archiveTitle: "Growth file",
+    back: "Back",
+    stageNow: "Now",
+    days: "Days together",
+    dayUnit: "{n} days",
+    totalDone: "Tasks together",
+    totalCare: "Care actions",
+    evolved: "Evolved on",
+    evolvedTag: "Evolved {d}",
+    evolvedNone: "Not evolved yet",
+    dex: "Growth stages",
+    codex: "Dex · {n}/{total}",
+    codexGrad: "Graduated",
+    codexLocked: "Locked",
+    codexDate: "Grad. {d}",
+    master: "Dex Master",
+    masterDesc: "All seven companions graduated. Dex complete!",
+    tabCurrent: "Current pal",
+    tabDex: "Dex",
+    tabHistory: "Memories",
+    historyLabel: "Memories · {n} companions",
+    historyHint: "The dex tracks which species you've collected; Memories keeps every pal you've raised.",
+    historyEmpty: "No graduates yet. Reach max level and a memory is kept here.",
+    historyTasks: "Tasks done",
+    historyDays: "Days together",
+    historyCare: "Care actions",
+    historyGrad: "Grad. {d}",
+    historyWorld: "From {name}",
+    historyDetail: "Companion file",
+    newPal: "Raise a new pal",
+    newPalHint: "Graduated pals go into Memories; confirming ends your current pal's journey.",
+    confirm: {
+      title: "Raise a new pal?",
+      desc: "Before you start, please confirm these:",
+      items: [
+        "Graduated pals are kept in Memories, so you can revisit them anytime.",
+        "Pals that haven't graduated aren't kept — they'll be gone once you confirm.",
+        "Confirming ends your current pal's journey right away and starts the pick.",
+        "Your new pal starts at Lv.1 with fresh companion stats."
+      ],
+      ack: "I understand, continue",
+      cancel: "Not yet",
+      go: "Pick a pal"
+    },
+    notYet: "No companion yet",
+    xpFloat: "+{n} XP",
+    xpFloatStat: "{k} +{n}",
+    levelUp: "Level up! Lv.{lv}",
+    heard: "Heard you finished {n} tasks!",
+    statFull: "{name} is full",
+    statLabel: { satiety: "Satiety", mood: "Mood", clean: "Clean" }
+  },
+  grad: {
+    title: "{name} graduated!",
+    desc: "{name} is fully grown. Its dex entry is now lit.",
+    allTitle: "Dex complete!",
+    allDesc: "All seven companions graduated. You're a Dex Master.",
+    progress: "Dex {n}/{total}",
+    next: "Raise the next one",
+    nextAll: "Raise another",
+    stay: "Keep it company"
+  },
+  settings: {
+    title: "Settings",
+    reminder: {
+      label: "A daily reminder",
+      desc: "At most one a day, only on days you haven't visited, saying it's waiting to see you.",
+      time: "Remind at",
+      unsupported: "This device doesn't support notifications",
+      saved: "Reminder saved"
+    },
+    sound: { label: "Sound", desc: "Short 8-bit sounds for taps, eating, level-ups and evolving." },
+    data: { label: "Your data", desc: "The name, level, form and care records are kept in NextTodo's plugin data and synced with your account." },
+    privacy: "This plugin only reads your tasks and completion records. It never goes online, changes your tasks, or collects any analytics."
+  },
+  panel: {
+    open: "Pocket Den",
+    pat: "Pat",
+    patDone: "Petted",
+    feed: "Feed",
+    play: "Play",
+    clean: "Clean",
+    detail: "Finish this, and {name} gets +10 XP · {n} more to Lv.{lv}",
+    detailFull: "Finish this, and {name} gets +10 XP · already max level",
+    detailHatch: "Finish this, and your pal in Pocket Den gets +10 XP",
+    notYet: "Hatch a pal in Pocket Den first"
+  },
+  notice: {
+    title: "Pocket Den",
+    body: "{name} is waiting for you to come see it",
+    stateCorrupt: "Some growth data was damaged and has been restored as best it can be",
+    petCorrupt: "Your pal's file couldn't be read. Please pick one again",
+    saveFailed: "Couldn't save. Try again"
+  }
+};
+
+export type Ui = typeof ZH;
+
+export function ui(lang: Lang): Ui {
+  return lang === "en" ? EN : ZH;
+}
+
+/** Replaces `{key}` placeholders. */
+export function fmt(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (all, key: string) => (key in values ? String(values[key]) : all));
+}

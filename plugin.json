@@ -1,0 +1,111 @@
+{
+  "name": {
+    "zh": "口袋小屋",
+    "en": "Pocket Den"
+  },
+  "description": {
+    "zh": "像素宠物：完成事项陪它长大",
+    "en": "A pixel pet that grows as you finish tasks"
+  },
+  "author": {
+    "name": "Pocket Den"
+  },
+  "version": "2.0.0",
+  "api": "1.2",
+  "categories": [
+    "tool"
+  ],
+  "icon": "icon.svg",
+  "screens": [
+    "phone",
+    "computer"
+  ],
+  "screenshots": [
+    "screenshots/home.png",
+    "screenshots/hatch.png",
+    "screenshots/home-pokemon.png",
+    "screenshots/hatch-pokemon.png",
+    "screenshots/archive.png"
+  ],
+  "permissions": [
+    "read",
+    "notify"
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": {
+        "zh": "口袋小屋",
+        "en": "Pocket Den"
+      },
+      "icon": "icon.svg",
+      "file": "index.html"
+    }
+  ],
+  "panels": [
+    {
+      "id": "next-pet",
+      "at": "next",
+      "file": "panel-next.html"
+    },
+    {
+      "id": "tray-pet",
+      "at": "tray",
+      "file": "panel-tray.html"
+    },
+    {
+      "id": "detail-pet",
+      "at": "detail",
+      "file": "panel-detail.html"
+    }
+  ],
+  "settings": "settings.html",
+  "background": "background.html",
+  "agent": {
+    "about": {
+      "zh": "口袋小屋里养着一只像素伙伴：完成事项加经验、按时进门照料会长大。状态只增不减惩罚，最低 20；喂食、玩耍、清洁有冷却和每日次数上限，与插件界面同一套规则。",
+      "en": "Pocket Den keeps one pixel companion: finishing tasks earns it experience, and feeding, playing and cleaning help it grow. Stats never go below 20 and nothing is punished; each care action has its own cooldown and daily limit, the same as in the plugin's pages."
+    },
+    "actions": [
+      {
+        "id": "pet_status",
+        "description": {
+          "zh": "查看伙伴的名字、物种、阶段、等级、经验与饱食 / 心情 / 清洁三项状态，以及今天已照料的次数",
+          "en": "Shows the pet's name, species, stage, level, experience, its satiety, mood and clean stats, and how often it was cared for today"
+        },
+        "params": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "changes": false
+      },
+      {
+        "id": "care_pet",
+        "description": {
+          "zh": "照料伙伴：feed 喂食（饱食 +30）、play 玩耍（心情 +25）、clean 清洁（清洁 +40），pat 只是抚摸、不改数值。喂食 / 玩耍每天最多 4 次，清洁每天最多 2 次，各有冷却；冷却中或当天用完时返回 ok: false 与原因",
+          "en": "Cares for the pet: feed raises satiety by 30, play raises mood by 25, clean raises clean by 40; pat only pets it and changes nothing. Feed and play are limited to 4 a day, clean to 2, each with its own cooldown; while cooling down or once used up it returns ok: false with the reason"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "feed",
+                "play",
+                "clean",
+                "pat"
+              ],
+              "description": "feed, play, clean or pat"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}

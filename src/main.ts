@@ -1,0 +1,2147 @@
+// 口袋小屋 · Pocket Den — main page: hatching, the stage and its interactions, care, growth archive.
+import "./style.css";
+import {
+  CARE_ACTIONS,
+  DEFAULT_SETTINGS,
+  MAX_LEVEL,
+  STAT_KEYS,
+  TASK_MOOD,
+  applyTaskMood,
+  archiveGraduation,
+  archiveLatest,
+  careAvailability,
+  cleanName,
+  clamp,
+  dayStr,
+  CARE_PREFIX,
+  PET_KEY,
+  STATE_KEY,
+  graduatedCount,
+  hatchPet,
+  isGraduated,
+  isNight,
+  markGraduated,
+  performCare,
+  readSnapshot,
+  saveSettings,
+  settleOnOpen,
+  statTier,
+  threshold,
+  updatePet,
+  type CareAction,
+  type CareOutcome,
+  type DayCare,
+  type Pet,
+  type PetArchive,
+  type Settings,
+  type Snapshot
+} from "./core";
+import { fmt, ui, type Lang } from "./i18n";
+import { cancelTodayReminder, syncReminders } from "./reminders";
+import { playSound, setSoundEnabled, unlockAudio } from "./sound";
+import { SPECIES, SPECIES_IDS, WORLDS, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
+import {
+  STAGE_N,
+  drawBackdrop,
+  drawCreature,
+  drawCreatureSil,
+  drawPortrait,
+  drawShadow,
+  preloadSprites,
+  type Expr,
+  type Stage
+} from "./sprites";
+
+// Vite strips the `-webkit-` prefix from `appearance` at build time (its target list
+// is safari16.4+ where the unprefixed property is enough), but real-device WebKit
+// still needs the prefix or the system skin leaks through. Buttons, tabs, fields
+// and checkboxes are now NextTodo's own components (v1.13.0); only the hand-drawn
+// world-pack picker card is a plain <button> that still needs the prefix.
+const webkitShim = document.createElement("style");
+webkitShim.textContent = ".hatch-pack,.care,.pcard{ -webkit-appearance: none; }";
+document.head.appendChild(webkitShim);
+
+const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
+const setText = (node: HTMLElement, text: string) => {
+  if (node.textContent !== text) node.textContent = text;
+};
+const setHidden = (node: HTMLElement, hidden: boolean) => {
+  if (node.hidden !== hidden) node.hidden = hidden;
+};
+
+let lang: Lang = nt.context.language;
+let T = ui(lang);
+const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+let reduceMotion = reduceQuery.matches;
+reduceQuery.addEventListener("change", () => {
+  reduceMotion = reduceQuery.matches;
+});
+
+/* ---------------------------------------------------------------- elements */
+
+const viewHatch = $("#viewHatch");
+const viewHome = $("#viewHome");
+const viewArchive = $("#viewArchive");
+const hatchTitle = $("#hatchTitle");
+const hatchSub = $("#hatchSub");
+const hatchWorlds = $("#hatchWorlds");
+const cardsEl = $("#cards");
+const nameInput = $<HTMLInputElement>("#nameInput");
+const nameErr = $("#nameErr");
+const hatchBtn = $<HTMLElement>("#hatchBtn");
+const hatchLabel = $("#hatchLabel");
+
+const stage = $<HTMLCanvasElement>("#stage");
+const ctx = stage.getContext("2d")!;
+const bubbleEl = $("#bubble");
+const floatsEl = $("#floats");
+const srStatus = $("#srStatus");
+const titleEl = $("#title");
+const xpBar = $("#xpBar");
+const xpValue = $("#xpValue");
+const xpHint = $("#xpHint");
+const caresEl = $("#cares");
+const openArchive = $<HTMLButtonElement>("#openArchive");
+const archiveLabel = $("#archiveLabel");
+
+// Handheld-cartridge skin: console top bars, section captions and dex meter.
+const hatchBrandName = $("#hatchBrandName");
+const hatchBrandTag = $("#hatchBrandTag");
+const statusTitle = $("#statusTitle");
+const dexProgressFill = $("#dexProgressFill");
+const dexProgressPct = $("#dexProgressPct");
+
+// World switcher: a button that opens a modal with world cards.
+const worldBtn = $<HTMLButtonElement>("#worldBtn");
+const worldBtnName = $("#worldBtnName");
+const worldOverlay = $("#worldOverlay");
+const worldModalTitle = $("#worldModalTitle");
+const worldClose = $<HTMLButtonElement>("#worldClose");
+
+const archBig = $<HTMLCanvasElement>("#archBig");
+const archName = $("#archName");
+const archLevel = $("#archLevel");
+const dexEl = $("#dex");
+const dexLabel = $("#dexLabel");
+const codexWorlds = $("#codexWorlds");
+const codexLabel = $("#codexLabel");
+const gradOverlay = $("#gradOverlay");
+const gradArt = $<HTMLCanvasElement>("#gradArt");
+const gradTitle = $("#gradTitle");
+const gradDesc = $("#gradDesc");
+const gradDex = $("#gradDex");
+const gradNext = $<HTMLButtonElement>("#gradNext");
+const gradStay = $<HTMLButtonElement>("#gradStay");
+const factEls = {
+  days: [$("#factDaysL"), $("#factDays")] as const,
+  done: [$("#factDoneL"), $("#factDone")] as const,
+  care: [$("#factCareL"), $("#factCare")] as const
+};
+const archEvo = $("#archEvo");
+const archTabs = $<HTMLElement & { value: string }>("#archTabs");
+const tabCurrent = $<HTMLElement>("#tabCurrent");
+const tabDex = $<HTMLElement>("#tabDex");
+const tabHistory = $<HTMLElement>("#tabHistory");
+const paneCurrent = $("#paneCurrent");
+const paneDex = $("#paneDex");
+const paneHistory = $("#paneHistory");
+const historyLabel = $("#historyLabel");
+const historyHint = $("#historyHint");
+const historyList = $("#historyList");
+const newPalBtn = $<HTMLButtonElement>("#newPalBtn");
+const newPalHint = $("#newPalHint");
+const confirmOverlay = $("#newPalOverlay");
+const confirmTitle = $("#confirmTitle");
+const confirmDesc = $("#confirmDesc");
+const confirmList = $("#confirmList");
+const confirmAck = $<HTMLInputElement>("#confirmAck");
+const confirmAckLabel = $("#confirmAckLabel");
+const confirmCancel = $<HTMLButtonElement>("#confirmCancel");
+const confirmGo = $<HTMLButtonElement>("#confirmGo");
+
+/* ------------------------------------------------------------------ state */
+
+type PartType = "heart" | "star" | "spark" | "dust" | "bubble" | "confetti";
+interface Part {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  t: number;
+  type: PartType;
+}
+type AnimType = "feed" | "play" | "clean" | "task" | "evolve";
+interface Anim {
+  type: AnimType;
+  t0: number;
+  dur: number;
+  hit: number;
+  fired: boolean;
+  stage?: Stage;
+  count?: number;
+}
+type IdleType = "look" | "yawn" | "hop" | "stretch";
+
+const S = {
+  view: "hatch" as "hatch" | "home" | "archive",
+  ready: false,
+  pet: null as Pet | null,
+  settings: { ...DEFAULT_SETTINGS } as Settings,
+  dex: {} as Record<string, number>,
+  archive: [] as PetArchive,
+  totalXp: 0,
+  level: 1,
+  stage: 1 as Stage,
+  petXp: 0,
+  careXp: 0,
+  careTotal: 0,
+  completedCount: 0,
+  baseCompletions: 0,
+  days: 0,
+  satiety: 70,
+  mood: 80,
+  clean: 80,
+  cooldown: { feed: 0, play: 0, clean: 0 } as Record<CareAction, number>,
+  today: { feed: 0, play: 0, clean: 0 } as DayCare,
+  todayStr: dayStr(Date.now()),
+  anim: null as Anim | null,
+  expr: "normal" as Expr,
+  exprUntil: 0,
+  hopUntil: 0,
+  dizzyUntil: 0,
+  patTimes: [] as number[],
+  petX: 80,
+  lift: 0,
+  dragging: false,
+  drag: null as null | { id: number; sx: number; sy: number; px: number; lift: number; moved: boolean },
+  dropAt: 0,
+  parts: [] as Part[],
+  bubbleUntil: 0,
+  lastLine: "",
+  nextIdleAt: 0,
+  idle: null as null | { type: IdleType; t0: number },
+  evolveQueue: [] as Stage[],
+  pendingLevel: 0,
+  lastLevel: 1,
+  pendingDone: 0,
+  pendingOffline: false,
+  doneTimer: 0,
+  hatchSpecies: null as Species | null,
+  nameTouched: false,
+  hatching: false,
+  caring: false,
+  finishing: false,
+  gradSpecies: null as Species | null,
+  gradAll: false,
+  pendingGrad: null as Species | null,
+  archTab: "current" as "current" | "dex" | "history"
+};
+
+const nowMs = () => performance.now();
+
+function pick<T>(arr: T[], last: T | string): T {
+  if (!arr.length) return "" as T;
+  if (arr.length === 1) return arr[0];
+  let out = arr[Math.floor(Math.random() * arr.length)];
+  let guard = 0;
+  while (out === last && guard++ < 8) out = arr[Math.floor(Math.random() * arr.length)];
+  return out;
+}
+
+function toast(text: string) {
+  try {
+    void Promise.resolve(nt.ui.toast(text)).catch(() => undefined);
+  } catch {
+    /* ignore */
+  }
+}
+
+/* ------------------------------------------------------------- snapshot */
+
+function applySnapshot(snap: Snapshot, now: number) {
+  S.pet = snap.pet;
+  S.settings = snap.settings;
+  S.dex = { ...snap.dex };
+  S.archive = [...snap.archive];
+  const d = snap.derived;
+  S.totalXp = d.totalXp;
+  S.level = d.level;
+  S.stage = d.stage;
+  S.petXp = d.petXp;
+  S.careXp = d.careXp;
+  S.careTotal = d.careTotal;
+  S.completedCount = d.completedCount;
+  S.baseCompletions = d.baseCompletions;
+  S.days = d.days;
+  S.satiety = d.satiety;
+  S.mood = d.mood;
+  S.clean = d.clean;
+  S.cooldown = { ...snap.state.cooldown };
+  S.today = { ...d.today };
+  S.todayStr = dayStr(now);
+  setSoundEnabled(snap.settings.soundOn);
+}
+
+function resetToHatch(snap: Snapshot | null, now: number) {
+  if (S.doneTimer) {
+    window.clearTimeout(S.doneTimer);
+    S.doneTimer = 0;
+  }
+  if (backOff) {
+    const off = backOff;
+    backOff = null;
+    try {
+      off();
+    } catch {
+      /* ignore */
+    }
+  }
+  dropModalBack();
+  setHidden(worldOverlay, true);
+  setHidden(confirmOverlay, true);
+  setHidden(gradOverlay, true);
+  S.anim = null;
+  S.evolveQueue = [];
+  S.pendingLevel = 0;
+  S.pendingDone = 0;
+  S.pendingOffline = false;
+  S.pendingGrad = null;
+  S.gradSpecies = null;
+  S.gradAll = false;
+  S.expr = "normal";
+  S.exprUntil = 0;
+  S.hopUntil = 0;
+  S.dizzyUntil = 0;
+  S.patTimes = [];
+  S.lift = 0;
+  S.dragging = false;
+  S.drag = null;
+  S.parts = [];
+  S.hatching = false;
+  S.caring = false;
+  S.finishing = false;
+  S.idle = null;
+  if (snap) applySnapshot(snap, now);
+  S.lastLevel = 1;
+  S.lastLine = "";
+  S.hatchSpecies = null;
+  S.nameTouched = false;
+  showHatch();
+}
+
+async function reloadReadOnly() {
+  if (!S.ready && !S.pet) return;
+  const now = Date.now();
+  const snap = await readSnapshot(now, lang);
+  if (!snap.pet) {
+    // Started over from the settings page: jump straight back to hatching.
+    if (S.pet || S.view !== "hatch") {
+      resetToHatch(snap, now);
+      return;
+    }
+    // Still on the hatch page: a world switch in the settings page swaps the cards in place.
+    const worldChanged = snap.settings.world !== S.settings.world;
+    applySnapshot(snap, now);
+    if (worldChanged) renderHatch();
+    return;
+  }
+  if (!S.pet) {
+    applySnapshot(snap, now);
+    S.lastLevel = S.level;
+    showHome();
+    return;
+  }
+  applySnapshot(snap, now);
+  if (S.view === "archive") void renderArchive();
+  if (S.view === "home") updateHUD(nowMs());
+}
+
+/* --------------------------------------------------------------- bubbles */
+
+function say(text: string, ms = 2500) {
+  if (!text) return;
+  S.lastLine = text;
+  bubbleEl.textContent = text;
+  setHidden(bubbleEl, false);
+  S.bubbleUntil = nowMs() + ms;
+  srStatus.textContent = text;
+}
+
+function floatText(text: string, lx: number, ly: number) {
+  const span = document.createElement("span");
+  span.className = "float";
+  span.textContent = text;
+  span.style.left = `${(lx / 160) * 100}%`;
+  span.style.top = `${(ly / 100) * 100}%`;
+  floatsEl.appendChild(span);
+  window.setTimeout(() => span.remove(), 1150);
+}
+
+function addParts(x: number, y: number, type: PartType, n: number) {
+  if (reduceMotion) return;
+  for (let i = 0; i < n; i++) {
+    S.parts.push({
+      x: x + (Math.random() * 14 - 7),
+      y: y + (Math.random() * 6 - 3),
+      vx: (Math.random() - 0.5) * 0.018,
+      vy: -(0.018 + Math.random() * 0.02),
+      life: 0,
+      max: 650 + Math.random() * 350,
+      t: -1,
+      type
+    });
+  }
+}
+
+function drawParts(c: CanvasRenderingContext2D, now: number) {
+  for (let i = S.parts.length - 1; i >= 0; i--) {
+    const p = S.parts[i];
+    if (p.t < 0) p.t = now;
+    const dt = Math.min(60, now - p.t);
+    p.t = now;
+    p.life += dt;
+    if (p.life >= p.max) {
+      S.parts.splice(i, 1);
+      continue;
+    }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    const x = Math.round(p.x);
+    const y = Math.round(p.y);
+    if (p.type === "heart") {
+      c.fillStyle = "#EE6F8C";
+      c.fillRect(x - 1, y - 1, 1, 1);
+      c.fillRect(x + 1, y - 1, 1, 1);
+      c.fillRect(x - 2, y, 5, 1);
+      c.fillRect(x - 1, y + 1, 3, 1);
+      c.fillRect(x, y + 2, 1, 1);
+    } else if (p.type === "star" || p.type === "spark") {
+      c.fillStyle = p.type === "star" ? "#F6C445" : "#FFF4B8";
+      c.fillRect(x, y - 2, 1, 5);
+      c.fillRect(x - 2, y, 5, 1);
+    } else if (p.type === "dust") {
+      c.fillStyle = "rgba(120,104,78,.55)";
+      c.fillRect(x, y, 2, 1);
+    } else if (p.type === "bubble") {
+      c.fillStyle = "rgba(255,255,255,.75)";
+      c.fillRect(x, y, 4, 1);
+      c.fillRect(x, y + 3, 4, 1);
+      c.fillRect(x - 1, y + 1, 1, 2);
+      c.fillRect(x + 4, y + 1, 1, 2);
+    } else if (p.type === "confetti") {
+      c.fillStyle = ["#F6C445", "#EE6F8C", "#7DC46B", "#7FC3EA"][i % 4];
+      c.fillRect(x, y, 2, 1);
+      c.fillRect(x + 1, y + 1, 2, 1);
+    }
+  }
+}
+
+/* ------------------------------------------------------- care icon glyphs */
+
+function drawCareIcon(canvas: HTMLCanvasElement, action: CareAction) {
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  const R = (x: number, y: number, w: number, h: number, col: string) => {
+    c.fillStyle = col;
+    c.fillRect(x, y, w, h);
+  };
+  c.clearRect(0, 0, 16, 16);
+  if (action === "feed") {
+    // moss dumpling
+    R(6, 3, 4, 1, "#3E5B33");
+    R(5, 4, 6, 1, "#3E5B33");
+    R(4, 5, 8, 1, "#3E5B33");
+    R(4, 6, 8, 5, "#3E5B33");
+    R(3, 7, 10, 2, "#5E9B4A");
+    R(4, 5, 8, 5, "#9EDB7A");
+    R(5, 6, 2, 1, "#D8F2BC");
+    R(7, 3, 2, 2, "#5E9B4A");
+    R(9, 4, 2, 1, "#7DC46B");
+    R(4, 10, 8, 1, "#4E8340");
+  } else if (action === "play") {
+    R(5, 4, 6, 1, "#3A3227");
+    R(4, 5, 8, 1, "#3A3227");
+    R(3, 6, 10, 4, "#3A3227");
+    R(4, 10, 8, 1, "#3A3227");
+    R(5, 11, 6, 1, "#3A3227");
+    R(4, 6, 8, 4, "#FFF6E2");
+    R(5, 5, 6, 1, "#FFF6E2");
+    R(5, 10, 6, 1, "#FFF6E2");
+    R(5, 6, 3, 2, "#3C86C6");
+    R(5, 8, 2, 2, "#3C86C6");
+    R(9, 8, 3, 2, "#E0708F");
+  } else {
+    // bubbles
+    const ring = (cx: number, cy: number, r: number, col: string) => {
+      for (let y = 0; y < 16; y++)
+        for (let x = 0; x < 16; x++) {
+          const dx = x + 0.5 - cx;
+          const dy = y + 0.5 - cy;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d <= r && d > r - 1.1) R(x, y, 1, 1, col);
+        }
+    };
+    ring(6.5, 9, 4.5, "#4F93C5");
+    ring(6.5, 9, 4.5, "#BFE9FA");
+    R(4, 6, 2, 1, "#FFFFFF");
+    ring(12, 4.5, 2.6, "#4F93C5");
+    R(13, 3, 1, 1, "#FFFFFF");
+    R(3, 13, 2, 1, "#7FC3EA");
+  }
+}
+
+/* ---------------------------------------------------------- stage drawing */
+
+function currentNight(): boolean {
+  return isNight(Date.now());
+}
+
+function drawStage(c: CanvasRenderingContext2D, now: number) {
+  const night = currentNight();
+  const pet = S.pet;
+  const stageNo: Stage = S.stage;
+  const N = STAGE_N[stageNo];
+  const frame = Math.floor(now / 420) % 2;
+  const sp: Species = pet ? pet.species : "sprout";
+
+  // Walking back to the mat after being put down.
+  if (!S.dragging && S.petX !== 80 && now > S.dropAt + 260) {
+    S.petX += (80 - S.petX) * 0.12;
+    if (Math.abs(S.petX - 80) < 0.4) S.petX = 80;
+  }
+
+  drawBackdrop(c, night, now, S.stage === 3 && pet ? pet.species : null);
+
+  const a = S.anim;
+  const e = a ? now - a.t0 : 0;
+  let expr: Expr = "normal";
+  let jump = 0;
+  const lift = S.lift;
+
+  if (a && a.type === "evolve") {
+    expr = "normal";
+  } else if (a && a.type === "feed") {
+    expr = e < 450 ? "normal" : e < 1450 ? "eat" : "happy";
+    jump = e > 1450 && e < 1750 ? 2 : 0;
+  } else if (a && a.type === "play") {
+    expr = "happy";
+    jump = e < 1500 ? Math.round(Math.abs(Math.sin(e / 170)) * 7) : 0;
+  } else if (a && a.type === "clean") {
+    expr = e < 380 ? "surprised" : "happy";
+    jump = e > 1450 && e < 1700 ? 3 : 0;
+  } else if (a && a.type === "task") {
+    expr = "happy";
+    jump = e > 0 && e < 280 ? 4 : 0;
+  } else if (S.dragging) {
+    expr = "surprised";
+  } else if (now < S.dizzyUntil) {
+    expr = "dizzy";
+  } else if (S.idle && now - S.idle.t0 < 520) {
+    if (S.idle.type === "look") expr = "surprised";
+    else if (S.idle.type === "yawn") expr = "eat";
+    else {
+      expr = "happy";
+      const t = now - S.idle.t0;
+      if (S.idle.type === "hop") jump = Math.round(Math.abs(Math.sin(t / 130)) * 4);
+      else jump = 1;
+    }
+  } else if (now < S.exprUntil) {
+    expr = now >= S.dizzyUntil && S.expr === "dizzy" ? "happy" : S.expr;
+  } else if (now < S.hopUntil) {
+    expr = "happy";
+    jump = 2;
+  } else if (night) {
+    expr = "sleep";
+  } else {
+    expr = "normal";
+    if (!reduceMotion) jump = Math.floor(now / 650) % 2 ? 1 : 0;
+  }
+  if (expr === "normal" && !night && (now % 3700) < 130) expr = "blink";
+
+  // Idle fidgets every 8–15 s.
+  if (!a && !S.dragging && !night && now > S.nextIdleAt && now >= S.dizzyUntil && now >= S.exprUntil) {
+    S.nextIdleAt = now + 8000 + Math.random() * 7000;
+    if (!reduceMotion) {
+      const kinds: IdleType[] = ["look", "yawn", "hop", "stretch"];
+      S.idle = { type: kinds[Math.floor(Math.random() * kinds.length)], t0: now };
+    }
+  }
+
+  drawShadow(c, S.petX, lift, N);
+
+  // Props drawn behind the creature.
+  if (a && a.type === "feed") {
+    const fx = S.petX - 20;
+    let fy = 46;
+    if (e < 380) fy = 28 + (e / 380) * 48;
+    else if (e < 1450) fy = 76;
+    if (e < 1700) {
+      const x = Math.round(fx);
+      const y = Math.round(fy);
+      c.fillStyle = "#4E8340";
+      c.fillRect(x - 3, y + 4, 7, 1);
+      c.fillStyle = "#5E9B4A";
+      c.fillRect(x - 3, y, 7, 5);
+      c.fillRect(x - 2, y - 1, 5, 1);
+      c.fillStyle = "#9EDB7A";
+      c.fillRect(x - 2, y + 1, 5, 3);
+      c.fillStyle = "#E9F8D8";
+      c.fillRect(x - 2, y + 1, 1, 1);
+    }
+  }
+  if (a && a.type === "play" && e < 1650) {
+    const bx = S.petX + 22 + Math.sin(e / 150) * 16;
+    const by = 76 - Math.abs(Math.sin(e / 150)) * 26;
+    const bxx = Math.round(bx);
+    const byy = Math.round(by);
+    c.fillStyle = "#24211C";
+    c.fillRect(bxx - 3, byy - 3, 7, 7);
+    c.fillStyle = "#FFF6E2";
+    c.fillRect(bxx - 2, byy - 2, 5, 5);
+    c.fillStyle = "#3C86C6";
+    c.fillRect(bxx - 2, byy - 2, 2, 2);
+    c.fillRect(bxx - 2, byy, 2, 2);
+    c.fillRect(bxx + 1, byy + 1, 2, 2);
+  }
+
+  const opts = {
+    frame,
+    droop: sp === "sprout" && S.satiety < 40,
+    lowMood: sp === "ember" && S.mood < 40,
+    dirty: sp === "aqua" && S.clean < 40
+  };
+
+  if (a && a.type === "evolve") {
+    const st = a.stage!;
+    const silFrom = reduceMotion ? 150 : 900;
+    const newFrom = reduceMotion ? 1250 : 1900;
+    if (e < silFrom) {
+      if (!reduceMotion) {
+        c.fillStyle = `rgba(255,255,255,${Math.floor(e / 150) % 2 === 0 ? 0.55 : 0.05})`;
+        c.fillRect(0, 0, 160, 100);
+      }
+      const old = Math.max(1, st - 1) as Stage;
+      drawCreature(c, Math.round(S.petX - STAGE_N[old] / 2), Math.round(80 - STAGE_N[old]), sp, old, { ...opts, expr: "surprised" });
+    } else if (e < newFrom) {
+      c.fillStyle = `rgba(18,24,44,${reduceMotion ? 0.32 : 0.42})`;
+      c.fillRect(0, 0, 160, 100);
+      const NN = STAGE_N[st];
+      drawCreatureSil(c, Math.round(S.petX - NN / 2), Math.round(80 - NN), sp, st);
+    } else {
+      const NN = STAGE_N[st];
+      const jump2 = reduceMotion ? 0 : e < 2500 ? (Math.floor(e / 140) % 2 ? 4 : 0) : 0;
+      drawCreature(c, Math.round(S.petX - NN / 2), Math.round(80 - NN - jump2), sp, st, { ...opts, expr: "happy" });
+      if (!reduceMotion && e < 2700 && Math.floor(e / 60) % 3 === 0) addParts(S.petX, 56, "confetti", 1);
+    }
+  } else {
+    drawCreature(c, Math.round(S.petX - N / 2), Math.round(80 - N - lift - jump), sp, stageNo, { ...opts, expr });
+  }
+
+  // Cleaning bubbles around the creature.
+  if (a && a.type === "clean" && !reduceMotion) {
+    for (let i = 0; i < 9; i++) {
+      const ph = (e * 0.07 + i * 13) % 46;
+      const px = S.petX + Math.sin(i * 2.3 + e / 380) * 18;
+      const py = 78 - ph;
+      c.fillStyle = "rgba(255,255,255,.82)";
+      c.fillRect(Math.round(px), Math.round(py), 4, 1);
+      c.fillRect(Math.round(px) - 1, Math.round(py) + 1, 1, 2);
+      c.fillRect(Math.round(px) + 4, Math.round(py) + 1, 1, 2);
+      c.fillRect(Math.round(px), Math.round(py) + 3, 4, 1);
+    }
+  }
+
+  // Zzz while asleep.
+  if (!a && expr === "sleep" && !reduceMotion) {
+    const zt = Math.floor(now / 700) % 3;
+    c.fillStyle = "rgba(240,246,255,.9)";
+    const zx = Math.round(S.petX + 12 + zt * 3);
+    const zy = Math.round(48 - zt * 5);
+    c.fillRect(zx, zy, 3, 1);
+    c.fillRect(zx + 1, zy + 1, 1, 1);
+    c.fillRect(zx, zy + 2, 3, 1);
+    c.fillRect(zx + 5, zy - 6, 2, 1);
+    c.fillRect(zx + 6, zy - 5, 1, 1);
+    c.fillRect(zx + 5, zy - 4, 2, 1);
+  }
+
+  drawParts(c, now);
+}
+
+/* --------------------------------------------------------- animation ticks */
+
+function fireEffect(a: Anim) {
+  const pet = S.pet;
+  if (!pet) return;
+  const lines = SPECIES[pet.species].lines[lang];
+  const now = nowMs();
+  if (a.type === "feed") {
+    floatText(fmt(T.home.xpFloatStat, { k: T.home.statLabel.satiety, n: 30 }), S.petX - 12, 52);
+    floatText(fmt(T.home.xpFloat, { n: 5 }), S.petX + 26, 44);
+    addParts(S.petX, 58, "heart", 2);
+    say(pick(lines.eat, S.lastLine), 2000);
+    playSound("eat");
+    S.expr = "happy";
+    S.exprUntil = now + 900;
+  } else if (a.type === "play") {
+    floatText(fmt(T.home.xpFloatStat, { k: T.home.statLabel.mood, n: 25 }), S.petX - 12, 52);
+    floatText(fmt(T.home.xpFloat, { n: 5 }), S.petX + 26, 44);
+    addParts(S.petX, 58, "star", 3);
+    say(pick(lines.play, S.lastLine), 2000);
+    playSound("tap");
+    S.expr = "happy";
+    S.exprUntil = now + 900;
+  } else if (a.type === "clean") {
+    floatText(fmt(T.home.xpFloatStat, { k: T.home.statLabel.clean, n: 40 }), S.petX - 12, 52);
+    floatText(fmt(T.home.xpFloat, { n: 5 }), S.petX + 26, 44);
+    addParts(S.petX, 58, "spark", 4);
+    say(pick(lines.clean, S.lastLine), 2000);
+    playSound("tap");
+    S.expr = "happy";
+    S.exprUntil = now + 900;
+  } else if (a.type === "task") {
+    const n = a.count ?? 1;
+    floatText(fmt(T.home.xpFloat, { n: n * 10 }), S.petX, 46);
+    if (!S.pendingOffline) addParts(S.petX, 56, "star", 2);
+    S.expr = "happy";
+    S.exprUntil = now + 800;
+    playSound(n > 1 || S.level > S.lastLevel ? "level" : "tap");
+  }
+}
+
+function afterAnimEnd() {
+  if (S.anim) return;
+  if (S.evolveQueue.length) {
+    startEvolution();
+    return;
+  }
+  if (S.pendingLevel > 0 && S.pet) {
+    const lv = S.pendingLevel;
+    S.pendingLevel = 0;
+    S.lastLevel = Math.max(S.lastLevel, lv);
+    const lines = SPECIES[S.pet.species].lines[lang];
+    say(lv >= MAX_LEVEL ? pick(lines.max, S.lastLine) : fmt(T.home.levelUp, { lv }), 2300);
+    S.expr = "happy";
+    S.exprUntil = nowMs() + 1100;
+    playSound("level");
+    if (lv >= MAX_LEVEL) void checkGraduation();
+  }
+}
+
+function tick(now: number) {
+  const a = S.anim;
+  if (!a) return;
+  const e = now - a.t0;
+  if (!a.fired && e >= a.hit) {
+    a.fired = true;
+    fireEffect(a);
+  }
+  if (e >= a.dur) {
+    const type = a.type;
+    const st = a.stage;
+    S.anim = null;
+    if (type === "evolve" && st) {
+      void finishEvolution(st);
+    } else {
+      afterAnimEnd();
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- evolve */
+
+function pushEvolve(st: Stage) {
+  if (!S.evolveQueue.includes(st)) {
+    S.evolveQueue.push(st);
+    S.evolveQueue.sort();
+  }
+  if (!S.anim) startEvolution();
+}
+
+function startEvolution() {
+  const pet = S.pet;
+  if (!pet || S.anim) return;
+  const st = S.evolveQueue[0];
+  if (!st) return;
+  if (pet.seenStage >= st) {
+    S.evolveQueue.shift();
+    startEvolution();
+    return;
+  }
+  S.pendingLevel = 0;
+  S.idle = null;
+  S.expr = "normal";
+  S.exprUntil = 0;
+  S.anim = { type: "evolve", t0: nowMs(), dur: reduceMotion ? 2400 : 3000, hit: 1e9, fired: true, stage: st };
+  playSound("evolve");
+  updateHUD(nowMs());
+}
+
+async function finishEvolution(st: Stage) {
+  if (S.finishing || !S.pet) return;
+  S.finishing = true;
+  const sp = S.pet.species;
+  try {
+    const updated = await updatePet({ seenStage: st, evolvedAt: { [String(st)]: Date.now() } }, Date.now());
+    if (updated) {
+      const now = Date.now();
+      const snap = await readSnapshot(now, lang);
+      applySnapshot(snap, now);
+      S.lastLevel = S.level;
+    }
+  } catch {
+    // Not saved: the evolution is queued again so it replays (and writes) next time.
+    if (!S.evolveQueue.includes(st)) S.evolveQueue.unshift(st);
+    S.finishing = false;
+    return;
+  }
+  S.finishing = false;
+  S.evolveQueue = S.evolveQueue.filter((s) => s !== st);
+  S.expr = "happy";
+  S.exprUntil = nowMs() + 1400;
+  say(pick(SPECIES[sp].lines[lang].evolve, S.lastLine), 2800);
+  if (S.evolveQueue.length) window.setTimeout(() => startEvolution(), 700);
+  if (S.view === "archive") void renderArchive();
+  if (S.level >= MAX_LEVEL) void checkGraduation();
+}
+
+/* --------------------------------------------------------------- actions */
+
+async function doCare(action: CareAction) {
+  if (!S.pet || S.view !== "home" || S.caring) return;
+  if (S.anim && S.anim.type === "evolve") return;
+  unlockAudio();
+  S.caring = true;
+  const now = Date.now();
+  try {
+    const res = await performCare(action, now, { lang });
+    if (!res.ok) {
+      await reloadReadOnly();
+      return;
+    }
+    const freshNow = Date.now();
+    const snap = await readSnapshot(freshNow, lang);
+    applySnapshot(snap, freshNow);
+    S.anim = {
+      type: action,
+      t0: nowMs(),
+      dur: action === "feed" ? 1900 : action === "play" ? 1700 : 1800,
+      hit: action === "feed" ? 650 : action === "play" ? 600 : 800,
+      fired: false
+    };
+    S.expr = "normal";
+    S.exprUntil = 0;
+    S.idle = null;
+    S.nextIdleAt = nowMs() + 5000;
+    const out = res as CareOutcome;
+    if (out.evolvedTo) pushEvolve(out.evolvedTo);
+    else if (out.leveledTo) S.pendingLevel = Math.max(S.pendingLevel, out.leveledTo);
+    updateHUD(nowMs());
+  } catch {
+    toast(T.notice.saveFailed);
+    await reloadReadOnly();
+  } finally {
+    S.caring = false;
+    updateHUD(nowMs());
+  }
+}
+
+function onPat() {
+  const pet = S.pet;
+  if (!pet || S.view !== "home") return;
+  unlockAudio();
+  const now = nowMs();
+  const lines = SPECIES[pet.species].lines[lang];
+  S.idle = null;
+  S.nextIdleAt = now + 5000;
+  if (currentNight()) {
+    say(pick(lines.dream, S.lastLine), 2400);
+    return;
+  }
+  const evolving = S.anim?.type === "evolve";
+  if (!evolving && now >= S.dizzyUntil) {
+    S.expr = "happy";
+    S.exprUntil = now + 950;
+  }
+  if (now < S.dizzyUntil) {
+    // Soothing during dizziness: a normal line, but the timer keeps running.
+    if (!reduceMotion) addParts(S.petX, 56, "heart", 2);
+    say(pick(lines.pat, S.lastLine), 2200);
+    return;
+  }
+  S.patTimes = S.patTimes.filter((t) => now - t < 2500);
+  S.patTimes.push(now);
+  if (S.patTimes.length >= 5) {
+    S.patTimes = [];
+    S.dizzyUntil = now + 2000;
+    if (!evolving) {
+      S.expr = "dizzy";
+      S.exprUntil = S.dizzyUntil;
+    }
+    say(pick(lines.dizzy, S.lastLine), 1900);
+    return;
+  }
+  if (!evolving) S.hopUntil = now + 420;
+  if (!reduceMotion) addParts(S.petX, 56, "heart", 3);
+  say(pick(lines.pat, S.lastLine), 2300);
+  playSound("tap");
+}
+
+/* ------------------------------------------------------ pointer interation */
+
+function canvasPos(e: PointerEvent): { x: number; y: number } {
+  const r = stage.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * 160, y: ((e.clientY - r.top) / r.height) * 100 };
+}
+
+function hitPet(pt: { x: number; y: number }): boolean {
+  if (!S.pet) return false;
+  const N = STAGE_N[S.stage];
+  const half = N * 0.6; // bounding box widened by 20%
+  const top = 80 - N * 1.06 - S.lift;
+  const bottom = 84;
+  return pt.x >= S.petX - half && pt.x <= S.petX + half && pt.y >= top && pt.y <= bottom;
+}
+
+stage.addEventListener("pointerdown", (e) => {
+  if (S.view !== "home" || !S.pet) return;
+  if (e.button !== undefined && e.button !== 0) return;
+  const pt = canvasPos(e);
+  if (!hitPet(pt)) return;
+  S.drag = { id: e.pointerId, sx: pt.x, sy: pt.y, px: S.petX, lift: S.lift, moved: false };
+  try {
+    stage.setPointerCapture(e.pointerId);
+  } catch {
+    /* ignore */
+  }
+  e.preventDefault();
+});
+
+stage.addEventListener("pointermove", (e) => {
+  const d = S.drag;
+  if (!d || e.pointerId !== d.id) return;
+  const pt = canvasPos(e);
+  if (!d.moved && Math.hypot(pt.x - d.sx, pt.y - d.sy) > 5) {
+    if (S.anim?.type === "evolve") return; // dragging is off during the show
+    d.moved = true;
+    S.dragging = true;
+    S.lift = Math.max(4, S.lift);
+    S.idle = null;
+    if (S.pet) say(pick(SPECIES[S.pet.species].lines[lang].lift, S.lastLine), 1800);
+  }
+  if (d.moved) {
+    S.petX = clamp(d.px + (pt.x - d.sx), 24, 136);
+    S.lift = clamp(4 + (d.sy - pt.y), 0, 40);
+  }
+});
+
+function endDrag(e: PointerEvent) {
+  const d = S.drag;
+  if (!d || e.pointerId !== d.id) return;
+  S.drag = null;
+  if (d.moved) {
+    const now = nowMs();
+    S.dragging = false;
+    S.lift = 0;
+    S.dropAt = now;
+    S.hopUntil = now + 350;
+    S.expr = "happy";
+    S.exprUntil = now + 700;
+    addParts(S.petX, 79, "dust", 4);
+    if (S.pet) say(pick(SPECIES[S.pet.species].lines[lang].drop, S.lastLine), 1500);
+  } else {
+    onPat();
+  }
+}
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+
+stage.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && S.view === "home") {
+    e.preventDefault();
+    onPat();
+  }
+});
+
+/* ------------------------------------------------------------------- HUD */
+
+function cooldownText(ms: number): string {
+  const sec = Math.max(1, Math.ceil(ms / 1000));
+  if (sec < 60) return fmt(T.home.cooldownSec, { n: sec });
+  if (sec < 3600) return fmt(T.home.cooldownMin, { n: Math.ceil(sec / 60) });
+  let h = Math.floor(sec / 3600);
+  let m = Math.ceil((sec % 3600) / 60);
+  if (m === 60) {
+    h += 1;
+    m = 0;
+  }
+  if (m === 0) return fmt(T.home.cooldownHourOnly, { h });
+  return fmt(T.home.cooldownHour, { h, m });
+}
+
+function ensureSegs(container: HTMLElement) {
+  if (container.children.length === 10) return;
+  container.replaceChildren(...Array.from({ length: 10 }, () => document.createElement("i")));
+}
+
+function setSegs(container: HTMLElement, on: number) {
+  ensureSegs(container);
+  const kids = container.children;
+  for (let i = 0; i < kids.length; i++) {
+    const want = i < on;
+    if ((kids[i] as HTMLElement).classList.contains("on") !== want) kids[i].classList.toggle("on", want);
+    // The last filled block glows a little, marking where progress stands.
+    const tip = want && i === on - 1;
+    if ((kids[i] as HTMLElement).classList.contains("tip") !== tip) kids[i].classList.toggle("tip", tip);
+  }
+}
+
+const statRows = STAT_KEYS.map((k) => ({
+  k,
+  seg: $(`[data-seg="${k}"]`),
+  word: $(`[data-word="${k}"]`)
+}));
+
+// The stat icons are the care glyphs in miniature: food for satiety, a ball for mood, bubbles for clean.
+const STAT_ICON: Record<(typeof STAT_KEYS)[number], CareAction> = { satiety: "feed", mood: "play", clean: "clean" };
+for (const cv of Array.from(document.querySelectorAll<HTMLCanvasElement>(".sico"))) {
+  const k = cv.closest<HTMLElement>(".stat")?.dataset.stat as (typeof STAT_KEYS)[number] | undefined;
+  if (k) drawCareIcon(cv, STAT_ICON[k]);
+}
+
+function updateHUD(now: number) {
+  const pet = S.pet;
+  if (S.view !== "home" || !pet) return;
+  const today = dayStr(Date.now());
+  if (today !== S.todayStr) void reloadReadOnly();
+
+  const stageName = T.home.stageNames[S.stage - 1];
+  setText(titleEl, `${pet.name} · Lv.${S.level} · ${stageName}`);
+
+  const t0 = threshold(S.level);
+  const t1 = S.level >= MAX_LEVEL ? t0 + 1 : threshold(S.level + 1);
+  const fill = S.level >= MAX_LEVEL ? 10 : clamp(Math.round(((S.totalXp - t0) / (t1 - t0)) * 10), 0, 10);
+  setSegs(xpBar, fill);
+  if (xpBar.getAttribute("aria-valuenow") !== String(fill)) xpBar.setAttribute("aria-valuenow", String(fill));
+  setText(xpValue, S.level >= MAX_LEVEL ? `${S.totalXp} / ${S.totalXp}` : `${S.totalXp} / ${t1}`);
+  if (S.level >= MAX_LEVEL) {
+    setText(xpHint, T.home.hintFull);
+  } else {
+    const node = S.level < 5 ? 5 : 12;
+    const needTasks = Math.max(1, Math.ceil((threshold(node) - S.totalXp) / 10));
+    setText(xpHint, fmt(T.home.hint, { n: needTasks, lv: node }));
+  }
+
+  const vals: Record<(typeof STAT_KEYS)[number], number> = { satiety: S.satiety, mood: S.mood, clean: S.clean };
+  for (const row of statRows) {
+    const v = vals[row.k];
+    const tier = statTier(v);
+    setSegs(row.seg, clamp(Math.round(v / 10), 0, 10));
+    row.seg.classList.toggle("low", tier === 2);
+    setText(row.word, T.home.words[row.k][tier]);
+  }
+
+  const evolving = S.anim?.type === "evolve";
+  const dateNow = Date.now();
+  for (const action of CARE_ACTIONS) {
+    const btn = $(`#care-${action}`) as HTMLButtonElement;
+    const sub = btn.querySelector<HTMLElement>(".csub")!;
+    const label = btn.querySelector<HTMLElement>(".clabel")!;
+    setText(label, T.home.care[action].label);
+    const av = careAvailability(action, S.cooldown, S.today, dateNow);
+    let disabled = true;
+    let text = "";
+    if (!av.ok && av.reason === "daily") text = T.home.care[action].full;
+    else if (!av.ok && av.reason === "cooldown") text = cooldownText(av.leftMs);
+    else if (evolving) text = T.home.evolving;
+    else {
+      disabled = false;
+      text = T.home.care[action].ready;
+    }
+    if (S.caring) disabled = true;
+    if (btn.disabled !== disabled) btn.disabled = disabled;
+    setText(sub, text);
+  }
+
+  const desc = `${pet.name} · ${T.home.level.replace("{lv}", String(S.level))} · ${stageName} · ${T.home.words.satiety[statTier(S.satiety)]} · ${T.home.words.mood[statTier(S.mood)]} · ${T.home.words.clean[statTier(S.clean)]}`;
+  if (stage.getAttribute("aria-label") !== desc) stage.setAttribute("aria-label", desc);
+  void now;
+}
+
+/* ---------------------------------------------------- hatching & view flow */
+
+/** A world pack card: world name + avatar previews. Driven by WORLDS so adding a future world is a
+ *  data change, not a new chip in a growing horizontal bar. */
+function drawPack(w: World): HTMLButtonElement {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "hatch-pack";
+  btn.dataset.world = w;
+  btn.setAttribute("role", "radio");
+  const on = w === S.settings.world;
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-checked", String(on));
+
+  const head = document.createElement("span");
+  head.className = "wp-head";
+  const title = document.createElement("span");
+  title.className = "wp-title";
+  title.textContent = w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
+  const check = document.createElement("span");
+  check.className = "wp-check";
+  check.textContent = "✓";
+  check.setAttribute("aria-hidden", "true");
+  head.append(title, check);
+
+  const ids = speciesIdsForWorld(w);
+  const previews = document.createElement("span");
+  previews.className = "wp-previews";
+  previews.setAttribute("aria-hidden", "true");
+  for (const sp of ids) {
+    const cv = document.createElement("canvas");
+    cv.className = "wp-av";
+    drawPortrait(cv, sp, 1, { expr: "normal" });
+    previews.appendChild(cv);
+  }
+
+  btn.append(head, previews);
+  btn.addEventListener("click", () => selectPack(w));
+  return btn;
+}
+
+function worldName(w: World): string {
+  return w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
+}
+
+function refreshWorldBtn() {
+  worldBtnName.textContent = worldName(S.settings.world);
+  worldBtn.setAttribute("aria-label", `${T.hatch.worldChange}：${worldName(S.settings.world)}`);
+}
+
+function openWorldModal() {
+  if (S.hatching) return;
+  worldModalTitle.textContent = T.hatch.worldLabel;
+  worldClose.textContent = T.hatch.worldClose;
+  setHidden(worldOverlay, false);
+  worldBtn.setAttribute("aria-expanded", "true");
+  pushModalBack(closeWorldModal, T.hatch.worldLabel);
+  const on = hatchWorlds.querySelector<HTMLElement>('.hatch-pack[aria-checked="true"]');
+  (on || worldClose).focus({ preventScroll: true });
+}
+
+function closeWorldModal() {
+  dropModalBack();
+  setHidden(worldOverlay, true);
+  worldBtn.setAttribute("aria-expanded", "false");
+  if (S.view === "hatch" && !S.hatching) worldBtn.focus({ preventScroll: true });
+}
+
+function selectPack(w: World) {
+  if (S.hatching || w === S.settings.world) return;
+  const prev = S.settings;
+  S.settings = { ...S.settings, world: w };
+  S.hatchSpecies = null;
+  S.nameTouched = false;
+  void saveSettings(S.settings).catch(() => {
+    S.settings = prev;
+    toast(T.notice.saveFailed);
+    renderHatch();
+  });
+  renderHatch();
+  closeWorldModal();
+}
+
+function drawHatchCard(sp: Species, i: number): HTMLButtonElement {
+  const info = SPECIES[sp];
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "pcard";
+  btn.dataset.sp = sp;
+  btn.setAttribute("role", "radio");
+  btn.setAttribute("aria-checked", "false");
+  btn.style.setProperty("--dot", info.color);
+
+  const tag = document.createElement("span");
+  tag.className = "ptag";
+  tag.textContent = info.tag[lang];
+
+  const portrait = document.createElement("canvas");
+  portrait.className = "pportrait";
+  portrait.setAttribute("aria-hidden", "true");
+  drawPortrait(portrait, sp, 1, { expr: "normal" });
+
+  const name = document.createElement("span");
+  name.className = "pname";
+  name.textContent = info.names[lang][0];
+
+  const stages = document.createElement("span");
+  stages.className = "pstages";
+  ([2, 3] as Stage[]).forEach((st) => {
+    const row = document.createElement("span");
+    row.className = "pstage";
+    const sil = document.createElement("canvas");
+    sil.setAttribute("aria-hidden", "true");
+    drawPortrait(sil, sp, st, { sil: true, expr: "happy" });
+    sil.classList.add("sil");
+    const label = document.createElement("span");
+    label.textContent = `Lv.${st === 2 ? 5 : 12}`;
+    const nm = document.createElement("b");
+    nm.textContent = info.names[lang][st - 1];
+    row.append(sil, label, nm);
+    stages.appendChild(row);
+  });
+
+  const check = document.createElement("span");
+  check.className = "pcheck";
+  check.textContent = "✓";
+  check.setAttribute("aria-hidden", "true");
+
+  btn.append(check, tag, portrait, name, stages);
+
+  if (isGraduated(S.dex, sp)) {
+    const badge = document.createElement("span");
+    badge.className = "pgrad";
+    badge.textContent = "★ " + T.home.codexGrad;
+    btn.appendChild(badge);
+  }
+  btn.addEventListener("click", () => selectHatch(sp));
+  void i;
+  return btn;
+}
+
+function selectHatch(sp: Species) {
+  if (S.hatching) return;
+  const prevDefault = S.hatchSpecies ? SPECIES[S.hatchSpecies].names[lang][0] : "";
+  const wasDefault = !S.nameTouched || !nameInput.value.trim() || nameInput.value.trim() === prevDefault;
+  S.hatchSpecies = sp;
+  if (wasDefault) {
+    nameInput.value = SPECIES[sp].names[lang][0];
+    S.nameTouched = false;
+  }
+  for (const card of Array.from(cardsEl.children) as HTMLElement[]) {
+    const on = card.dataset.sp === sp;
+    card.classList.toggle("on", on);
+    card.setAttribute("aria-checked", String(on));
+  }
+  cardsEl.classList.remove("need");
+  nameErr.textContent = "";
+  hatchSub.textContent = fmt(T.hatch.introLine, { name: SPECIES[sp].names[lang][0], intro: SPECIES[sp].intro[lang] });
+  hatchBtn.toggleAttribute("disabled", false);
+}
+
+function renderHatch() {
+  T = ui(lang);
+  const ids = [...speciesIdsForWorld(S.settings.world)].sort((a, b) => {
+    const ga = isGraduated(S.dex, a) ? 1 : 0;
+    const gb = isGraduated(S.dex, b) ? 1 : 0;
+    return ga - gb;
+  });
+  if (S.hatchSpecies && !ids.includes(S.hatchSpecies)) {
+    S.hatchSpecies = null;
+    S.nameTouched = false;
+  }
+  setHidden(viewHome, true);
+  setHidden(viewArchive, true);
+  setHidden(viewHatch, false);
+  hatchBrandName.textContent = T.appName;
+  hatchBrandTag.textContent = T.tag;
+  hatchTitle.textContent = T.hatch.welcome;
+  refreshWorldBtn();
+  worldModalTitle.textContent = T.hatch.worldLabel;
+  worldClose.textContent = T.hatch.worldClose;
+  hatchWorlds.setAttribute("aria-label", T.hatch.worldLabel);
+  hatchWorlds.replaceChildren(...WORLDS.map((w) => drawPack(w)));
+  hatchSub.textContent = S.hatchSpecies
+    ? fmt(T.hatch.introLine, { name: SPECIES[S.hatchSpecies].names[lang][0], intro: SPECIES[S.hatchSpecies].intro[lang] })
+    : T.hatch.sub;
+  hatchLabel.textContent = T.hatch.confirm;
+  cardsEl.setAttribute("aria-label", T.hatch.welcome);
+  if (!S.hatchSpecies) {
+    nameInput.value = "";
+    S.nameTouched = false;
+  } else {
+    const def = SPECIES[S.hatchSpecies].names[lang][0];
+    nameInput.value = S.nameTouched && nameInput.value.trim() ? nameInput.value : def;
+  }
+  nameInput.placeholder = T.hatch.namePlaceholder;
+  nameInput.setAttribute("aria-label", T.hatch.nameLabel);
+  nameInput.disabled = S.hatching;
+  cardsEl.dataset.count = String(ids.length);
+  cardsEl.replaceChildren(...ids.map((sp, i) => drawHatchCard(sp, i)));
+  if (S.hatchSpecies) {
+    for (const card of Array.from(cardsEl.children) as HTMLElement[]) {
+      const on = card.dataset.sp === S.hatchSpecies;
+      card.classList.toggle("on", on);
+      card.setAttribute("aria-checked", String(on));
+    }
+  }
+  hatchBtn.toggleAttribute("disabled", S.hatching);
+  cardsEl.classList.remove("need");
+  nameErr.textContent = "";
+}
+
+function showHatch() {
+  S.view = "hatch";
+  window.scrollTo(0, 0);
+  renderHatch();
+}
+
+function renderHomeTexts() {
+  T = ui(lang);
+  for (const row of statRows) {
+    const nameEl = row.seg.closest(".stat")?.querySelector<HTMLElement>(".sname");
+    if (nameEl) nameEl.textContent = T.home.stats[row.k];
+  }
+  for (const action of CARE_ACTIONS) {
+    const btn = $(`#care-${action}`);
+    const label = btn.querySelector<HTMLElement>(".clabel");
+    if (label) label.textContent = T.home.care[action].label;
+    void (btn as HTMLElement);
+  }
+  archiveLabel.textContent = T.home.archive;
+  openArchive.setAttribute("aria-label", T.home.archive);
+  hatchLabel.textContent = T.hatch.confirm;
+  statusTitle.textContent = T.home.statusTitle;
+}
+
+function showHome() {
+  T = ui(lang);
+  S.view = "home";
+  window.scrollTo(0, 0);
+  setHidden(viewHatch, true);
+  setHidden(viewArchive, true);
+  setHidden(viewHome, false);
+  renderHomeTexts();
+  ensureSegs(xpBar);
+  for (const row of statRows) ensureSegs(row.seg);
+  updateHUD(nowMs());
+}
+
+let backOff: (() => void) | null = null;
+
+/* Modal layers: the device back gesture closes the topmost overlay before it leaves the page. */
+let modalBackOff: (() => void) | null = null;
+
+function dropModalBack() {
+  if (!modalBackOff) return;
+  const off = modalBackOff;
+  modalBackOff = null;
+  try {
+    off();
+  } catch {
+    /* already dropped */
+  }
+}
+
+function pushModalBack(close: () => void, title: string) {
+  dropModalBack();
+  try {
+    modalBackOff = nt.ui.onBack(() => {
+      modalBackOff = null;
+      close();
+    }, { title });
+  } catch {
+    modalBackOff = null;
+  }
+}
+
+/** Keeps Tab within the open overlay so focus cannot wander behind it. */
+function trapFocus(e: KeyboardEvent, root: HTMLElement) {
+  if (e.key !== "Tab") return;
+  const items = Array.from(
+    root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+  ).filter((el) => !el.hidden && el.getClientRects().length > 0);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || !root.contains(active))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+async function renderArchive() {
+  const pet = S.pet;
+  if (!pet || S.view !== "archive") return;
+  T = ui(lang);
+  tabCurrent.textContent = T.home.tabCurrent;
+  tabHistory.textContent = T.home.tabHistory;
+  newPalBtn.textContent = T.home.newPal;
+  newPalHint.textContent = T.home.newPalHint;
+  const sp = pet.species;
+  drawPortrait(archBig, sp, S.stage, { expr: "normal" });
+  archName.textContent = pet.name;
+  archLevel.textContent = `Lv.${S.level} · ${T.home.stageNames[S.stage - 1]}`;
+
+  dexLabel.textContent = T.home.dex;
+  const items: HTMLElement[] = [];
+  ([1, 2, 3] as Stage[]).forEach((st) => {
+    const locked = st > pet.seenStage;
+    const item = document.createElement("div");
+    item.className = "dexItem" + (locked ? " locked" : "") + (st === S.stage ? " now" : "");
+    const cv = document.createElement("canvas");
+    cv.setAttribute("aria-hidden", "true");
+    drawPortrait(cv, sp, st, locked ? { sil: true, expr: "happy" } : { expr: "normal" });
+    if (locked) cv.classList.add("sil");
+    const nm = document.createElement("span");
+    nm.className = "dname";
+    nm.textContent = locked ? "？？？" : speciesName(sp, st, lang);
+    const note = document.createElement("span");
+    note.className = "dnote";
+    note.textContent = locked ? fmt(T.hatch.stageUnlock, { lv: st === 2 ? 5 : 12 }) : T.home.stageNames[st - 1];
+    item.append(cv, nm, note);
+    if (st === S.stage && !locked) {
+      const tag = document.createElement("span");
+      tag.className = "nowTag";
+      tag.textContent = T.home.stageNow;
+      item.appendChild(tag);
+    }
+    items.push(item);
+  });
+  dexEl.replaceChildren(...items);
+
+  factEls.days[0].textContent = T.home.days;
+  factEls.days[1].textContent = fmt(T.home.dayUnit, { n: S.days });
+  factEls.done[0].textContent = T.home.totalDone;
+  factEls.done[1].textContent = String(Math.max(0, S.completedCount - S.baseCompletions));
+  factEls.care[0].textContent = T.home.totalCare;
+  factEls.care[1].textContent = String(S.careTotal);
+
+  // Evolution date lives next to the level, not in the stats grid (it is a point in time, not a count).
+  const stamps = Object.values(pet.evolvedAt);
+  if (stamps.length) {
+    const latest = Math.max(...stamps);
+    const day = dayStr(latest);
+    let shown = day;
+    try {
+      shown = await nt.format.date(day);
+    } catch {
+      /* keep the raw date */
+    }
+    if (S.view === "archive") archEvo.textContent = fmt(T.home.evolvedTag, { d: shown });
+  } else {
+    archEvo.textContent = T.home.evolvedNone;
+  }
+  if (S.view === "archive") {
+    if (S.archTab === "dex") void renderDex();
+    else if (S.archTab === "history") void renderHistory();
+  }
+}
+
+/** Fill the dex tab: the collection, grouped by world so a new world is just another group. */
+async function renderDex() {
+  T = ui(lang);
+  const gCount = graduatedCount(S.dex);
+  const gTotal = SPECIES_IDS.length;
+  codexLabel.textContent = gCount >= gTotal
+    ? `${T.home.master} · ${fmt(T.home.codex, { n: gCount, total: gTotal })}`
+    : fmt(T.home.codex, { n: gCount, total: gTotal });
+  const pct = gTotal > 0 ? Math.round((gCount / gTotal) * 100) : 0;
+  dexProgressFill.style.width = `${pct}%`;
+  dexProgressPct.textContent = `${pct}%`;
+
+  const groups: HTMLElement[] = [];
+  for (const w of WORLDS) {
+    const ids = speciesIdsForWorld(w);
+    const group = document.createElement("div");
+    group.className = "codex-group";
+    const title = document.createElement("div");
+    title.className = "codex-group-title";
+    title.textContent = w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
+    const grid = document.createElement("div");
+    grid.className = "codex";
+
+    const items: HTMLElement[] = [];
+    for (const id of ids) {
+      const done = isGraduated(S.dex, id);
+      const item = document.createElement("div");
+      item.className = "codexItem" + (done ? " done" : " locked");
+      item.title = (done ? SPECIES[id].names[lang][2] + " · " : "") + (done ? T.home.codexGrad : T.home.codexLocked);
+      const cv = document.createElement("canvas");
+      cv.setAttribute("aria-hidden", "true");
+      drawPortrait(cv, id, 3, done ? { expr: "happy" } : { sil: true, expr: "happy" });
+      if (!done) cv.classList.add("sil");
+      const nm = document.createElement("span");
+      nm.className = "cname";
+      nm.textContent = done ? SPECIES[id].names[lang][2] : "？？？";
+      const note = document.createElement("span");
+      note.className = "cnote";
+      if (done) {
+        const raw = dayStr(S.dex[id] as number);
+        let shown = raw;
+        try {
+          shown = await nt.format.date(raw);
+        } catch {
+          /* keep raw */
+        }
+        note.textContent = fmt(T.home.codexDate, { d: shown });
+        item.title += " · " + note.textContent;
+      } else {
+        note.textContent = T.home.codexLocked;
+      }
+      item.append(cv, nm, note);
+      items.push(item);
+    }
+    grid.replaceChildren(...items);
+    group.append(title, grid);
+    groups.push(group);
+  }
+  codexWorlds.replaceChildren(...groups);
+}
+
+/** Switch the archive between "current companion" / "dex" / "history" panes. */
+function setArchTab(tab: "current" | "dex" | "history") {
+  S.archTab = tab;
+  T = ui(lang);
+  tabCurrent.textContent = T.home.tabCurrent;
+  tabDex.textContent = T.home.tabDex;
+  tabHistory.textContent = T.home.tabHistory;
+  archTabs.value = tab;
+  setHidden(paneCurrent, tab !== "current");
+  setHidden(paneDex, tab !== "dex");
+  setHidden(paneHistory, tab !== "history");
+  if (tab === "dex") void renderDex();
+  if (tab === "history") void renderHistory();
+}
+
+/** Renders the graduated-companions history list. */
+async function renderHistory() {
+  T = ui(lang);
+  const entries = [...S.archive].sort((a, b) => b.graduatedAt - a.graduatedAt);
+  historyLabel.textContent = fmt(T.home.historyLabel, { n: entries.length });
+  historyHint.textContent = T.home.historyHint;
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "history-empty";
+    empty.textContent = T.home.historyEmpty;
+    historyList.replaceChildren(empty);
+    return;
+  }
+
+  const cards: HTMLElement[] = [];
+  for (const e of entries) {
+    const card = document.createElement("nt-card");
+    card.className = "history-item";
+
+    const row = document.createElement("div");
+    row.className = "hi-row";
+
+    const ava = document.createElement("canvas");
+    ava.className = "hi-ava";
+    ava.width = 40;
+    ava.height = 40;
+    ava.setAttribute("aria-hidden", "true");
+    drawPortrait(ava, e.species, 3, { expr: "happy" });
+
+    const body = document.createElement("div");
+    body.className = "hi-body";
+    const name = document.createElement("div");
+    name.className = "hi-name";
+    name.textContent = e.name;
+    const sub = document.createElement("div");
+    sub.className = "hi-sub";
+    const worldName = SPECIES[e.species].world === "pokemon" ? T.hatch.worldPokemon : T.hatch.worldOrigin;
+    sub.textContent = speciesName(e.species, 3, lang) + " · " + fmt(T.home.historyWorld, { name: worldName });
+    const date = document.createElement("div");
+    date.className = "hi-date";
+    let shown = dayStr(e.graduatedAt);
+    try {
+      shown = await nt.format.date(shown);
+    } catch {
+      /* keep raw */
+    }
+    date.textContent = fmt(T.home.historyGrad, { d: shown });
+    body.append(name, sub, date);
+
+    row.append(ava, body);
+
+    const stats = document.createElement("div");
+    stats.className = "hi-stats";
+    const stat = (label: string, value: number) => {
+      const s = document.createElement("div");
+      s.className = "hi-stat";
+      const v = document.createElement("strong");
+      v.className = "hi-val";
+      v.textContent = String(value);
+      const l = document.createElement("small");
+      l.className = "hi-key";
+      l.textContent = label;
+      s.append(v, l);
+      return s;
+    };
+    stats.append(
+      stat(T.home.historyDays, e.days),
+      stat(T.home.historyTasks, e.tasksDone),
+      stat(T.home.historyCare, e.careTotal)
+    );
+
+    card.append(row, stats);
+    cards.push(card);
+  }
+  historyList.replaceChildren(...cards);
+}
+
+function showArchive() {
+  if (!S.pet || S.view !== "home") return;
+  T = ui(lang);
+  S.view = "archive";
+  window.scrollTo(0, 0);
+  setHidden(viewHome, true);
+  setHidden(viewHatch, true);
+  setHidden(viewArchive, false);
+  setArchTab("current");
+  void renderArchive();
+  try {
+    backOff = nt.ui.onBack(() => {
+      backOff = null;
+      showHome();
+    }, { title: T.home.archiveTitle });
+  } catch {
+    backOff = null;
+  }
+}
+
+/* -------------------------------------------------------------- graduation */
+
+function showGraduationModal(species: Species) {
+  const pet = S.pet;
+  if (!pet) return;
+  T = ui(lang);
+  const all = graduatedCount(S.dex) >= SPECIES_IDS.length;
+  S.gradSpecies = species;
+  S.gradAll = all;
+  setText(gradTitle, all ? T.grad.allTitle : fmt(T.grad.title, { name: pet.name }));
+  setText(gradDesc, all ? T.grad.allDesc : fmt(T.grad.desc, { name: pet.name }));
+  setText(gradNext, all ? T.grad.nextAll : T.grad.next);
+  setText(gradStay, T.grad.stay);
+  drawPortrait(gradArt, species, 3, { expr: "happy" });
+
+  const dots: HTMLElement[] = [];
+  for (const id of SPECIES_IDS) {
+    const d = document.createElement("span");
+    d.className = "gdot" + (isGraduated(S.dex, id) ? " on" : "");
+    d.setAttribute("aria-hidden", "true");
+    dots.push(d);
+  }
+  gradDex.replaceChildren(...dots);
+  gradOverlay.hidden = false;
+  pushModalBack(hideGraduationModal, T.grad.title);
+  gradNext.focus();
+}
+
+function hideGraduationModal(restoreFocus = false) {
+  dropModalBack();
+  gradOverlay.hidden = true;
+  S.gradSpecies = null;
+  if (restoreFocus && S.view === "home") stage.focus({ preventScroll: true });
+}
+
+/** After a pet reaches max level, light up its species and celebrate on first graduation. */
+async function onGraduated(species: Species) {
+  const now = Date.now();
+  const g = await markGraduated(species, now);
+  S.dex = g.dex;
+  // Snapshot this companion into the archive (idempotent on hatchedAt). This is the live
+  // graduation path; the offline path is handled in settleOnOpen.
+  try {
+    const snap = await readSnapshot(now, lang);
+    const a = await archiveGraduation(snap, now);
+    S.archive = a.archive;
+  } catch {
+    /* an archive write failure must not block the celebration */
+  }
+  if (S.view === "archive") void renderArchive();
+  if (g.newly) {
+    // Queue the celebration; it is shown once any running animation finishes.
+    S.pendingGrad = species;
+    tryShowGraduation();
+  }
+}
+
+/** Call after any level/evolution animation settles; celebrates the first time a pet hits max level. */
+async function checkGraduation() {
+  const pet = S.pet;
+  if (!pet || S.level < MAX_LEVEL) return;
+  await onGraduated(pet.species);
+}
+
+/** Shows a queued graduation celebration only when nothing else is animating. */
+function tryShowGraduation() {
+  if (!S.pendingGrad || S.view !== "home") return;
+  if (S.anim || S.evolveQueue.length || S.caring || S.finishing) return;
+  const species = S.pendingGrad;
+  S.pendingGrad = null;
+  showGraduationModal(species);
+}
+
+/** Archive the outgoing companion to its last interaction (graduates only) and clear its live data.
+ *  Called the moment the user confirms raising a new pal — the replacement happens right away, so
+ *  the chooser is a clean slate and there is no "nothing changes until hatch" rule to explain. */
+async function archiveAndClearForNewPet() {
+  const now = Date.now();
+  try {
+    const live = await readSnapshot(now, lang);
+    if (!live.pet) return; // first hatch — nothing to archive or clear
+    const a = await archiveLatest(live, now);
+    S.archive = a.archive;
+  } catch {
+    /* an archive refresh failure must not block hatching */
+  }
+  try {
+    let keys: string[] = [];
+    try {
+      keys = await nt.storage.keys();
+    } catch {
+      keys = [];
+    }
+    for (const key of keys) {
+      if (key === PET_KEY || key === STATE_KEY || key.startsWith(CARE_PREFIX)) await nt.storage.remove(key);
+    }
+  } catch {
+    throw new Error("clear failed");
+  }
+}
+
+/* ---------------------------------------------------- new-pal confirmation */
+
+/** Ask the user to acknowledge what happens to the current companion before opening the chooser. */
+function showNewPalConfirm() {
+  T = ui(lang);
+  setText(confirmTitle, T.home.confirm.title);
+  setText(confirmDesc, T.home.confirm.desc);
+  setText(confirmAckLabel, T.home.confirm.ack);
+  setText(confirmCancel, T.home.confirm.cancel);
+  setText(confirmGo, T.home.confirm.go);
+  const items = T.home.confirm.items.map((line) => {
+    const li = document.createElement("li");
+    li.textContent = line;
+    return li;
+  });
+  confirmList.replaceChildren(...items);
+  confirmAck.checked = false;
+  confirmGo.toggleAttribute("disabled", true);
+  confirmOverlay.hidden = false;
+  pushModalBack(hideNewPalConfirm, T.home.confirm.title);
+  confirmCancel.focus();
+}
+
+function hideNewPalConfirm() {
+  dropModalBack();
+  confirmOverlay.hidden = true;
+}
+
+/** Archive + clear the current companion, then show the chooser. This is the single replacement
+ *  path used by both the confirmation dialog and the graduation "raise next" button. */
+async function enterNewPal() {
+  try {
+    await archiveAndClearForNewPet();
+  } catch {
+    /* if storage clearing fails, hatching still overwrites the companion */
+  }
+  // Reflect the cleared storage in memory so the chooser sees no companion, and drop every
+  // leftover animation, queued evolution or pending celebration from the outgoing companion.
+  const now = Date.now();
+  let snap: Snapshot | null = null;
+  try {
+    snap = await readSnapshot(now, lang);
+  } catch {
+    /* still switch to the chooser; the next boot settles storage */
+  }
+  resetToHatch(snap, now);
+  void syncReminders(now, lang);
+}
+
+async function graduateToNext() {
+  await enterNewPal();
+}
+
+/* --------------------------------------------------------- hatch beat */
+
+/* The egg stage was retired in v1.9.0 — its canvas, sprite and speech bubble were
+   hidden and drew every frame for nothing. Keep only a short "hatching…" beat so the
+   button state is perceptible; reduced-motion users skip it entirely. */
+function waitHatchBeat(): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, 600));
+}
+
+function nameError(): string {
+  const raw = nameInput.value.trim();
+  if (!raw) return "";
+  const cleaned = cleanName(raw);
+  if (cleaned.ok) return "";
+  return cleaned.code === "long" ? T.hatch.errLong : T.hatch.errBad;
+}
+
+async function onHatchClick() {
+  if (S.hatching) return;
+  if (!S.hatchSpecies) {
+    nameErr.textContent = T.hatch.pickFirst;
+    cardsEl.classList.remove("need");
+    // Restart the hint animation and move focus to the first choice.
+    void cardsEl.offsetWidth;
+    cardsEl.classList.add("need");
+    const first = cardsEl.querySelector<HTMLElement>(".pcard");
+    if (first) first.focus({ preventScroll: false });
+    return;
+  }
+  const sp = S.hatchSpecies;
+  // A blank field simply keeps the companion's own name.
+  const typed = nameInput.value.trim() ? nameInput.value : SPECIES[sp].names[lang][0];
+  const cleaned = cleanName(typed);
+  if (!cleaned.ok) {
+    nameErr.textContent = cleaned.code === "long" ? T.hatch.errLong : cleaned.code === "empty" ? T.hatch.errEmpty : T.hatch.errBad;
+    nameInput.focus();
+    return;
+  }
+  nameErr.textContent = "";
+  nameInput.blur();
+  nameInput.disabled = true;
+  unlockAudio();
+  S.hatching = true;
+  // Keep the chooser in view while the brief "hatching…" beat plays.
+  window.scrollTo({ top: 0, behavior: "auto" });
+  hatchBtn.toggleAttribute("disabled", true);
+  hatchLabel.textContent = T.hatch.hatching;
+  try {
+    if (!reduceMotion) await waitHatchBeat();
+    // The old companion was already archived and cleared at confirmation time; hatching just writes the new one.
+    await hatchPet(sp, cleaned.name, Date.now(), lang);
+    S.hatching = false;
+    S.view = "home";
+    const now = Date.now();
+    const snap = await readSnapshot(now, lang);
+    applySnapshot(snap, now);
+    S.lastLevel = S.level;
+    S.hatching = false;
+    S.nameTouched = false;
+    S.hatchSpecies = null;
+    if (backOff) {
+      backOff();
+      backOff = null;
+    }
+    showHome();
+    S.ready = true;
+    S.expr = "happy";
+    S.exprUntil = nowMs() + 900;
+    say(pick(SPECIES[sp].lines[lang].greet, ""), 2600);
+    playSound("tap");
+    void cancelTodayReminder(now);
+    void syncReminders(now, lang);
+  } catch {
+    S.hatching = false;
+    toast(T.notice.saveFailed);
+    nameInput.disabled = false;
+    hatchLabel.textContent = T.hatch.confirm;
+    hatchBtn.toggleAttribute("disabled", false);
+  }
+}
+
+nameInput.addEventListener("input", () => {
+  S.nameTouched = true;
+  cardsEl.classList.remove("need");
+  nameErr.textContent = nameError();
+});
+nameInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing) {
+    e.preventDefault();
+    void onHatchClick();
+  }
+});
+hatchBtn.addEventListener("click", () => void onHatchClick());
+worldBtn.addEventListener("click", () => openWorldModal());
+worldClose.addEventListener("click", () => closeWorldModal());
+worldOverlay.addEventListener("click", (e) => {
+  if (e.target === worldOverlay) closeWorldModal();
+});
+// World-pack choice is a hatch-time decision, remembered in settings so it persists across visits.
+hatchWorlds.addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLElement>(".hatch-pack");
+  if (!btn) return;
+  selectPack(btn.dataset.world as World);
+});
+// Arrow keys move between the three companions, as a radio group should.
+cardsEl.addEventListener("keydown", (e) => {
+  const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+  if (!step) return;
+  e.preventDefault();
+  const cards = Array.from(cardsEl.querySelectorAll<HTMLElement>(".pcard"));
+  if (!cards.length) return;
+  const cur = S.hatchSpecies ? cards.findIndex((c) => c.dataset.sp === S.hatchSpecies) : -1;
+  const next = cur < 0 ? cards[0] : cards[(cur + step + cards.length) % cards.length];
+  selectHatch(next.dataset.sp as Species);
+  next.focus();
+});
+
+/* ---------------------------------------------------------- task feedback */
+
+function showTaskFeedback(n: number, offline: boolean) {
+  S.idle = null;
+  S.nextIdleAt = nowMs() + 5000;
+  if (offline) {
+    say(fmt(T.home.heard, { n }), 2800);
+    S.hopUntil = nowMs() + 420;
+    addParts(S.petX, 56, "star", 3);
+  }
+  if (S.anim) S.anim = null;
+  S.anim = { type: "task", t0: nowMs(), dur: 750, hit: 0, fired: false, count: n };
+}
+
+async function flushDone() {
+  const n = S.pendingDone;
+  S.pendingDone = 0;
+  if (!n || !S.pet) return;
+  const offline = S.pendingOffline;
+  S.pendingOffline = false;
+  const prevLevel = S.lastLevel;
+  try {
+    await applyTaskMood(TASK_MOOD * n, Date.now());
+  } catch {
+    return;
+  }
+  const now = Date.now();
+  const snap = await readSnapshot(now, lang);
+  applySnapshot(snap, now);
+  showTaskFeedback(n, offline);
+  S.lastLevel = S.level;
+  const pet = S.pet;
+  if (pet && S.stage > pet.seenStage) {
+    const from = pet.seenStage + 1;
+    for (let st = from; st <= S.stage; st++) {
+      if (st >= 2 && !S.evolveQueue.includes(st as Stage)) S.evolveQueue.push(st as Stage);
+    }
+    S.evolveQueue.sort();
+  } else if (S.level > prevLevel) {
+    S.pendingLevel = S.level;
+  }
+  if (S.view === "archive") void renderArchive();
+}
+
+/* --------------------------------------------------------------- lifecycle */
+
+let rafId = 0;
+
+function frame(now: number) {
+  rafId = requestAnimationFrame(frame);
+  if (S.view !== "home") return;
+  tick(now);
+  drawStage(ctx, now);
+  updateHUD(now);
+  tryShowGraduation();
+  if (S.bubbleUntil && now > S.bubbleUntil) {
+    setHidden(bubbleEl, true);
+    S.bubbleUntil = 0;
+  }
+}
+
+function startLoop() {
+  if (!rafId) rafId = requestAnimationFrame(frame);
+}
+
+function stopLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+async function boot() {
+  await preloadSprites();
+  const now = Date.now();
+  T = ui(lang);
+  let result;
+  try {
+    result = await settleOnOpen(now, lang);
+  } catch {
+    const snap = await readSnapshot(now, lang);
+    result = { snap, missedDone: 0, graduatedNow: null };
+  }
+  const { snap, missedDone, graduatedNow } = result;
+  if (snap.corrupt.state || snap.corrupt.care || snap.corrupt.settings) toast(T.notice.stateCorrupt);
+  if (snap.corrupt.pet) toast(T.notice.petCorrupt);
+  if (!snap.pet) {
+    applySnapshot({ ...snap, pet: null }, now);
+    S.ready = true;
+    showHatch();
+    startLoop();
+    return;
+  }
+  applySnapshot(snap, now);
+  S.lastLevel = S.level;
+  S.hatchSpecies = null;
+  S.petX = 80;
+  S.dropAt = 0;
+  showHome();
+  startLoop();
+  void cancelTodayReminder(now);
+
+  const pet = snap.pet;
+  if (S.stage > pet.seenStage) {
+    for (let st = pet.seenStage + 1; st <= S.stage; st++) {
+      if (st >= 2) S.evolveQueue.push(st as Stage);
+    }
+    S.evolveQueue.sort();
+  }
+  if (graduatedNow) S.pendingGrad = graduatedNow;
+  if (missedDone > 0) {
+    S.pendingDone = missedDone;
+    S.pendingOffline = true;
+    await flushDone();
+    if (S.evolveQueue.length) window.setTimeout(() => startEvolution(), 1000);
+  } else if (S.evolveQueue.length) {
+    window.setTimeout(() => startEvolution(), 380);
+  } else {
+    const sp = pet.species;
+    window.setTimeout(() => {
+      if (S.view === "home" && !S.anim) say(pick(SPECIES[sp].lines[lang].greet, S.lastLine), 2600);
+      if (S.view === "home") {
+        S.expr = "happy";
+        S.exprUntil = nowMs() + 850;
+      }
+    }, 280);
+  }
+  S.ready = true;
+}
+
+/* ------------------------------------------------------------------ events */
+
+nt.on("task.completed", () => {
+  if (!S.ready || !S.pet || S.view !== "home" || document.hidden) return;
+  S.pendingDone += 1;
+  if (S.doneTimer) return;
+  S.doneTimer = window.setTimeout(() => {
+    S.doneTimer = 0;
+    void flushDone();
+  }, 320);
+});
+
+nt.on("data", () => {
+  if (!S.ready || S.hatching) return;
+  void reloadReadOnly();
+});
+
+nt.on("context", () => {
+  const next = nt.context.language;
+  if (next !== lang) {
+    lang = next;
+    T = ui(lang);
+    location.reload();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (S.anim && S.anim.type === "evolve") {
+      // Interrupted by leaving: nothing is saved, so it replays next time the page shows.
+      S.anim = null;
+    }
+    if (S.drag) {
+      S.drag = null;
+      S.dragging = false;
+      S.lift = 0;
+    }
+    stopLoop();
+    return;
+  }
+  startLoop();
+  void (async () => {
+    if (!S.ready) return;
+    if (!S.pet) {
+      await reloadReadOnly();
+      return;
+    }
+    await reloadReadOnly();
+    if (!S.pet) return;
+    if (S.view === "home") {
+      S.lastLevel = S.level;
+      if (!S.anim && S.evolveQueue.length) startEvolution();
+      if (!S.anim && S.pendingLevel > 0) afterAnimEnd();
+    }
+  })();
+});
+
+// A new day (midnight in this device's timezone) needs fresh care counts and stats: compare once a minute.
+window.setInterval(() => {
+  if (!S.ready || document.hidden) return;
+  if (dayStr(Date.now()) !== S.todayStr) void reloadReadOnly();
+}, 60_000);
+
+/* -------------------------------------------------------------------- init */
+
+openArchive.addEventListener("click", () => showArchive());
+archTabs.addEventListener("change", () => {
+  const v = archTabs.value;
+  if (v === "current" || v === "dex" || v === "history") setArchTab(v);
+});
+gradNext.addEventListener("click", () => void graduateToNext());
+gradStay.addEventListener("click", () => hideGraduationModal(true));
+newPalBtn.addEventListener("click", () => showNewPalConfirm());
+confirmAck.addEventListener("change", () => {
+  confirmGo.toggleAttribute("disabled", !confirmAck.checked);
+  if (confirmAck.checked) confirmGo.focus();
+});
+confirmCancel.addEventListener("click", () => {
+  hideNewPalConfirm();
+  newPalBtn.focus({ preventScroll: true });
+});
+confirmGo.addEventListener("click", () => {
+  if (!confirmAck.checked) return;
+  hideNewPalConfirm();
+  void enterNewPal();
+});
+confirmOverlay.addEventListener("click", (e) => {
+  if (e.target !== confirmOverlay) return;
+  hideNewPalConfirm();
+  newPalBtn.focus({ preventScroll: true });
+});
+// Esc closes whichever overlay is open, and focus returns to the control that opened it.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || e.isComposing) return;
+  if (!gradOverlay.hidden) {
+    e.preventDefault();
+    hideGraduationModal(true);
+  } else if (!confirmOverlay.hidden) {
+    e.preventDefault();
+    hideNewPalConfirm();
+    newPalBtn.focus({ preventScroll: true });
+  } else if (!worldOverlay.hidden) {
+    e.preventDefault();
+    closeWorldModal();
+    worldBtn.focus({ preventScroll: true });
+  }
+});
+for (const ov of [worldOverlay, confirmOverlay, gradOverlay]) {
+  ov.addEventListener("keydown", (e) => {
+    const card = ov.querySelector<HTMLElement>(".modal-card");
+    if (card) trapFocus(e, card);
+  });
+}
+
+// The world-pack chooser is a radio group: arrow keys move and select.
+hatchWorlds.addEventListener("keydown", (e) => {
+  const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+  if (!step || S.hatching) return;
+  e.preventDefault();
+  const btns = Array.from(hatchWorlds.querySelectorAll<HTMLElement>(".hatch-pack"));
+  const cur = btns.findIndex((b) => b.dataset.world === S.settings.world);
+  const next = btns[(cur + step + btns.length) % btns.length];
+  next.click();
+});
+caresEl.addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-action]");
+  if (!btn || btn.disabled) return;
+  void doCare(btn.dataset.action as CareAction);
+});
+
+for (const action of CARE_ACTIONS) {
+  drawCareIcon($(`#care-${action} canvas`), action);
+}
+
+// Static text before the first async read, so the first paint is never blank.
+T = ui(lang);
+renderHatch();
+
+void boot();

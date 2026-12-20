@@ -1,0 +1,387 @@
+/** Every species: the three original starters in their own world, and four Pokémon families in theirs. */
+import { POKEMON_FAMILIES } from "./pokemon-sprites";
+
+/** A world is the set of companions that share one hatch pool; picked in the settings page. */
+export type World = "origin" | "pokemon";
+export type PokeId = (typeof POKEMON_FAMILIES)[number];
+export type OriginId = "sprout" | "ember" | "aqua";
+export type Species = OriginId | PokeId;
+export type Lang = "zh" | "en";
+
+export interface SpeciesLines {
+  greet: string[];
+  pat: string[];
+  dream: string[];
+  lift: string[];
+  drop: string[];
+  eat: string[];
+  play: string[];
+  clean: string[];
+  hungry: string[];
+  bored: string[];
+  dirty: string[];
+  evolve: string[];
+  level: string[];
+  dizzy: string[];
+  ok: string[];
+  max: string[];
+}
+
+export interface SpeciesInfo {
+  id: Species;
+  world: World;
+  color: string;
+  tag: Record<Lang, string>;
+  names: Record<Lang, [string, string, string]>;
+  intro: Record<Lang, string>;
+  lines: Record<Lang, SpeciesLines>;
+}
+
+export const WORLDS: World[] = ["origin", "pokemon"];
+export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES];
+export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
+  origin: [...ORIGIN_IDS],
+  pokemon: [...POKEMON_FAMILIES]
+};
+
+export function isPokemon(sp: Species): sp is PokeId {
+  return (POKEMON_FAMILIES as readonly string[]).includes(sp);
+}
+
+export function isWorld(v: unknown): v is World {
+  return v === "origin" || v === "pokemon";
+}
+
+export function speciesIdsForWorld(world: World): Species[] {
+  return SPECIES_IDS_BY_WORLD[world] || SPECIES_IDS_BY_WORLD.origin;
+}
+
+export const SPECIES: Record<Species, SpeciesInfo> = {
+  sprout: {
+    id: "sprout",
+    world: "origin",
+    color: "#4C9A51",
+    tag: { zh: "草", en: "Grass" },
+    names: { zh: ["芽团", "叶角兽", "森冠兽"], en: ["Sprout", "Leafhorn", "Forestcrown"] },
+    intro: { zh: "慢悠悠的，喜欢晒太阳", en: "Easygoing, loves basking in the sun" },
+    lines: {
+      zh: {
+        greet: ["请多关照，我会慢慢长大的。", "你好呀，以后就拜托你啦。"],
+        pat: ["唔……再晒一会儿太阳。", "（眯起眼睛）舒服。", "你回来啦，我一直在这儿。", "慢慢来，不着急。"],
+        dream: ["唔……梦见一片草地……", "（翻身）再睡五分钟……", "太阳……暖……"],
+        lift: ["哇——放我下来。", "这里的风好大……", "……高处的太阳更好晒。"],
+        drop: ["呼，落地了。", "还是垫子最舒服。", "稳稳的。"],
+        eat: ["青苔团子，慢慢嚼……", "唔，是青草的味道。", "一口一口，吃得饱饱的。"],
+        play: ["风来了——", "叶子都在晃，好好玩。", "再滚一圈！"],
+        clean: ["雨水冲一冲，亮晶晶。", "叶子干净了。", "像刚下过雨一样清爽。"],
+        hungry: ["叶子……有点蔫了。", "肚子咕咕叫……"],
+        bored: ["有点无聊……陪我坐一会儿吧。", "今天还没一起玩呢。"],
+        dirty: ["身上沾了泥巴……", "叶子灰扑扑的。"],
+        evolve: ["叶子变多了，能替你遮太阳啦。", "我好像……长大了！"],
+        level: ["又长大了一点！", "感觉根扎得更深了。"],
+        dizzy: ["唔……有点晕……", "眼前全是小星星……"],
+        ok: ["晒着太阳，状态很好。", "叶子精神着呢。"],
+        max: ["满级啦！谢谢你一直陪着我。", "我已经长成最大的样子啦。"]
+      },
+      en: {
+        greet: ["Nice to meet you. I'll grow up slowly.", "Hello there. I'm in your care now."],
+        pat: ["Mm... a little more sun.", "(squints) That's nice.", "You're back. I've been right here.", "Take your time."],
+        dream: ["Mm... dreaming of a meadow...", "(rolls over) Five more minutes...", "Sun... so warm..."],
+        lift: ["Whoa, put me down!", "It's windy up here...", "...the sun is better from up high."],
+        drop: ["Phew, back down.", "The mat is the comfiest.", "Nice and steady."],
+        eat: ["Moss dumpling, chew slowly...", "Mm, tastes like fresh grass.", "One bite at a time."],
+        play: ["Here comes the breeze!", "The leaves are all swaying, fun!", "One more roll!"],
+        clean: ["A rinse in the rain, all sparkly.", "My leaves are clean.", "Fresh as just after rain."],
+        hungry: ["My leaves... are a bit droopy.", "My tummy is rumbling..."],
+        bored: ["A little bored... sit with me a while.", "We haven't played yet today."],
+        dirty: ["I got mud on me...", "My leaves look dusty."],
+        evolve: ["More leaves! I can shade you now.", "I think... I've grown up!"],
+        level: ["A little bigger!", "My roots feel deeper."],
+        dizzy: ["Ugh... a bit dizzy...", "I see little stars everywhere..."],
+        ok: ["Basking in the sun, feeling fine.", "My leaves are perky."],
+        max: ["Maxed out! Thanks for staying with me.", "I've grown as big as I can get."]
+      }
+    }
+  },
+  ember: {
+    id: "ember",
+    world: "origin",
+    color: "#D96A2B",
+    tag: { zh: "火", en: "Fire" },
+    names: { zh: ["炭团", "焰尾兽", "炎冠兽"], en: ["Cinder", "Flametail", "Blazecrest"] },
+    intro: { zh: "有点吵，但暖乎乎的", en: "A bit noisy, but warm as can be" },
+    lines: {
+      zh: {
+        greet: ["请多关照！我会很吵的！", "来啦来啦！以后一起玩！"],
+        pat: ["再摸一下！就一下！", "嘿嘿，我可暖了！", "你来啦！今天也要元气满满！", "抱紧一点也没关系！"],
+        dream: ["呼……梦到在晒太阳……", "（尾巴一抖）火星别乱飞……", "嗯……再睡一回合……"],
+        lift: ["哇——要飞起来啦！", "放我下来！我自己能蹦！", "这里……风景还不错？"],
+        drop: ["呼，落地了！", "看我的落地姿势！", "嘿嘿，稳得很。"],
+        eat: ["烤栗子！咔嚓咔嚓！", "烫烫烫——好吃！", "再来一口！"],
+        play: ["接球！接球！", "再抛高一点！", "这次一定接住！"],
+        clean: ["冲一冲，火星更旺了！", "凉快！再来点水！", "洗完毛更亮了。"],
+        hungry: ["火苗……快灭了……", "饿得冒不出火星了……"],
+        bored: ["好想蹦一蹦啊——", "陪我玩一会儿嘛！", "再不玩我就要着火了。"],
+        dirty: ["尾巴灰扑扑的……", "身上都是灰……"],
+        evolve: ["呼——尾巴要烧起来啦！", "我好像……长大了！"],
+        level: ["又变强了一点！", "看我的新火苗！"],
+        dizzy: ["唔……火苗在转圈……", "脑袋里噼里啪啦……"],
+        ok: ["精神满满，状态很好！", "尾巴烧得旺着呢！"],
+        max: ["满级啦！谢谢你不嫌我吵！", "我要一直暖着你！"]
+      },
+      en: {
+        greet: ["Nice to meet you! I'm going to be noisy!", "Hey hey! Let's play from now on!"],
+        pat: ["One more! Just one!", "Hehe, I'm nice and warm!", "You're here! Let's have a great day!", "You can hug tighter!"],
+        dream: ["Zzz... dreaming of sunbathing...", "(tail twitches) Don't let the sparks fly...", "Mm... one more sleep round..."],
+        lift: ["Whoa, I'm flying!", "Put me down! I can hop myself!", "The view... isn't bad up here?"],
+        drop: ["Phew, landed!", "Watch my landing pose!", "Hehe, rock solid."],
+        eat: ["Roasted chestnut! Crunch crunch!", "Hot hot hot, so good!", "One more bite!"],
+        play: ["Throw it! Throw it!", "Higher this time!", "I'll catch it for sure!"],
+        clean: ["A rinse makes my flame burn brighter!", "Cool! More water!", "My fur shines after a wash."],
+        hungry: ["My flame... is almost out...", "Too hungry to spark..."],
+        bored: ["I really want to bounce!", "Come play with me a little!", "Another minute and I'll catch fire."],
+        dirty: ["My tail is all grey...", "I'm covered in ash..."],
+        evolve: ["Hoo, my tail is going to blaze!", "I think... I've grown up!"],
+        level: ["A bit stronger!", "Look at my new flame!"],
+        dizzy: ["Ugh... my flame is spinning...", "Crackle crackle in my head..."],
+        ok: ["Full of energy, feeling great!", "My tail is burning bright!"],
+        max: ["Maxed out! Thanks for putting up with my noise!", "I'll keep you warm forever!"]
+      }
+    }
+  },
+  aqua: {
+    id: "aqua",
+    world: "origin",
+    color: "#3C86C6",
+    tag: { zh: "水", en: "Water" },
+    names: { zh: ["泡团", "浪鳍兽", "澜冠兽"], en: ["Dewdrop", "Wavefin", "Tidecrest"] },
+    intro: { zh: "黏人的，喜欢冒泡泡", en: "Clingy, loves blowing bubbles" },
+    lines: {
+      zh: {
+        greet: ["请多关照……我会很黏人的。", "咕嘟。以后，就一起吧……"],
+        pat: ["咕嘟……你的手好暖。", "蹭蹭。", "不要走嘛……", "再摸一会儿嘛……"],
+        dream: ["咕嘟……梦里也有你……", "（冒了个泡）别走远……", "嗯……水好暖……"],
+        lift: ["诶诶诶——离地了……", "慢一点，我会晃出来……", "上面……有点凉。"],
+        drop: ["呼……落地了。", "还是这里安心。", "没洒出来！"],
+        eat: ["海盐果冻！咕嘟咕嘟~", "滑滑的，好入口。", "再来一个……"],
+        play: ["球……球滚走了！", "慢一点，我追不上……", "咕嘟！碰到了！"],
+        clean: ["泡泡浴最舒服了。", "亮晶晶的……喜欢。", "水泡又亮起来了。"],
+        hungry: ["肚子咕噜咕噜……", "水泡都瘪了一点……"],
+        bored: ["不要走嘛……", "有点无聊……陪我嘛。", "咕嘟……好安静。"],
+        dirty: ["水泡都不亮了……", "身上黏黏的……"],
+        evolve: ["我长大了，还是想黏着你。", "我好像……长大了！"],
+        level: ["好像又长大了一点点。", "水泡更大了。"],
+        dizzy: ["咕嘟……冒了好多泡泡……", "转得我眼睛都花了……"],
+        ok: ["咕嘟咕嘟，状态很好。", "水泡亮晶晶的。"],
+        max: ["满级啦……谢谢你没嫌我黏人。", "长长的一生，都想跟着你。"]
+      },
+      en: {
+        greet: ["Nice to meet you... I'll be clingy.", "Blub. From now on... let's be together."],
+        pat: ["Blub... your hand is so warm.", "Nuzzle.", "Don't go yet...", "A little longer..."],
+        dream: ["Blub... you're in my dream too...", "(blows a bubble) Don't wander off...", "Mm... the water is warm..."],
+        lift: ["Whoa, off the ground...", "Slowly, I'll slosh out...", "It's... a bit chilly up here."],
+        drop: ["Phew... back down.", "This is where I feel safe.", "Didn't spill!"],
+        eat: ["Sea-salt jelly! Blub blub.", "Slippery, easy to eat.", "One more..."],
+        play: ["Ball... the ball rolled away!", "Slower, I can't keep up...", "Blub! Got it!"],
+        clean: ["Bubble baths are the best.", "All sparkly... I like it.", "My bubble shines again."],
+        hungry: ["My tummy is gurgling...", "My bubble is a little flat..."],
+        bored: ["Don't go...", "A little bored... stay with me.", "Blub... so quiet."],
+        dirty: ["My bubble looks dull...", "I feel sticky..."],
+        evolve: ["I've grown, but I still want to stay close.", "I think... I've grown up!"],
+        level: ["A tiny bit bigger.", "My bubble got bigger."],
+        dizzy: ["Blub... so many bubbles...", "Everything is spinning..."],
+        ok: ["Blub blub, feeling fine.", "My bubble is sparkly."],
+        max: ["Maxed out... thanks for never minding my clinging.", "I want to stay with you my whole long life."]
+      }
+    }
+  },
+  bulba: {
+    id: "bulba",
+    world: "pokemon",
+    color: "#429484",
+    tag: { zh: "草", en: "Grass" },
+    names: { zh: ["妙蛙种子", "妙蛙草", "妙蛙花"], en: ["Bulbasaur", "Ivysaur", "Venusaur"] },
+    intro: { zh: "背上的种子会慢慢长大开花", en: "The seed on its back slowly grows into a flower" },
+    lines: {
+      zh: {
+        greet: ["妙蛙妙蛙！以后请多关照。", "种子……正在发芽呢，你好呀。"],
+        pat: ["妙蛙～晒着太阳真舒服。", "（眯起眼）再摸摸吧。", "叶子和种子都暖洋洋的。"],
+        dream: ["唔……梦见一大片阳光……", "（翻了个身）种子……再长大一点……"],
+        lift: ["哇、哇——种子要滑下去了！", "上面的风好大……"],
+        drop: ["咚，落地了。", "还是草地最舒服。"],
+        eat: ["营养土团子，嚼嚼……", "唔，今天的味道不错。", "慢慢吃，才长得大。"],
+        play: ["种子在晃，好好玩！", "滚一圈，再滚一圈！"],
+        clean: ["雨水冲一冲，叶子亮亮的。", "种子也洗干净了。"],
+        hungry: ["种子……有点蔫了。", "肚子咕咕叫……"],
+        bored: ["陪我晒会儿太阳吧。", "有点无聊……你在忙什么？"],
+        dirty: ["叶子上沾了泥……", "种子灰扑扑的……"],
+        evolve: ["花苞鼓起来了，我长大了！", "背上的种子……要开花了！"],
+        level: ["又长大了一点！", "叶子更有力气了。"],
+        dizzy: ["妙蛙……眼前在转圈……", "种子晃得我头晕……"],
+        ok: ["晒够太阳，状态很好。", "种子精神着呢。"],
+        max: ["满级啦！开出了最大的花，谢谢你。", "我已经长成最壮的样子啦。"]
+      },
+      en: {
+        greet: ["Bulba-bulba! I'm in your care.", "The seed is sprouting... hello there."],
+        pat: ["Bulba~ basking feels so nice.", "(squints) A little more, please.", "My leaves and seed feel warm."],
+        dream: ["Mm... dreaming of a wide sunny field...", "(rolls over) Seed... grow a little more..."],
+        lift: ["W-whoa, my seed is sliding off!", "It's so windy up here..."],
+        drop: ["Thud, back down.", "Grass is the comfiest."],
+        eat: ["Nutrient soil ball, chew chew...", "Mm, today's tastes good.", "Eat slowly to grow big."],
+        play: ["My seed is wobbling, fun!", "One roll, and another!"],
+        clean: ["A rinse in the rain, leaves shining.", "The seed is clean too."],
+        hungry: ["My seed... is drooping a bit.", "My tummy is rumbling..."],
+        bored: ["Sit in the sun with me a while.", "A little bored... what are you doing?"],
+        dirty: ["There's mud on my leaves...", "My seed looks dusty..."],
+        evolve: ["My bud is swelling. I've grown!", "The seed on my back... is about to bloom!"],
+        level: ["A little bigger!", "My leaves feel stronger."],
+        dizzy: ["Bulba... everything is spinning...", "My seed is swaying and I'm dizzy..."],
+        ok: ["Plenty of sun, feeling great.", "My seed is perky."],
+        max: ["Maxed out! My flower is fully open, thank you.", "I've grown as big as I can!"]
+      }
+    }
+  },
+  char: {
+    id: "char",
+    world: "pokemon",
+    color: "#D66342",
+    tag: { zh: "火", en: "Fire" },
+    names: { zh: ["小火龙", "火恐龙", "喷火龙"], en: ["Charmander", "Charmeleon", "Charizard"] },
+    intro: { zh: "尾巴上的火苗会跟着心情跳", en: "The flame on its tail flickers with its mood" },
+    lines: {
+      zh: {
+        greet: ["小火！以后我来守护你。", "嘿，我叫小火龙，请多指教！"],
+        pat: ["尾巴的火旺了一点！", "唔……再摸摸头顶。", "有你在，火苗都暖和。"],
+        dream: ["呼……梦里在烤火……", "（尾巴轻轻摆）好暖和……"],
+        lift: ["哇！小心我的尾巴！", "放我下来，火花要掉了！"],
+        drop: ["稳稳落地！", "呼，火苗没灭。"],
+        eat: ["烤果子最香了！", "啊呜一口，好吃！", "再加一点，火会更旺。"],
+        play: ["接住火球！", "再扔高一点！"],
+        clean: ["尾巴上的火不会被浇灭的。", "洗干净了，鳞片亮亮的。"],
+        hungry: ["火苗变小了……", "肚子饿，尾巴都快烧不动了……"],
+        bored: ["陪我玩会儿火吧？", "有点无聊，尾巴都懒得动了。"],
+        dirty: ["身上全是灰……", "灰尘呛得火苗直咳嗽。"],
+        evolve: ["我长出角了！火也更旺了！", "看，我的火苗比以前大吧！"],
+        level: ["火苗又蹿高了一截！", "力量上来了！"],
+        dizzy: ["糟了……脑袋和火苗一起转……", "眼前全是火星……"],
+        ok: ["尾巴烧得正旺！", "状态超好！"],
+        max: ["满级！我的火能把夜空照亮！", "现在的我，谁都不怕！"]
+      },
+      en: {
+        greet: ["Char! I'll look out for you.", "Hey, I'm Charmander. Nice to meet you!"],
+        pat: ["My tail flame just got brighter!", "Mm... pat my head again.", "With you here, my flame feels warm."],
+        dream: ["Zzz... roasting by a fire in my dream...", "(tail sways) So warm..."],
+        lift: ["Whoa! Watch my tail!", "Put me down, sparks are falling!"],
+        drop: ["Landed cleanly!", "Phew, my flame didn't go out."],
+        eat: ["Roasted berries are the best!", "Chomp, delicious!", "A little more will stoke my fire."],
+        play: ["Catch my fireball!", "Throw it higher!"],
+        clean: ["My tail flame won't be put out.", "All clean, my scales are shiny."],
+        hungry: ["My flame is getting small...", "So hungry my tail is flickering..."],
+        bored: ["Play with my flame a while?", "Bored... even my tail is lazy."],
+        dirty: ["I'm covered in dust...", "The dust is making my flame sputter."],
+        evolve: ["I have a horn now! And a bigger flame!", "Look, my flame is bigger than before!"],
+        level: ["My flame shot up a notch!", "I feel stronger!"],
+        dizzy: ["Uh oh... my head and flame are spinning...", "Sparks everywhere..."],
+        ok: ["My tail is burning bright!", "Feeling really good!"],
+        max: ["Maxed out! My fire can light up the night!", "Nothing scares me now!"]
+      }
+    }
+  },
+  squirtle: {
+    id: "squirtle",
+    world: "pokemon",
+    color: "#3C86C6",
+    tag: { zh: "水", en: "Water" },
+    names: { zh: ["杰尼龟", "卡咪龟", "水箭龟"], en: ["Squirtle", "Wartortle", "Blastoise"] },
+    intro: { zh: "龟壳结结实实，最爱玩水", en: "A sturdy shell and a love for water" },
+    lines: {
+      zh: {
+        greet: ["杰尼杰尼！以后一起玩水吧。", "你好！我叫杰尼龟。"],
+        pat: ["嘿嘿，壳上凉凉的。", "再拍拍背吧。", "杰尼～舒服。"],
+        dream: ["咕噜……在水里游来游去……", "（缩进壳里）再睡一会儿……"],
+        lift: ["诶！壳要滑下去了！", "放我下来，我恐高！"],
+        drop: ["稳稳落地，壳没磕到。", "呼，还是地上踏实。"],
+        eat: ["海鲜团子，一口一个！", "嚼嚼……水分很足。"],
+        play: ["水球来啦！", "泡泡别破呀……"],
+        clean: ["泡水最开心了！", "壳刷得亮亮的。"],
+        hungry: ["肚子扁扁的……", "没力气吐泡泡了……"],
+        bored: ["来打水仗吧！", "有点无聊……想玩水。"],
+        dirty: ["壳上黏黏的……", "泡泡都变浑了……"],
+        evolve: ["我的尾巴卷起来了！", "我长高了，壳也更硬了！"],
+        level: ["又结实了一点！", "喷水的力气变大了。"],
+        dizzy: ["咕噜咕噜……转得我想吐泡泡……", "天旋地转的……"],
+        ok: ["壳亮亮的，状态很好。", "水里泡过，神清气爽。"],
+        max: ["满级！背上的水炮超有威力！", "现在的我，能保护你了。"]
+      },
+      en: {
+        greet: ["Squirtle-squirtle! Let's play in the water.", "Hi! I'm Squirtle."],
+        pat: ["Hehe, my shell is cool to the touch.", "Pat my shell again.", "Squirtle~ that's nice."],
+        dream: ["Blub... swimming around in my dream...", "(tucks into shell) Five more minutes..."],
+        lift: ["Hey! My shell is slipping!", "Put me down, I'm scared of heights!"],
+        drop: ["Landed safely, shell intact.", "Phew, the ground is better."],
+        eat: ["Sea-dumplings, one bite each!", "Chew chew... so juicy."],
+        play: ["Water ball incoming!", "Don't pop the bubble..."],
+        clean: ["Soaking is the best!", "My shell is scrubbed shiny."],
+        hungry: ["My tummy is flat...", "I'm too weak to blow bubbles..."],
+        bored: ["Let's have a water fight!", "Bored... I want to play in water."],
+        dirty: ["My shell feels sticky...", "My bubbles are cloudy..."],
+        evolve: ["My tail curled up!", "I'm taller, and my shell is harder!"],
+        level: ["A bit tougher!", "My water jet is stronger."],
+        dizzy: ["Blub blub... spinning makes me want to blow bubbles...", "The whole world is spinning..."],
+        ok: ["Shell shining, feeling great.", "A dip in the water refreshes me."],
+        max: ["Maxed out! My cannons are powerful!", "Now I can protect you too."]
+      }
+    }
+  },
+  pika: {
+    id: "pika",
+    world: "pokemon",
+    color: "#C9A227",
+    tag: { zh: "电", en: "Electric" },
+    names: { zh: ["皮丘", "皮卡丘", "雷丘"], en: ["Pichu", "Pikachu", "Raichu"] },
+    intro: { zh: "脸颊的电气袋会噼啪作响", en: "The electric sacs in its cheeks crackle" },
+    lines: {
+      zh: {
+        greet: ["皮卡皮卡！请多关照！", "皮丘！以后一起玩吧。"],
+        pat: ["皮卡～毛都竖起来了。", "再摸一下！", "嘿嘿，最喜欢你了。"],
+        dream: ["皮卡……梦见好多苹果……", "（耳朵抖了抖）唔……再睡一下……"],
+        lift: ["皮？！要飞起来了！", "放我下来，我有点怕高……"],
+        drop: ["啪嗒，落地！", "呼，尾巴没着地。"],
+        eat: ["番茄酱味的果子！", "啊呜，好吃得尾巴都翘起来了。"],
+        play: ["接住我的电球！", "蹦蹦跳跳最开心！"],
+        clean: ["洗得毛茸茸的！", "电一下子精神了。"],
+        hungry: ["脸颊……不噼啪了……", "肚子饿了，没电了……"],
+        bored: ["皮卡……陪我玩嘛。", "尾巴都垂下来了。"],
+        dirty: ["毛上都是灰……", "灰扑扑的，电都弱了。"],
+        evolve: ["皮卡！我变强啦！", "看，我的耳朵更长了！"],
+        level: ["脸颊的电更足了！", "又变强一点！"],
+        dizzy: ["皮……眼前好多小星星……", "被自己电晕了……"],
+        ok: ["皮卡皮卡！状态超好！", "全身都是电！"],
+        max: ["满级！我的十万伏特超厉害！", "谢谢你一直陪着我，皮卡！"]
+      },
+      en: {
+        greet: ["Pika-pika! Nice to meet you!", "Pichu! Let's play together."],
+        pat: ["Pika~ my fur is all tingly.", "One more pat!", "Hehe, I like you best."],
+        dream: ["Pika... dreaming of lots of apples...", "(ears twitch) Mm... a little longer..."],
+        lift: ["Pika?! I'm flying!", "Put me down, I'm a bit scared of heights..."],
+        drop: ["Pat, back on the ground!", "Phew, my tail didn't touch down."],
+        eat: ["Ketchup-flavored berries!", "Chomp, so good my tail sticks up."],
+        play: ["Catch my spark ball!", "Hopping around is the best!"],
+        clean: ["All fluffy and clean!", "I feel all charged up."],
+        hungry: ["My cheeks... stopped crackling...", "I'm hungry and out of charge..."],
+        bored: ["Pika... play with me.", "My tail is drooping."],
+        dirty: ["My fur is all dusty...", "So dusty my sparks are weak."],
+        evolve: ["Pika! I got stronger!", "Look, my ears are longer!"],
+        level: ["More zap in my cheeks!", "A little stronger!"],
+        dizzy: ["Pika... little stars everywhere...", "I zapped myself dizzy..."],
+        ok: ["Pika-pika! Feeling great!", "I'm full of charge!"],
+        max: ["Maxed out! My Thunderbolt is amazing!", "Thanks for always being with me, Pika!"]
+      }
+    }
+  }
+};
+
+export function speciesName(sp: Species, stage: 1 | 2 | 3, lang: Lang): string {
+  return SPECIES[sp].names[lang][stage - 1];
+}

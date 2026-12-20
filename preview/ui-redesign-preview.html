@@ -1,0 +1,2350 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>口袋小屋 · 新 UI 设计预览</title>
+<style>
+  :root{
+    --paper:#f3efe3;
+    --paper-2:#ece6d6;
+    --ink:#253321;
+    --ink-soft:#6d7a63;
+    --green:#2f6b46;
+    --green-2:#3f8357;
+    --green-soft:#dfe9d8;
+    --cream:#fbf8ef;
+    --orange:#e08a3c;
+    --blue:#5b8fb0;
+    --pink:#d98096;
+    --line:#c9c0a8;
+    --shadow:#c5bda6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,.03) 1px, transparent 1px) 0 0/24px 24px,
+      linear-gradient(rgba(0,0,0,.03) 1px, transparent 1px) 0 0/24px 24px,
+      #e9e4d5;
+    color:var(--ink);
+    min-height:100vh;
+  }
+
+  /* ---------- showcase shell ---------- */
+  .showcase{max-width:1400px;margin:0 auto;padding:32px 28px 80px}
+  .show-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+  .show-title{font-size:26px;font-weight:800;letter-spacing:.5px;margin:0}
+  .show-title small{display:block;font-size:13px;font-weight:500;color:var(--ink-soft);margin-top:6px;letter-spacing:0}
+  .version-pill{
+    font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:var(--green);color:#fff;padding:8px 14px;border-radius:4px;
+    box-shadow:3px 3px 0 var(--shadow);
+  }
+
+  .toolbar{
+    display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+    background:var(--cream);border:2px solid var(--ink);border-radius:6px;
+    padding:10px 12px;margin-bottom:24px;box-shadow:4px 4px 0 var(--shadow);
+  }
+  .toolbar .label{font-size:12px;font-weight:700;color:var(--ink-soft);margin-right:4px}
+  .nav-btn{
+    appearance:none;border:2px solid var(--ink);background:#fff;color:var(--ink);
+    font:700 13px inherit;padding:8px 14px;border-radius:4px;cursor:pointer;
+    box-shadow:2px 2px 0 var(--shadow);transition:transform .08s,box-shadow .08s,background .12s;
+  }
+  .nav-btn:hover{background:var(--green-soft)}
+  .nav-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--shadow)}
+  .nav-btn.on{background:var(--green);color:#fff;border-color:var(--ink)}
+  .toolbar .spacer{flex:1}
+  .lang-btn{
+    appearance:none;border:2px solid var(--ink);background:#fff;color:var(--ink);
+    font:700 12px ui-monospace,monospace;padding:8px 12px;border-radius:4px;cursor:pointer;
+    box-shadow:2px 2px 0 var(--shadow);
+  }
+
+  .stage{display:grid;grid-template-columns:400px 1fr;gap:36px;align-items:start}
+  @media (max-width:1000px){.stage{grid-template-columns:1fr}}
+
+  /* ---------- phone mockup ---------- */
+  .phone{
+    width:390px;max-width:100%;margin:0 auto;
+    background:#1c1c1c;border:10px solid #2b2b2b;border-radius:38px;
+    box-shadow:0 18px 44px rgba(0,0,0,.28),inset 0 0 0 2px #444;
+    padding:0;position:relative;overflow:hidden;
+  }
+  .phone::before{
+    content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    width:120px;height:22px;background:#2b2b2b;border-radius:0 0 14px 14px;z-index:50;
+  }
+  .notch{
+    position:absolute;top:12px;left:50%;transform:translateX(-50%);
+    width:96px;height:16px;background:#0c0c0c;border-radius:10px;z-index:51;
+  }
+  .screen{
+    height:760px;overflow-y:auto;overflow-x:hidden;background:var(--paper);
+    scrollbar-width:none;position:relative;
+  }
+  .screen::-webkit-scrollbar{display:none}
+  .pages{display:none;padding:34px 18px 22px;min-height:100%}
+  .pages.on{display:block}
+
+  /* ============ NEW UI DESIGN LANGUAGE ============ */
+
+  /* top brand bar */
+  .brandbar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--ink);color:#fff;border-radius:0 0 0 0;
+    margin:-34px -18px 18px;padding:34px 18px 12px;
+    box-shadow:0 4px 0 var(--green);
+  }
+  .brandbar .b-left{display:flex;align-items:center;gap:9px}
+  .brandbar .cart{
+    width:22px;height:22px;border:2px solid #fff;border-radius:3px;
+    display:grid;place-items:center;font-size:12px;
+    box-shadow:inset 0 0 0 2px var(--ink);
+  }
+  .brandbar .b-name{font-weight:800;font-size:15px;letter-spacing:1px}
+  .brandbar .b-tag{font-size:10px;color:#b9c7ad;letter-spacing:.5px}
+  .brandbar .b-right{font:700 10px ui-monospace,monospace;color:#b9c7ad;text-align:right;line-height:1.5}
+
+  /* section title */
+  .sec-title{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+  .sec-title h2{font-size:15px;font-weight:800;margin:0}
+  .sec-title .num{font:700 11px ui-monospace,monospace;color:var(--ink-soft)}
+
+  /* pixel panel card */
+  .panel{
+    background:var(--cream);border:2px solid var(--ink);border-radius:6px;
+    box-shadow:4px 4px 0 var(--shadow);margin-bottom:16px;
+  }
+  .panel .p-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 12px;border-bottom:2px solid var(--ink);background:var(--paper-2);
+    border-radius:4px 4px 0 0;
+  }
+  .panel .p-head .t{font-size:12px;font-weight:800;letter-spacing:.5px}
+  .panel .p-body{padding:12px}
+
+  /* badges */
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;
+    font:700 11px ui-monospace,monospace;padding:4px 8px;border-radius:3px;
+    border:2px solid var(--ink);background:#fff;box-shadow:2px 2px 0 var(--shadow);
+  }
+  .badge.green{background:var(--green);color:#fff;border-color:var(--ink)}
+  .badge.orange{background:var(--orange);color:#fff}
+  .badge.blue{background:var(--blue);color:#fff}
+
+  /* EXP bar */
+  .exp-wrap{margin-bottom:16px}
+  .exp-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .pet-name{font-size:22px;font-weight:800;letter-spacing:.5px}
+  .pet-name .lv{font:700 13px ui-monospace,monospace;color:var(--green);margin-left:6px}
+  .exp-cells{display:flex;gap:3px}
+  .exp-cells i{
+    flex:1;height:12px;border:2px solid var(--ink);border-radius:2px;background:#fff;
+  }
+  .exp-cells i.fill{background:var(--green);box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+  .exp-cells i.half{background:linear-gradient(90deg,var(--green) 50%,#fff 50%)}
+  .exp-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin-top:6px}
+  .exp-foot b{font:700 12px ui-monospace,monospace;color:var(--ink)}
+
+  /* stage screen */
+  .stage-screen{
+    position:relative;border:3px solid var(--ink);border-radius:6px;overflow:hidden;
+    box-shadow:4px 4px 0 var(--shadow);margin-bottom:16px;background:#26364a;
+  }
+  .stage-screen .screen-top{
+    position:absolute;top:0;left:0;right:0;z-index:3;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 9px;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent);
+  }
+  .lives{display:flex;gap:4px}
+  .lives b{width:13px;height:13px;background:var(--green);border:2px solid #fff;
+    clip-path:polygon(50% 0,100% 40%,100% 100%,0 100%,0 40%)}
+  .stage-screen canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+  .speech{
+    position:absolute;left:12px;top:36px;z-index:4;
+    background:#fff;border:2px solid var(--ink);border-radius:4px;
+    padding:6px 10px;font-size:12px;font-weight:600;max-width:72%;
+    box-shadow:3px 3px 0 rgba(0,0,0,.35);
+  }
+  .speech::after{
+    content:"";position:absolute;left:16px;bottom:-8px;width:10px;height:10px;
+    background:#fff;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);
+    transform:rotate(45deg);
+  }
+
+  /* stat rows */
+  .stat-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .stat-row:last-child{margin-bottom:0}
+  .stat-row .ic{
+    width:26px;height:26px;border:2px solid var(--ink);border-radius:4px;
+    display:grid;place-items:center;background:#fff;flex:0 0 auto;
+  }
+  .stat-row .ic canvas{width:18px;height:18px;image-rendering:pixelated}
+  .stat-row .nm{width:34px;font-size:12px;font-weight:700;flex:0 0 auto}
+  .stat-row .bar{flex:1;display:flex;gap:2px}
+  .stat-row .bar i{flex:1;height:14px;border:2px solid var(--ink);border-radius:2px;background:#e7e1d1}
+  .stat-row .bar i.on{background:var(--c)}
+  .stat-row .word{width:56px;text-align:right;font-size:11px;color:var(--ink-soft);flex:0 0 auto}
+
+  /* care buttons */
+  .cares{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+  .care{
+    appearance:none;cursor:pointer;font:inherit;text-align:center;
+    background:var(--cream);border:2px solid var(--ink);border-radius:6px;
+    padding:12px 6px 10px;box-shadow:3px 3px 0 var(--shadow);
+    transition:transform .08s,box-shadow .08s;
+  }
+  .care:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--shadow)}
+  .care .ci{width:34px;height:34px;margin:0 auto 6px;border:2px solid var(--ink);border-radius:5px;
+    display:grid;place-items:center;background:#fff}
+  .care .ci canvas{width:24px;height:24px;image-rendering:pixelated}
+  .care .cl{font-size:13px;font-weight:800;display:block}
+  .care .cs{font:700 10px ui-monospace,monospace;color:var(--ink-soft);margin-top:3px;display:block;white-space:nowrap}
+
+  /* archive tabs */
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:-34px -18px 16px;
+    padding:34px 18px 0;background:var(--ink);position:sticky;top:0;z-index:20}
+  .tab{
+    appearance:none;cursor:pointer;font:700 13px inherit;
+    border:2px solid #fff;background:transparent;color:#fff;border-radius:4px 4px 0 0;
+    padding:10px 4px;
+  }
+  .tab.on{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+
+  /* hero profile */
+  .profile{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .profile .ava{
+    width:84px;height:84px;flex:0 0 auto;border:2px solid var(--ink);border-radius:6px;
+    background:var(--green-soft);display:grid;place-items:center;
+    background-image:linear-gradient(45deg,#d3ddc6 25%,transparent 25%,transparent 75%,#d3ddc6 75%),linear-gradient(45deg,#d3ddc6 25%,transparent 25%,transparent 75%,#d3ddc6 75%);
+    background-size:12px 12px;background-position:0 0,6px 6px;
+    box-shadow:3px 3px 0 var(--shadow);
+  }
+  .profile .ava canvas{width:72px;height:72px;image-rendering:pixelated}
+  .profile h1{font-size:22px;margin:0 0 6px}
+  .profile .evo{font-size:11px;color:var(--ink-soft);margin-top:6px}
+  .profile .evo::before{content:"■ ";color:var(--green)}
+
+  /* growth stages */
+  .stages{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stg{
+    border:2px solid var(--ink);border-radius:5px;background:#fff;
+    padding:8px 4px;text-align:center;position:relative;
+  }
+  .stg.on{background:var(--green-soft);box-shadow:inset 0 0 0 2px var(--green)}
+  .stg .tag{position:absolute;top:-2px;right:-2px;font:700 9px ui-monospace,monospace;
+    background:var(--green);color:#fff;padding:2px 5px;border-radius:0 4px 0 4px}
+  .stg canvas{width:52px;height:52px;image-rendering:pixelated;display:block;margin:0 auto}
+  .stg .sn{font-size:12px;font-weight:800;margin-top:4px}
+  .stg .sl{font:700 10px ui-monospace,monospace;color:var(--ink-soft)}
+
+  /* fact grid */
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .fact{border:2px solid var(--ink);border-radius:5px;background:var(--cream);
+    padding:10px 8px;box-shadow:3px 3px 0 var(--shadow)}
+  .fact .fl{font-size:10px;color:var(--ink-soft);display:flex;align-items:center;gap:4px}
+  .fact .fl::before{content:"";width:8px;height:8px;background:var(--c);border:1px solid var(--ink)}
+  .fact .fv{font:800 20px ui-monospace,monospace;margin-top:4px}
+
+  /* big action */
+  .big-action{
+    display:block;width:100%;cursor:pointer;font:800 14px inherit;
+    border:2px solid var(--ink);border-radius:6px;background:var(--green-soft);
+    color:var(--green);padding:13px;box-shadow:3px 3px 0 var(--shadow);
+    transition:transform .08s,box-shadow .08s;
+  }
+  .big-action:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--shadow)}
+  .hint-line{font-size:11px;color:var(--ink-soft);text-align:center;margin-top:10px;line-height:1.5}
+
+  /* dex grouped */
+  .dex-group{margin-bottom:16px}
+  .dex-group h3{font-size:12px;font-weight:800;margin:0 0 8px;padding-left:8px;
+    border-left:4px solid var(--green)}
+  .dex-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .dex-item{border:2px solid var(--ink);border-radius:5px;background:#fff;
+    padding:8px 4px;text-align:center}
+  .dex-item.locked{background:#e7e1d1;color:#a49b84}
+  .dex-item canvas{width:46px;height:46px;image-rendering:pixelated;display:block;margin:0 auto}
+  .dex-item .dn{font-size:11px;font-weight:800;margin-top:4px}
+  .dex-item .dd{font:700 9px ui-monospace,monospace;color:var(--ink-soft);margin-top:2px}
+  .dex-progress{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .dex-progress .track{flex:1;height:12px;border:2px solid var(--ink);border-radius:3px;overflow:hidden;background:#fff}
+  .dex-progress .track i{display:block;height:100%;background:var(--green)}
+  .dex-progress .pct{font:700 12px ui-monospace,monospace}
+
+  /* history */
+  .mem{display:flex;gap:12px;border:2px solid var(--ink);border-radius:6px;background:var(--cream);
+    padding:12px;margin-bottom:12px;box-shadow:3px 3px 0 var(--shadow)}
+  .mem .mava{width:60px;height:60px;flex:0 0 auto;border:2px solid var(--ink);border-radius:5px;
+    background:var(--green-soft);display:grid;place-items:center}
+  .mem .mava canvas{width:52px;height:52px;image-rendering:pixelated}
+  .mem .mbody{flex:1;min-width:0}
+  .mem .mname{font-weight:800;font-size:14px}
+  .mem .mmeta{font-size:11px;color:var(--ink-soft);margin:3px 0 6px}
+  .mem .mstats{display:flex;gap:10px;font:700 10px ui-monospace,monospace;color:var(--ink-soft)}
+  .mem .mstats b{color:var(--ink);font-size:12px}
+
+  /* hatch world packs */
+  .worldpacks{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+  .wpack{appearance:none;cursor:pointer;font:inherit;text-align:left;
+    border:2px solid var(--ink);border-radius:6px;background:var(--cream);
+    padding:10px;box-shadow:3px 3px 0 var(--shadow);position:relative}
+  .wpack.on{background:var(--green-soft);box-shadow:inset 0 0 0 2px var(--green),3px 3px 0 var(--shadow)}
+  .wpack .wt{font-size:13px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+  .wpack .wt .ck{width:18px;height:18px;border:2px solid var(--ink);border-radius:3px;background:#fff;
+    display:grid;place-items:center;font-size:12px;color:transparent}
+  .wpack.on .wt .ck{background:var(--green);color:#fff}
+  .wpack .prevs{display:flex;gap:4px;margin-top:8px}
+  .wpack .prevs canvas{width:26px;height:26px;image-rendering:pixelated;background:#e7e1d1;
+    border:1px solid var(--ink);border-radius:3px}
+
+  /* species picker */
+  .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+  .pick{border:2px solid var(--ink);border-radius:6px;background:#fff;padding:10px 4px;text-align:center;
+    position:relative;box-shadow:3px 3px 0 var(--shadow)}
+  .pick.on{background:var(--green-soft);box-shadow:inset 0 0 0 2px var(--green),3px 3px 0 var(--shadow)}
+  .pick .el{position:absolute;top:6px;left:6px;font:700 10px ui-monospace,monospace;
+    border:1px solid var(--ink);border-radius:3px;padding:1px 4px;background:#fff}
+  .pick .ck{position:absolute;top:6px;right:6px;width:16px;height:16px;border:2px solid var(--ink);
+    border-radius:3px;background:#fff;color:transparent;display:grid;place-items:center;font-size:11px}
+  .pick.on .ck{background:var(--green);color:#fff}
+  .pick canvas{width:56px;height:56px;image-rendering:pixelated;display:block;margin:8px auto 4px}
+  .pick .pn{font-size:14px;font-weight:800}
+  .pick .pe{font:700 9px ui-monospace,monospace;color:var(--ink-soft);line-height:1.6;margin-top:5px;
+    border-top:1px dashed var(--line);padding-top:5px}
+
+  /* name input */
+  .namebox{display:flex;gap:10px}
+  .namebox input{
+    flex:1;min-width:0;border:2px solid var(--ink);border-radius:5px;background:#fff;
+    padding:12px;font:700 15px inherit;color:var(--ink);box-shadow:inset 2px 2px 0 rgba(0,0,0,.06);
+  }
+  .namebox .hatch-btn{
+    appearance:none;cursor:pointer;font:800 14px inherit;color:#fff;background:var(--green);
+    border:2px solid var(--ink);border-radius:5px;padding:0 22px;box-shadow:3px 3px 0 var(--shadow);
+  }
+  .namebox .hatch-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--shadow)}
+  .field-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .field-label b{font-size:13px;font-weight:800}
+  .field-label small{font-size:11px;color:var(--ink-soft)}
+
+  /* settings rows */
+  .set-row{display:flex;align-items:center;gap:12px;border:2px solid var(--ink);border-radius:6px;
+    background:var(--cream);padding:14px;margin-bottom:12px;box-shadow:3px 3px 0 var(--shadow)}
+  .set-row .si{width:36px;height:36px;flex:0 0 auto;border:2px solid var(--ink);border-radius:5px;
+    background:#fff;display:grid;place-items:center;font-size:18px}
+  .set-row .sb{flex:1;min-width:0}
+  .set-row .sb b{font-size:13px}
+  .set-row .sb p{font-size:11px;color:var(--ink-soft);margin:4px 0 0;line-height:1.5}
+  .switch{width:44px;height:24px;border:2px solid var(--ink);border-radius:12px;background:#d8d2c2;
+    position:relative;flex:0 0 auto}
+  .switch i{position:absolute;top:1px;left:1px;width:18px;height:18px;border-radius:50%;
+    background:#fff;border:2px solid var(--ink)}
+  .switch.on{background:var(--green)}
+  .switch.on i{left:21px}
+  .privacy{font-size:11px;color:var(--ink-soft);line-height:1.7;text-align:center;
+    padding:14px;border-top:2px dashed var(--line);margin-top:8px}
+
+  /* panel card (compact) */
+  .panelcard{border:2px solid var(--ink);border-radius:8px;background:var(--cream);
+    padding:12px;display:flex;align-items:center;gap:12px;box-shadow:3px 3px 0 var(--shadow)}
+  .panelcard .pava{width:52px;height:52px;border:2px solid var(--ink);border-radius:5px;
+    background:var(--green-soft);display:grid;place-items:center;flex:0 0 auto}
+  .panelcard .pava canvas{width:44px;height:44px;image-rendering:pixelated}
+  .panelcard .pinfo{flex:1;min-width:0}
+  .panelcard .pinfo b{font-size:14px}
+  .panelcard .pinfo p{font-size:11px;color:var(--ink-soft);margin:4px 0 0}
+  .panelcard .mini-btn{appearance:none;cursor:pointer;font:800 12px inherit;color:#fff;background:var(--green);
+    border:2px solid var(--ink);border-radius:5px;padding:10px 14px;box-shadow:2px 2px 0 var(--shadow)}
+  .panel-stack{display:flex;flex-direction:column;gap:12px}
+
+  /* modals */
+  .modal-mask{position:absolute;inset:0;background:rgba(20,28,18,.55);z-index:60;
+    display:grid;place-items:center;padding:20px}
+  .modal{
+    width:100%;background:var(--cream);border:3px solid var(--ink);border-radius:8px;
+    box-shadow:6px 6px 0 rgba(0,0,0,.35);padding:20px 18px;text-align:center;
+  }
+  .modal .mart{width:110px;height:82px;margin:0 auto 10px;display:grid;place-items:center}
+  .modal .mart canvas{width:100px;height:76px;image-rendering:pixelated}
+  .modal h2{font-size:18px;margin:0 0 8px}
+  .modal p{font-size:12px;color:var(--ink-soft);margin:0 0 14px;line-height:1.6}
+  .modal ul{list-style:none;padding:0;margin:0 0 14px;text-align:left}
+  .modal ul li{font-size:12px;line-height:1.5;padding:7px 8px 7px 26px;position:relative;
+    border-bottom:1px dashed var(--line)}
+  .modal ul li::before{content:"✓";position:absolute;left:7px;color:var(--green);font-weight:800}
+  .checkline{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12px;font-weight:700;
+    margin-bottom:14px;text-align:left}
+  .checkline .cb{width:18px;height:18px;border:2px solid var(--ink);border-radius:3px;background:var(--green);
+    color:#fff;display:grid;place-items:center;font-size:12px;flex:0 0 auto}
+  .modal-actions{display:flex;gap:10px}
+  .modal-actions button{flex:1;min-width:0;cursor:pointer;font:800 13px inherit;padding:12px 6px;
+    border:2px solid var(--ink);border-radius:5px;box-shadow:2px 2px 0 var(--shadow);
+    white-space:normal;overflow-wrap:break-word}
+  .modal-actions .ghost{background:#fff;color:var(--ink)}
+  .modal-actions .primary{background:var(--green);color:#fff}
+  .modal-dex{display:flex;justify-content:center;gap:5px;margin-bottom:14px}
+  .modal-dex i{width:14px;height:14px;border:2px solid var(--ink);border-radius:2px;background:#fff}
+  .modal-dex i.on{background:var(--green)}
+
+  /* ---------- right side notes ---------- */
+  .notes{background:var(--cream);border:2px solid var(--ink);border-radius:8px;
+    box-shadow:5px 5px 0 var(--shadow);padding:24px;position:sticky;top:24px}
+  .notes h3{margin:0 0 4px;font-size:18px}
+  .notes .sub{font-size:12px;color:var(--ink-soft);margin:0 0 18px}
+  .notes h4{font-size:13px;margin:20px 0 8px;padding-bottom:5px;border-bottom:2px solid var(--ink)}
+  .notes ul{margin:0;padding-left:18px}
+  .notes li{font-size:12.5px;line-height:1.7;margin-bottom:5px}
+  .notes li b{color:var(--green)}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .sw{width:46px;height:46px;border:2px solid var(--ink);border-radius:5px;position:relative;
+    box-shadow:2px 2px 0 var(--shadow)}
+  .sw span{position:absolute;bottom:-18px;left:0;font:700 9px ui-monospace,monospace;color:var(--ink-soft)}
+  .swatches{margin-bottom:20px}
+  .compare{background:var(--paper-2);border:2px dashed var(--line);border-radius:6px;padding:12px 14px;margin-top:8px}
+  .compare b{font-size:12px}
+  .compare p{font-size:11.5px;color:var(--ink-soft);line-height:1.6;margin:6px 0 0}
+  .foot-note{font-size:11px;color:var(--ink-soft);text-align:center;margin-top:28px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="showcase">
+  <div class="show-head">
+    <h1 class="show-title">口袋小屋 · 新 UI 设计预览<small>掌机卡带风格（Handheld Cartridge）— 更浓的像素游戏感、更清晰的信息层级、更紧凑的一屏</small></h1>
+    <span class="version-pill">CONCEPT v2 · PREVIEW</span>
+  </div>
+
+  <div class="toolbar">
+    <span class="label">切换页面</span>
+    <button class="nav-btn on" data-page="home">主页</button>
+    <button class="nav-btn" data-page="hatch">孵化</button>
+    <button class="nav-btn" data-page="current">当前伙伴</button>
+    <button class="nav-btn" data-page="dex">图鉴</button>
+    <button class="nav-btn" data-page="history">回忆录</button>
+    <button class="nav-btn" data-page="settings">设置</button>
+    <button class="nav-btn" data-page="panel">面板</button>
+    <button class="nav-btn" data-page="confirm">弹窗</button>
+    <span class="spacer"></span>
+    <button class="lang-btn" id="langBtn">中 / EN</button>
+  </div>
+
+  <div class="stage">
+    <!-- ============ PHONE ============ -->
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen" id="screen">
+
+        <!-- HOME -->
+        <section class="pages on" data-page="home">
+          <div class="brandbar">
+            <div class="b-left">
+              <span class="cart">▣</span>
+              <div><div class="b-name" data-i18n="appName">口袋小屋</div><div class="b-tag" data-i18n="tag">完成事项，陪它长大</div></div>
+            </div>
+            <div class="b-right">DAY 10<br>SUN ☀</div>
+          </div>
+
+          <div class="exp-wrap">
+            <div class="exp-top">
+              <div class="pet-name" data-i18n="petName">小团<span class="lv">Lv.4 · 幼体</span></div>
+              <span class="badge green" data-i18n="expBadge">EXP</span>
+            </div>
+            <div class="exp-cells" id="expCells"></div>
+            <div class="exp-foot"><b data-i18n="expVal">260 / 280</b><span data-i18n="expHint">再完成 2 件事到 Lv.5</span></div>
+          </div>
+
+          <div class="stage-screen">
+            <div class="screen-top">
+              <span class="lives"><b></b><b></b><b></b></span>
+              <span class="badge" style="font-size:9px;padding:2px 6px">LV 04</span>
+            </div>
+            <canvas id="homeStage" width="160" height="100"></canvas>
+            <div class="speech" data-i18n="speech">请多关照，我会慢慢长大的。</div>
+          </div>
+
+          <div class="sec-title"><h2 data-i18n="statusTitle">状态</h2><span class="num">STATUS</span></div>
+          <div class="panel">
+            <div class="p-body">
+              <div class="stat-row" style="--c:var(--orange)">
+                <span class="ic"><canvas class="statIco" data-ico="satiety" width="16" height="16"></canvas></span>
+                <span class="nm" data-i18n="satiety">饱食</span>
+                <span class="bar" data-bar="satiety"></span>
+                <span class="word" data-i18n="wSatiety">吃得很饱</span>
+              </div>
+              <div class="stat-row" style="--c:var(--pink)">
+                <span class="ic"><canvas class="statIco" data-ico="mood" width="16" height="16"></canvas></span>
+                <span class="nm" data-i18n="mood">心情</span>
+                <span class="bar" data-bar="mood"></span>
+                <span class="word" data-i18n="wMood">很开心</span>
+              </div>
+              <div class="stat-row" style="--c:var(--blue)">
+                <span class="ic"><canvas class="statIco" data-ico="clean" width="16" height="16"></canvas></span>
+                <span class="nm" data-i18n="clean">清洁</span>
+                <span class="bar" data-bar="clean"></span>
+                <span class="word" data-i18n="wClean">干干净净</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cares">
+            <button class="care"><span class="ci"><canvas class="careIco" data-ico="feed" width="16" height="16"></canvas></span><span class="cl" data-i18n="feed">喂食</span><span class="cs">+30 饱食</span></button>
+            <button class="care"><span class="ci"><canvas class="careIco" data-ico="play" width="16" height="16"></canvas></span><span class="cl" data-i18n="play">玩耍</span><span class="cs">+25 心情</span></button>
+            <button class="care"><span class="ci"><canvas class="careIco" data-ico="clean2" width="16" height="16"></canvas></span><span class="cl" data-i18n="cleanBtn">清洁</span><span class="cs">+40 清洁</span></button>
+          </div>
+        </section>
+
+        <!-- ARCHIVE / CURRENT -->
+        <section class="pages" data-page="current">
+          <div class="tabs">
+            <button class="tab on" data-i18n="tabCurrent">当前伙伴</button>
+            <button class="tab" data-i18n="tabDex">图鉴</button>
+            <button class="tab" data-i18n="tabHistory">回忆录</button>
+          </div>
+          <div class="profile">
+            <div class="ava"><canvas id="archBig" width="96" height="96"></canvas></div>
+            <div>
+              <h1 data-i18n="petName2">小团</h1>
+              <span class="badge green">Lv.5 · 成长期</span>
+              <div class="evo" data-i18n="evoAt">进化于 2026-12-15</div>
+            </div>
+          </div>
+          <div class="sec-title"><h2 data-i18n="growthTitle">成长形态</h2><span class="num">STAGES</span></div>
+          <div class="panel" style="margin-bottom:16px">
+            <div class="p-body">
+              <div class="stages">
+                <div class="stg"><canvas class="stgCanvas" data-sp="sprout" data-stage="1" width="52" height="52"></canvas><div class="sn" data-i18n="s1">芽团</div><div class="sl">幼体</div></div>
+                <div class="stg on"><span class="tag" data-i18n="currentTag">当前</span><canvas class="stgCanvas" data-sp="sprout" data-stage="2" width="52" height="52"></canvas><div class="sn" data-i18n="s2">叶角兽</div><div class="sl">成长期</div></div>
+                <div class="stg"><canvas class="stgCanvas" data-sp="sprout" data-stage="3" width="52" height="52"></canvas><div class="sn">？？？</div><div class="sl" data-i18n="lockLv">Lv.12 解锁</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="facts">
+            <div class="fact" style="--c:var(--orange)"><div class="fl" data-i18n="days">陪伴天数</div><div class="fv">10</div></div>
+            <div class="fact" style="--c:var(--blue)"><div class="fl" data-i18n="done">陪伴完成事项</div><div class="fv">26</div></div>
+            <div class="fact" style="--c:var(--pink)"><div class="fl" data-i18n="careN">累计照料次数</div><div class="fv">0</div></div>
+          </div>
+          <button class="big-action" data-i18n="newPal">养一只新伙伴</button>
+          <div class="hint-line" data-i18n="newPalHint">满级毕业的伙伴会存入回忆录；确认后当前伙伴将被替换。</div>
+        </section>
+
+        <!-- DEX -->
+        <section class="pages" data-page="dex">
+          <div class="tabs">
+            <button class="tab" data-i18n="tabCurrent">当前伙伴</button>
+            <button class="tab on" data-i18n="tabDex">图鉴</button>
+            <button class="tab" data-i18n="tabHistory">回忆录</button>
+          </div>
+          <div class="exp-wrap">
+            <div class="exp-top"><div class="pet-name" data-i18n="dexTitle">伙伴图鉴</div><span class="badge orange" data-i18n="dexCount">2 / 7</span></div>
+            <div class="dex-progress"><span class="track"><i style="width:28%"></i></span><span class="pct">28%</span></div>
+          </div>
+          <div class="panel"><div class="p-body">
+            <div class="dex-group">
+              <h3 data-i18n="worldOrigin">最初的小屋</h3>
+              <div class="dex-grid" id="dexOrigin"></div>
+            </div>
+            <div class="dex-group">
+              <h3 data-i18n="worldPokemon">宝可梦世界</h3>
+              <div class="dex-grid" id="dexPoke"></div>
+            </div>
+          </div></div>
+        </section>
+
+        <!-- HISTORY -->
+        <section class="pages" data-page="history">
+          <div class="tabs">
+            <button class="tab" data-i18n="tabCurrent">当前伙伴</button>
+            <button class="tab" data-i18n="tabDex">图鉴</button>
+            <button class="tab on" data-i18n="tabHistory">回忆录</button>
+          </div>
+          <div class="sec-title"><h2 data-i18n="historyTitle">回忆录 · 3 位伙伴</h2><span class="num">MEMORY</span></div>
+          <div class="hint-line" style="text-align:left;margin-bottom:14px" data-i18n="historyHint">图鉴记录集齐了哪些物种，回忆录记下你养过的每一只。</div>
+          <div class="mem">
+            <div class="mava"><canvas class="memCanvas" data-sp="sprout" width="52" height="52"></canvas></div>
+            <div class="mbody"><div class="mname" data-i18n="m1">小团 · 芽团</div><div class="mmeta" data-i18n="m1meta">来自最初的小屋 · 毕业 2026-12-10</div><div class="mstats"><span data-i18n="historyTasks">完成待办</span><b>154</b><span data-i18n="historyDays">陪伴天数</span><b>21</b><span data-i18n="historyCare">照料</span><b>8</b></div></div>
+          </div>
+          <div class="mem">
+            <div class="mava"><canvas class="memCanvas" data-sp="bulba" width="52" height="52"></canvas></div>
+            <div class="mbody"><div class="mname" data-i18n="m2">妙蛙种子</div><div class="mmeta" data-i18n="m2meta">来自宝可梦世界 · 毕业 2026-11-28</div><div class="mstats"><span data-i18n="historyTasks">完成待办</span><b>154</b><span data-i18n="historyDays">陪伴天数</span><b>18</b><span data-i18n="historyCare">照料</span><b>12</b></div></div>
+          </div>
+          <div class="mem">
+            <div class="mava"><canvas class="memCanvas" data-sp="ember" width="52" height="52"></canvas></div>
+            <div class="mbody"><div class="mname" data-i18n="m3">炭团</div><div class="mmeta" data-i18n="m3meta">来自最初的小屋 · 毕业 2026-11-02</div><div class="mstats"><span data-i18n="historyTasks">完成待办</span><b>154</b><span data-i18n="historyDays">陪伴天数</span><b>26</b><span data-i18n="historyCare">照料</span><b>5</b></div></div>
+          </div>
+        </section>
+
+        <!-- HATCH -->
+        <section class="pages" data-page="hatch">
+          <div class="brandbar">
+            <div class="b-left"><span class="cart">▣</span><div><div class="b-name" data-i18n="appName">口袋小屋</div><div class="b-tag" data-i18n="welcome">先选一只陪你</div></div></div>
+            <div class="b-right">NEW<br>GAME</div>
+          </div>
+          <div class="stage-screen">
+            <canvas id="hatchStage" width="160" height="100"></canvas>
+          </div>
+          <div class="sec-title"><h2 data-i18n="pickWorld">选择世界包</h2><span class="num">WORLD</span></div>
+          <div class="worldpacks">
+            <button class="wpack on"><span class="wt"><span data-i18n="worldOrigin">最初的小屋</span><span class="ck">✓</span></span><span class="prevs" data-pack="origin"></span></button>
+            <button class="wpack"><span class="wt"><span data-i18n="worldPokemon">宝可梦世界</span><span class="ck">✓</span></span><span class="prevs" data-pack="pokemon"></span></button>
+          </div>
+          <div class="sec-title"><h2 data-i18n="pickPal">先选一只伙伴</h2><span class="num">PICK 1</span></div>
+          <div class="picks" id="picks"></div>
+          <div class="panel"><div class="p-body">
+            <div class="field-label"><b data-i18n="nameLabel">给它起个名字</b><small data-i18n="nameHint">1–8 个字</small></div>
+            <div class="namebox"><input value="留空就用它的名字" data-i18n-val="namePh" /><button class="hatch-btn" data-i18n="hatchBtn">孵化</button></div>
+          </div></div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="pages" data-page="settings">
+          <div class="brandbar">
+            <div class="b-left"><span class="cart">⚙</span><div><div class="b-name" data-i18n="settingsTitle">设置</div><div class="b-tag">OPTIONS</div></div></div>
+            <div class="b-right">CFG</div>
+          </div>
+          <div class="set-row"><div class="si">🔔</div><div class="sb"><b data-i18n="remindLabel">每天提醒一次</b><p data-i18n="remindDesc">打开后每天最多一条，只在你当天没来过时提醒。</p></div><div class="switch on"><i></i></div></div>
+          <div class="set-row"><div class="si">🎵</div><div class="sb"><b data-i18n="soundLabel">音效</b><p data-i18n="soundDesc">点击、进食、升级与进化的 8-bit 短音。</p></div><div class="switch on"><i></i></div></div>
+          <div class="set-row"><div class="si">💾</div><div class="sb"><b data-i18n="dataLabel">养成数据</b><p data-i18n="dataDesc">名字、等级、形态与照料记录保存在 NextTodo 的插件数据中，随账号同步。</p></div></div>
+          <div class="privacy" data-i18n="privacy">本插件只读取事项与完成记录，不联网，不修改你的事项，也不做任何统计上报。</div>
+        </section>
+
+        <!-- PANEL -->
+        <section class="pages" data-page="panel">
+          <div class="sec-title" style="margin-top:8px"><h2 data-i18n="panelTitle">接下来 · 快速照料</h2><span class="num">WIDGET</span></div>
+          <div class="panel-stack">
+            <div class="panelcard">
+              <div class="pava"><canvas class="panelCanvas" data-sp="sprout" width="44" height="44"></canvas></div>
+              <div class="pinfo"><b data-i18n="panelPet">小团 · Lv.4 · 幼体</b><p data-i18n="panelSay">晒着太阳，状态很好。</p></div>
+              <button class="mini-btn" data-i18n="feed">喂食</button>
+            </div>
+            <div class="panelcard">
+              <div class="pava"><canvas class="panelCanvas" data-sp="sprout" width="44" height="44"></canvas></div>
+              <div class="pinfo"><b data-i18n="panelPet2">小团 · Lv.5 · 成长期</b><p data-i18n="panelDetail">完成这件事，小团 +10 经验 · 距 Lv.6 还差 6 件</p></div>
+              <button class="mini-btn" data-i18n="play">玩耍</button>
+            </div>
+          </div>
+          <div class="compare" style="margin-top:22px">
+            <b>面板保持轻巧</b>
+            <p>紧凑一条：头像 + 名字 + 状态 + 主操作，一眼看清、一键照料。托盘与事项详情沿用同一视觉。</p>
+          </div>
+        </section>
+
+        <!-- CONFIRM MODAL -->
+        <section class="pages" data-page="confirm" style="position:relative">
+          <div style="opacity:.25;filter:blur(1px)">
+            <div class="profile"><div class="ava"><canvas id="modalBgPet" width="84" height="84"></canvas></div><div><h1 data-i18n="petName2">小团</h1><span class="badge green">Lv.5 · 成长期</span></div></div>
+            <button class="big-action" data-i18n="newPal">养一只新伙伴</button>
+          </div>
+          <div class="modal-mask">
+            <div class="modal">
+              <div class="mart"><canvas id="confirmArt" width="100" height="76"></canvas></div>
+              <h2 data-i18n="confirmTitle">养一只新伙伴？</h2>
+              <p data-i18n="confirmDesc">开始前，先确认这几件事：</p>
+              <ul id="confirmList"></ul>
+              <label class="checkline"><span class="cb">✓</span><span data-i18n="confirmAck">我已了解，继续</span></label>
+              <div class="modal-actions">
+                <button class="ghost" data-i18n="confirmCancel">再想想</button>
+                <button class="primary" data-i18n="confirmGo">去选伙伴</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ============ NOTES ============ -->
+    <aside class="notes">
+      <h3>设计说明</h3>
+      <p class="sub">目标：在不丢掉治愈像素基因的前提下，让界面更像一台「掌机游戏」，信息更聚焦、一屏更紧凑。</p>
+
+      <h4>核心改动</h4>
+      <ul>
+        <li><b>掌机顶栏</b>：深色标题栏替代原来松散的标题，像掌机外框，品牌感更强；主页/孵化/设置统一。</li>
+        <li><b>游戏化舞台</b>：宠物场景变成带描边的「屏幕」，加了生命格、等级角标、像素对话框，游戏感拉满。</li>
+        <li><b>信息层级</b>：分区标题 + 英文小标（STATUS / STAGES / WORLD），一眼知道每块在讲什么。</li>
+        <li><b>经验条</b>：从实心长条改成 10 格像素格，和宠物游戏的经验槽一致，进度更直观。</li>
+        <li><b>状态条</b>：图标 + 分段格 + 状态文字三列对齐，颜色区分（橙/粉/蓝），比原来更紧。</li>
+        <li><b>硬边按钮</b>：统一 2px 描边 + 硬投影 + 按下位移，卡片/按钮/开关一套语言。</li>
+        <li><b>三 Tab 档案</b>：顶部深色吸附 Tab（当前伙伴 / 图鉴 / 回忆录），图鉴按世界分组、带进度条。</li>
+      </ul>
+
+      <h4>配色</h4>
+      <div class="swatches">
+        <div class="sw" style="background:#253321"><span>#253321</span></div>
+        <div class="sw" style="background:#2f6b46"><span>#2F6B46</span></div>
+        <div class="sw" style="background:#dfe9d8"><span>#DFE9D8</span></div>
+        <div class="sw" style="background:#f3efe3"><span>#F3EFE3</span></div>
+        <div class="sw" style="background:#e08a3c"><span>#E08A3C</span></div>
+        <div class="sw" style="background:#5b8fb0"><span>#5B8FB0</span></div>
+        <div class="sw" style="background:#d98096"><span>#D98096</span></div>
+      </div>
+
+      <h4>不变的约束</h4>
+      <ul>
+        <li>像素宠物形象 100% 沿用真实绘制（预览里就是插件里的精灵）。</li>
+        <li>继续用宿主主题变量与单色 SVG 图标，跟随深浅色/语言。</li>
+        <li>一屏展示、无死亡点击、按钮有明确反馈——原有交互规则全部保留。</li>
+      </ul>
+
+      <div class="compare">
+        <b>和现版相比</b>
+        <p>现版偏「淡、平、留白多」；新版把同一批信息装进更有游戏质感的外壳里，视觉更抓眼，但没有改任何功能与数据口径。你若喜欢这个方向，我再落地到插件代码；不喜欢的点直接说，我按你的偏好调整。</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="foot-note">口袋小屋 · 新 UI 概念预览　|　宠物/场景均由插件真实精灵绘制函数渲染　|　仅设计稿，未改动插件产品代码</div>
+</div>
+
+<script>(function() {
+	// src/pokemon-sprites.ts
+	/**
+	* Pixel sprites of the Pokémon world: 12 frames (4 families x 3 stages), 24/28/32 px boxes.
+	* Source: PokéSprite v2.7.0 (github.com/msikma/pokesprite, pokemon-gen7x/regular), then processed:
+	* cropped, black outline recoloured per element, bottom-centred in the stage frame, white silhouette derived.
+	* Personal use only; Pokémon characters are copyrighted by their rights holders.
+	*/
+	const POKEMON_FAMILIES = [
+		"bulba",
+		"char",
+		"squirtle",
+		"pika"
+	];
+	const POKEMON_SPRITES = {
+		bulba: {
+			"1": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAB40lEQVR42u2VsU/bQBTGf7YqMgJLlYqCFCuKZKliyFQSIeSBialDFAlPCKSqAwvs/Q86ZejSjh4QQyfWtENxO2VASFYB2UMacWJxVrJch/Rc25wdEXXkW86S333fu++9uwdPeEIRGu26TK9FMOcl7/S6mfW/CSiycRTQ6XUZR0Fp/LPHEm8frRP4gsAX2EDgC7aP1gEkwNX5jfFogUa7Lv+STIlbVQJfZGKUMCDTImZZtur71ZsseRppMbtV5eXr55n9ZlkBG+26XFlYTciXXlS1QmkRFTPTok6vC4AYCEIvBCqwA7dRsZW6f6U1EANBFAQYTajZNqEXsryzXEg2s4uUPQpR8K8Fq83p0dVpYuJELI3LLxeZTjLyApt7WwlZGfxjPxEY3wrkoMJoMnzQpmaa/OPiWiZrZZOO3HIt4rOY+CxGDipYrqVNxCiyB+CH95UN18E/9hlNhqwsrNL60NKKqsR+/7xDew+uzm+M08OTzKYN1+H08ITRZMiv79f0+/0M+bQe5TB1nZPHt8U1AA4+H2QyNpr3iUjNtqnZdrFF+Vu8ubelzSj0QizXSixR/u/Wdnn3/u2DIhuzHrc88sKhFzKaDNE9dHPNASml3P+0L6WU0nEcOWvgGPPOg3RzlMX/Abu88IMIUcxGAAAAAElFTkSuQmCC",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAbElEQVR42u1UQQ7AIAhrif//cndaYkzMEOGwuV48SFqRUkpCJQzF+AVKBTScqQLyitgGuQstkfi+Z6QDRR9ijiLtfGOLuuPcRcuKVlZ2MLWp3jKD6R7wEy5i5ZD7AmaQP6UpF0KPWTPgCjkAXNtWFi2J5MgcAAAAAElFTkSuQmCC"
+			},
+			"2": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAACOUlEQVR42u2WP2jbQBSHPwdT01FQGpn+gSvGWKKEpkOgeKkdgkGeSqZuHQyl1FOHLhUpLZo7FbJ4yJROaad4CREemtlQikXTgAppsDbNynIdXKlSLblWKGTxW0660913v3fv3hMsbGELu2wrXGRStV6R4fPx0UmuNYoXgb2UtzE0DYCHIPNAl/LCtpfXMDSNvuMAMKi1Eor/u0JNUXB8P9F348otqDOXm4t5zmx7eQ0A1/Milzq+j6mUsXxQ2ko4JdPNxVmQ46OTQrVekdfuXac0KkWAeBs3f9/n7Px0psKlLNjG2zc0Gg1599EKqlAJ9ADLH6cuYvljlLaC3lWmojiXS3Wzw8jqAaC2VRBg7Y8x1XIEAgj0AM/18FzYeLEy063/PEPd7OA4Lv7eYUIRgN5VGNoeq00VgKHtMbS9fBc/dGdo/b6dGBdCIGNwpa1QFkyBV5sqB+++TJ1nqkLHcdE0AYBhNCOoEGLSb3aib0dWD35H59gFz53AspQW0i52R1yNQIbRJGtTcaWhBXqAKiZKv36aU2EICdu44r9hhc31xNzS3iH+yJ8/tX183k689/s2miYYWT0Otl5Pso0mKGyuR7AQ7rouP+7fSYzlDhogAn37/J2uvYvjuBEgHkhxyM8PO6kJYCnrfOKwQa3FoNaaGovb2fkpr7QHAFE7dz0MM8XNx09SJ2WpmadOpgbNn493ZFgNTNPk2dZTZm0kbzGeWS3C3VfrFSmllM33lpRSyjy18FJ+MX4BYYgXsw3OMpIAAAAASUVORK5CYII=",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAeElEQVR42u2VwQrAIAxDjez/fzm7yg4bTaOWYW8K9pGkKki2ldXb4jrAA6wPvMRz4+XFbIX8WFuBDO7bLJVt7oFmNDjxCqSSkaowA5MVOjOt9dJwpsrtCrnD0n8DYe6PkpbCpAaR3wLi1CI7NHg0gQqKZjiCkYngBvB6FjpukiyXAAAAAElFTkSuQmCC"
+			},
+			"3": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADIklEQVR42u1WPWjbQBT+ZEyKNmWrSDMoGJfzFDQEN6HQKHQJlAyeQjJ0yNgxU2oaElxP7hYIAQ8ZmmTyEAyFUCx7SN3SQXSyyA/R0JTrVm2CQlAH6y4nRXLlNFvzltP9ft9777unA+7t3u7tfzfpthvzMzmffZ9+OpfEPhtLc072tsCdyQWo8zoA4HF13Rf79IOFZzj00xCRhgU/WdvgIACw1LP4/F5B598CuYEkssOAdyYXOHDbtlH3PZiVNl9jlIEVSe53bBuzhNx9Ctq2DQCYJQSzAagYgXYArM7r2H+3h/UHeWzMwE+KgpRWZGIUxFxHycV5/ezbYWIasknAuWJeHObCiwJHycSRGxsZBxKikImC54r5KDhyxTzGRsa54BgIa0VNGLV6aG6pZ0HWZeSKeUSvamwKGAnP8gAAsi7zOTYm5lyd1zloSZfRiKyRdRnnX04T64OUlP/nmxswzS4ednt8XF9V4Tr9b+q4nFApIMnAJ0oqLhoUP35//2tRGngLDGMavW4P+qrav1mmC2IosE0XqqaAButErydKKm8noELRgGYViVVyIIFepc7BXQcghgKg31o1ykMs6zI8y+Pg1HH5OgB4ujgFRbt2oFm9FmQmKfyi2abLDwAAq0Yhlea4LkRtXDQoPMuDqimhvcwB23TxYm2KCzI7CLxQXoFVqQf5UDg4ABCiAeWVoOg5AXiLE7totEIipo4LRVM4iRsiZOC27fQPj6RCJBWKju3gvf2LXzlGgBcQgQhLSbP6lesgVSkuCJ4ybxnJQeAArlPVaKEZXEdRhBnm/djIeKz3zEyzC0I0XB7s4vJglxNaJqNYJqOxXrNWJBK9klyEP6cLoQ1x9vHNOjqTCzg5PuORiAIMa5k4T+PsqnOEk+MzqFs1vDL3Yz2mlHIyfqOFcrn/q3xNnuDyYDe2IIVEuL25g0qlAqk0B0I0mGYXhjEdElzUfEH5zCiluOocIc0TTUr6BQPAo8WXiaFjOmBrKKVQVTU0n+ZdKKV9eEaNPUS3N3fw1v58g1zaR+k/W34m5/u+7xtbFd4OIn5nz/JBkRrG+z990LH8g9bb6gAAAABJRU5ErkJggg==",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAoElEQVR42u2W4QqAIAyEd9L7v/L1KxBT0ek2IoV+pNQ+t9spSErkSBI8DsABOADXwre5gaB4f+ZMADg5h50l4CZgFQC/LEJqAJg9w6La0QU0Sj9rm0gede79P2l617oEMMgELJxwJfWIPgvYA6AnRAoKXu0C7+CI1MBLhIwI/ssrWfMsQETw0gldLbhlxZjwBQysL19KMbDOaBFCu3sRkRucFCBIuy55TgAAAABJRU5ErkJggg=="
+			}
+		},
+		char: {
+			"1": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABhElEQVR42u1VoVLDQBTcy0TgoI5UMFMQTRXTP8gE1UpkkVSlRaDB8QEVQBVIJLqKmfuDDKpBpJlBJDimX/AQmbvppXfJAbZrkkku+97u3r0AO+xgi+CkTbrnrs0HPM1ZE/k88BEBVF3rmogX1/sAgCz2tB/qoCviVskFsUCnX2AO37pIFY7Nok6/aLRHNhP4ir1OXfdZ7CnyTUHKJi5/oSCLPfSe3jCYrRtVANCSywK67pffQHs81qrZBE9zFvGkXDP1EPFE2XVGBcOwQJcvaskVxRpyWYCnORvM1ltE88CHCLApB5OFriIVIHAopDYnuGqvMWSe5kx4GvEEe6NQvpusaEvF5hYdzNbaE++YggMAr3eIzt0IkxVh2mLSBlFEkNdl5NhaMQwLZLGnKBH3unAFmMnXq9Oyu+HDqLxevAAAHo+ZYht9ftQOQ6OCg8mNJC6WX3i+PVPIl99oJDcq0M13dtTFtMXQa5Xk9+8J/jL8arcjEdHreUhERHVzyUrBf39CAj9n+s3cpilCTAAAAABJRU5ErkJggg==",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAeklEQVR42u1Uyw6AMAhrif//y/XqYZvAQD1IsgsJ7VoelITOMDTHT/AogaIEujwvuDwEI1BllVgASG/1QKucBX+oz47pzkHiKtehgCMF3F0oTw9YucEzi+gkmm0uvVPEKqusq7l3BKoAr1LAjEWsAAeAI1Dcfk2ZUXkCktEbKEe3oQ4AAAAASUVORK5CYII="
+			},
+			"2": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAACHUlEQVR42u1Wv0/bQBh9F0XCntqRHxLggmScKXMmqi6J2TJW6la6ZMNsiA4gxrBlAbYqa5dKcZamXgpjM8VEqmVAquE/uGO6DsiHje/spIV24Vvss+++9733/dABz/Zs/8vWV+b5PwWjLZtPAlqa1vHfMilNA3ZorsGtV1Pyra/Mc7deBWos8++PAWOnlqHBD5l8U/MaAApBy5MUgluvim9b43N4QURSG2vs/nmq5QZfLmKVNHtEM/u8ICKNj+Bu8wUAoNEfZgMqklQGBgC9io5Dc00u2ec5+N1HLJrYLENTsDyHZWjqgFSASXbJAmn0h+Jd5tQLItLoD2EZWm7hlPKk9Nkd4Cs2h28/f6WCIItmLhMVaK6kTesl7BGF6bkZxr2KLpzGjmOWeUZUkvohS+UrBnMoR1snqXz6IRPtkjwvayOiqlKyaArHDr1XprNdA+ucwaEcvYquDEbVt2UZ2ObSMoBbOHQGAMCvxnd5+bIHAAhbQLtzBntE0avoUiDVkMgUze7RJ7F+T27Br8aZQ4ZhCBA/ZGjrRKyTakzUFjcHu5jd2cfx5QWOLy9EXjaXlmG3ugjDEHarK2VUxE5ZNHHFZWUGTvgMBoMBfmy8EWeSkjqUS1VRMvSCiMg2z+7sC5lfry5IweJ8583S8iTjzAsigg/veHK9BaQqOTkopurDaW8AsdQARM4fdXg/tLdfv6ckf1KGD29rRewA4DceUDAH2zoGAwAAAABJRU5ErkJggg==",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAjklEQVR42u1WWw7AIAwS4v2vzE7grH1tWdYvEx9ASxshaXQGR3P8gK8GVCegrKB0PKyulMqw3qpkZn0s56fzIipSalWFE0J0gunpPoSVEAPs5QFllRtX+0yaMrK6l1l2v1GrncIK0BTTuBzM6sniMQ0CqnFiGgSVwTq8kV03Tx8ii9QMsF7VFp/6tR2n+gKpYCI1bXy/+wAAAABJRU5ErkJggg=="
+			},
+			"3": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADCElEQVR42u2XMWzaQBSG/0NIoRPNFmcgmAygbGSJ1Ml1lsKYTFXGdsJSJVQyVZ06BgmpEgxdOlRRJ7JUgi44niplibeUDMZJBjtbwtLCdB2Mj7uLTZW0IpWaN4GP8/ve/793xsBDPMT/ENrqMtVWl2nUWmIeyQ83srHriftWJzGv6g83soiyYS4KjJ5cxULMBSC1hX+gB+rRKiRm+TdrpPj1uDGzHI88PTrD6ECE4CMZl6RbTaPUALUcj/DXd1eEkaIA0K2mAQClRvCd3wMAqW+LwNbVtB+O7mBBCFWnC+za7koWuytZlNtLCEG61bSgiKxCqTEUABNxiVxbEa61tEJQ8sUp9s7PhD01MmYQUSCW45FSYzi14ncWAEDF6gukatGX6WU7AADl9hKaOQK16AvWkEwerk3Q0hRUMLU2GVU9AJBMHprksdxgIUSdLqCzfYlyewnXawp2AOzbU/BuNY1y+5Zj2Nm+REsrsOShxHK3h8nl2EkFv3dtBa6toLN9CWMQbG1pBXYfElV9VPA9UbH6kJUJpTcGFI821wEAvu8DAPZHU0BjQNHMEWZxclZCtegjZZzg+8tNYS1sSMAXFAOAJhQYvWMAgDIB2fFFiPAeFYAmoqo0DxZZ0/HkoYRy0/ERVtjMEfycgKS/Wky1UCWhB0L51aIfVK6mUGoMMXymCdXXyJjdSH1dBPQyOs11lNtLDIT3upkj+PHxMyzHI5bjkXAvH2SW96EixoCiRsbYOz+D5XjBni/Pb6phHDMrwp7ge6alFQS4itUXx9A8WIQ+OTJdW0HF6oNk8qiR8U049xqq+lhIHmcLyeQZDA9lOR5JhKeUayvQt67g2gpKjSH7Ab04RerNOwDA2w+f2Klo1Adw3WshOT+O/GfZdwEu6uknP0zk2Z9OQWCPaZoYNddY9Xxy3ka5egHgtn+1ZAgAME0Tuq5HAvANyBeYvAuA5XikMjmmmSrvS9B1nVUpJ5dV/SOAKJsqr7oBUK4gnJr38hJCKaUnL3Ta6/ViX0huNOHfhohTSo5fn8m2Go1RRs0AAAAASUVORK5CYII=",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAArklEQVR42u2WzQ6AIAyD6cL7v3K9eEAjP2NDiELijbjyrR2AZJi5JExeW8BvBPD8pgjgr1vAGo0ZBLhjmFKQDvfyIVa5mKGXABtN1CrEpQVU7mWBAkoCaCz+JAS9BHLq4TUPRNljlcFGxZCeUYwGk33iPcBlRvHop3E2OdJRHIZ5sJwHIJUTYWQCUgIo9AwDfXGZAxoS9Ch+F6D9gYt5o8cpLFTkjaxbrmMPMkUTHyu4MDbh8edBAAAAAElFTkSuQmCC"
+			}
+		},
+		squirtle: {
+			"1": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAB30lEQVR42u1UK0wDQRB9R5oU1eRQXEIKTUVzdf0IJGkQpU0FoQiyqkE1ITUQBFl5jtRgkKhVfBPC5QQaEFxxvVSQwhlwTVBUHQJus93rtVAMgud2dvbNvNmZAf7xjz8PRTbEc0VPPLu2pYwjEd/I/orsmK9XkdAJtx03VkcGiueK3vrB+YC/6KuEOYroOgz3hyeBQPKbrsMAAPeHJ9xv6jt1TOgEyVgfR4sdxHNFTy6jT95jDK/Ow4B9Kix7PxsfKiEw2guwNp55oHy9OkCuEoJZPRMMIOP2bAenm5u8/iLMG0BLTONosYMeY4FExPKEBpjVM5jPrwxVs33a5kFkyOQ8gGtbipit30WN+WdO3mMMlNIBQpp+Qo993j++RYd2WkTs3+PGqpeM9aESgny9ipuvO7++hmFwFc21NDLa+AaJyAaVEJ4VADS3NOisjBJhyBomDFpCoVAAADy8TIeWZuwkdy6Xua1ErpA1TH5u0RLK6isy2jtqd6mR0x5Q4DunKvAu9maGDt2vdpGvYm4piWirDZOVuQqxfJRS1Hb3x+6qkZPcz6aRqlzDuW2huaVxcvHDJ1Ig/oVrW0o8V/SSsT6yhjl030ykwLUtxSdwbUt5fIui6wR3zcQKfrr3w/AB3MDs3xB7h+wAAAAASUVORK5CYII=",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAeUlEQVR42u2U2wrAIAxDTdn//3L2NBheaKh2Dra+WSTH2ChIlsyyklw/4AOAo9OrcwtBh6P95ohfPYrizdoccQ9EDxqZAYXDNA4YBG1LETIB3RQhQ7x2gLe/ZCgArBQfOcDK67KZjCuut33XEE+ImRTdZ4EnYopI4k7U7BQz8VZHXgAAAABJRU5ErkJggg=="
+			},
+			"2": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAACmUlEQVR42u2WMUgbURjHfwlCaQdpNl0s0UGSSZst26UUwtkMsVtvNEuxzdBIwTR0kGBBcg6S4JKO181asAkB6W26mdvu6KAHDqabkMVmeh3iXXImJlHbQqHf9O7x3vf//t/7v/87+B//45+MqUhc/FUw8+xC/ClQ/12Lu1NhU5G40A7qYuldfSBLB+g2nRi7TVG1vV0ADNsaqoHTo5pvKEPtoC4kSRIOEyeBw8o8uxBFrT+77jX9OuBheHpU862mETPjLZ6nqu68YVrs054HUEsWMXkweydqe7vEE0nhMPVf3fA0vu4BA5gPh5gZb1HSqi5YOZcZ2PplRe7b9h6VzodDI51lKq8OZJfKqywrck9h/u4Nb9/s9k2+sZnEN6mwrMhuK8u5DNtJf1+TcIBSeZXj5j2PcK5VqWFazIdDbGwm2V57jao1mI6qbsXh+z+AIOm5JlvExYetdQzbopzLUNLaRxJPJHtU6u8WzMZm0gP6uaIBIMsy37Qld17XdYoVk+qhTSj4EEdMt3Iaw7Tcs1xcUEjPNQF4onzEtusAxGIxz56F6ZbLPJVXMWyrLztPSx2F7teywDq2XScYfAwTRVI5A9Fos3UUHIvF0HWTVwvhywwTN3eaxWgDaIPOjLc4uQQBUFcCZArn7vd0tKPS4GQA86STZzWdvdZhxrrP8OV7hGtHkbj4vvfMXSgrO+i6TunTTwBODjOA7km2ms4OtbMep+kezyYQX9YedO5WzmAx2qBQKABQrbbbazfOOW4+Guybo5h07EVZSJIkJEkSF2fFvuNKpXKjF2Poe+ibVACYTXxFXQmgrgSQlZ0e+xs1fKP+apwe1XxTkbjH2A3TYr+WvVErB76HVxM5YjJMq3NtfifDUZnfZO8vCUpowO6F0SQAAAAASUVORK5CYII=",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAiUlEQVR42u2WwQrAIAxDl+L//3J22kUGbWZbRNajKM8krQiSV2fZ1Vw/8FwgO4GshK5aSvVi5ljJLNBT46MqZQ9US+nkCsUlcw6vKHtdt65xqBh8qkAWgpCtkBHYDMQJjzcqMtxGITwgEvNE9C2docwCRSxNh233p4GgIJz5EG3C6vhYQgdKHX0DzSsfNReQ7RUAAAAASUVORK5CYII="
+			},
+			"3": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC3klEQVR42u2WP0gbURzHPwmC2kFyUxVECU5xiprptl4dYqCDyRSKg4hDaeqS4CA3lZihXKYGHEQ6BO12LUhjFi/bTdFszWSDLk2nkyzi0nTQ98g/zUW0k184Lu/u5b7f3+/3/b334BnPeMYzXGBqIdycWgg3n+LbXjfkK+EFvnz6wFOI8LqZpGkqgGsRg2TM4zYDQgTA6uZnLk6KntY5rf85Lx8BMB1aapvXC0P9BFycFD15aIpMVA62efPS4bCFdGfZS8Gu8fNqHMuymA4tSSHToaXmfSKGXGVg6yv5TBylXqL22yGi+okABbtGRPVLcl1PDewBjxtygOqphWPnAEi9HsU4vpLzZkfr+OaiskyaFnFdAq9bpYF5DTVhoiZMjOMr+bsVlmXf3gtomsbOsrevab1uou+EIC4V9gCIJg0uK6YUYWZTzI7WH96GQnX11Op6l8/Ee35IiLismPgnFCKqn3ff/g5egqmFcDMUXicUXqdc3KVVSD4T57x8JMevImsApNOGFCFQsGtsBBt9S3BnFzh2jpWtm7TW6zXKmTgbwYZ8HxtZI22/lWMhQtcNzGwK/4QyeBeI6B0712Uwgeqpha7uA5A0HPlcURNSuGhHM3tzP/wzfWcpukrwXhtBURPYuSidPoiNrHWRZ1OK7BIhRGQD6JuJoc5Vb3XzZtW7OCl5zhrx5szYNbFb0l7EScOR0QfmtTbB0aRB5WC7zdidmXC1F8yMXcuxIBbkolTVU4vAvIadi6KoCVmKdNqQAsvF3S4B3n7kk8FFzhrDZFNKG3lg7ibl6aivZ/QCup7CsXM9yV2vhJPBRZKGQ2BOk1e1Yt0uuxqazyYd9Unz1uu1Ni+cNYbvNKGrEkwGFwEY/vWjLQudndDaOaXCHuPj/jsjH2g75nY7hmGShkNhP9biCavNC4+6G96XFYDvH1/0NKTb6B8s4L6TUEw35XrSeXL6L6dngac6RT/6Ef4fu+hz1ksRdUEAAAAASUVORK5CYII=",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAm0lEQVR42u2WwQrAIAxDG/H/fzm77DAGY7W2xoMFwcOg6UumgqQpq5m4joAj4AjwCuC9JAL4sZdZwExiPSicZgaHqPd3IQL4mZIzxFoS8rIMZDSH+hwIW7DkodAWNB+2gLtYILkLuDqI2xGANzxBCvQQwKM5VL9hVSagzAAiBFDZfPY6TqkenIAZ089kAFlkerK3HLWvFSbdRegC02cfPnMbHgoAAAAASUVORK5CYII="
+			}
+		},
+		pika: {
+			"1": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABiElEQVR42u2VLWzCUBSFT+nEcBNvYmICCclrMjPRJW2oQCBnJpBIBGIzZMgumBncBEiSYSYmJkhWAkmREyWhErFkZk2QYMidGS8l9Icuzcz2kqbvJ73fveeelwL/4+8NjTPSOKO04mWCNmXGkRYkE3aQFiQQYFYkWFYhFUggQK3mAQCWVYjtVVwCB1GHdzcTEQwAxlNP2sxlxgEAa2/6MyeZ12dEVBOP3TFI44zsjiHWxWIxtoLQJt/eqzuylUqnQr7NO3EPNM5o5HzGQiddF2tvivHUkxJXoCvHoR9Mui50pY9G2/mZrezyJRHV6MMu+3pApHEm1kmsu+Oii5cnSVMYjZyr3YqaG4n6eycshblIZhxmRUIuf4gTNScA+nNd6O63b+J7YFkFGMYMwBLA7Nvz/a0k/PMwiBR1Fx4fzlFpLgEAPTOLubuCWs1DV4IlCoJEAmTG0TOzAIC5u8LQXeD17WjLnnEyRQJadQVDdyH2BoN3xGm+N8CfXauuAAAabSdR8F/5y30BUs3BqhL/8UMAAAAASUVORK5CYII=",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAcElEQVR42u2UMQ7AIAwDOdT/f9ldOqCqA+AkLLXESJw4dpDUMtFbMn6CLQI9L30CVUikih1YJJfxdyTGJdBQSK5ERMp1LAcr4OgEjovIWHLZsWP2bvWgoGmVgI3zoegJeDVCpIuIyAGOPWclYqXbL9zaHhM33AMBrgAAAABJRU5ErkJggg=="
+			},
+			"2": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAABqklEQVR42u2WIWjDQBiFX9KKisEiUmhFGZMVGcROdLZQNybKNlcxUzdRCoOZQqmoqxqsYqKUibpCVUUHk4sI22RETaERUSOmZKK7cLn0kssWM+gzuSTcfffef3cJsNdee/0LVTTVq2iql8ZYsggso2qpTU5OO4nZuIRuKw8eVIoboNvKAwDavTUWpi2x7+n72bgEw3D9+119siIz/7QKANYhEB31dOAEYDxlo9yR9tOz6c+UxAYAteb2faexgmEE++9yxwWSKHU950dVrcMjbVqdxirUnwcDgAyv8MVicC7XF4eQ5SNoZffHnZIYJrxKSW0uzx0AwGiiYGObaPfWiWAhIF0fGnZ69YFqfek/I+CFaUs0NGo7RDocTRS/res5nJ3kwW7+2biEiqZ6LDROEq+GIfWPt9dbK/C4Wl8iaq/GRnp/c4BaUxHaU/Ohi4yqwXrNCcG4DumakFjJypwOnNAgtaaCRtnBw8syFip8tN09FnwYDZ4PXfTfCtjY5u8c8oAESo4xto4isFggCyXRsnGKuhMCsnVlV3ASd3/6+n+966n9BSCp6yT6BmB52dM5hEUgAAAAAElFTkSuQmCC",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAiElEQVR42u2UOw7AIAxDMeL+V3aXTgzNBydDBRJTJZ79IAXJ0bnmaF4XeIH/AfLdLcAo6DOcWimtoOuwnec7IkCVZpfS/VAkYPAqpaAVvA0Vzx+dg4/IHSq0sfLXRquRBYRgREqVjmhgRcNQ4GWkZHXDUp0eINRDOkXJ3cFWQhdPLMzkXSGr/AEV7hs+fyofMQAAAABJRU5ErkJggg=="
+			},
+			"3": {
+				normal: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACTElEQVR42u1WMWvbQBh9UgJxNxWUoYOGDC00IIMMXTKcQB0EWgvtoJ/QDIZ0EKQ/QIMDLrRjxpSmkKGLQEMLvqFLwYYKUmiHDB6SQaBs7mLUQTnZZ0s6KcZ08TdJn8S9971333cHbGITm9hEjSC6mq5rbfl/ggsJEF1Nnz1+slZ1t9dhD41iiX1jz40JiKpnwC9JO899pj858EFIYNq0koRQgR9/fmNxAaKrKQM+cBQYBmDaFKJqG++BYbKTA7KK58FfH4vBByGp3MjbVfIGb24BaHne9sCBA/evvFQBoqtp6GsIfW3p5y1Vz59HI77CqiqrVJCbMr64zNb5HtzCcpMlBRiZebK1FWDVL8avu2ozSzISF5cppnGUg8+T6PuEU6lKhcI9EASA48zejeMhzPYuQl/LSWShwfbAtRmNYqnr0ZSRsNwE0zjCICRiBWgUS7Y35sABwGzvYkvV0TL20DL2GlnGVDJtWvhdKuuC/qvMiqfGLM/A/46uOHu65+PCWdH3CbpedZfIZeBHXxUOnAFbbsLlzoYPChe+s2K1s6Blvc+Avx3C6SncRmTVu50J3I6GLrA0cmkUS6LTVC5kfj7GNI5gOW8BAE5PwYt9aQlcpEKdI10uk49GsTSNIy5/GjzMCdUFF01J4SAanRzi7NTNe9/pKTh5PlPC7Uxw8Ghy78uLJDqOh8kOmBKfvvgAgJuPH7h/WRcwAouTsUoJqa5vDIC1JwBcXQPv6LgQsK4NjU+x+TnPrCiaAytbUPeWVHRhWRuBMmtWuVP+A+F0Oia0/bPrAAAAAElFTkSuQmCC",
+				sil: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAArElEQVR42u2X0Q7FIAhDLbn//8vd67LMTGq5vMiji3CCtDqQHJ0RozkOwAE4AKsA7ARgZwfKbfJnyPEGids3qB3gQuGv4p95VocQi3CoVAE3ijMLwOQ6nCqgOIhUFOVyQiRhpgDcKA5FslHgA9iZAYyaQGYIUdQFvK27VCBL0/keoAIRTlNxOiGMIPjXEUjzE8ZkmOyjqwNIuCEfljzdC+Hn1HojRmdxBQBu2V4T7i00ONBfqgAAAABJRU5ErkJggg=="
+			}
+		}
+	};
+	// src/species.ts
+	/** Every species: the three original starters in their own world, and four Pokémon families in theirs. */
+	const WORLDS = ["origin", "pokemon"];
+	const ORIGIN_IDS = [
+		"sprout",
+		"ember",
+		"aqua"
+	];
+	const SPECIES_IDS = [...ORIGIN_IDS, ...POKEMON_FAMILIES];
+	const SPECIES_IDS_BY_WORLD = {
+		origin: [...ORIGIN_IDS],
+		pokemon: [...POKEMON_FAMILIES]
+	};
+	function isPokemon(sp) {
+		return POKEMON_FAMILIES.includes(sp);
+	}
+	const SPECIES = {
+		sprout: {
+			id: "sprout",
+			world: "origin",
+			color: "#4C9A51",
+			tag: {
+				zh: "草",
+				en: "Grass"
+			},
+			names: {
+				zh: [
+					"芽团",
+					"叶角兽",
+					"森冠兽"
+				],
+				en: [
+					"Sprout",
+					"Leafhorn",
+					"Forestcrown"
+				]
+			},
+			intro: {
+				zh: "慢悠悠的，喜欢晒太阳",
+				en: "Easygoing, loves basking in the sun"
+			},
+			lines: {
+				zh: {
+					greet: ["请多关照，我会慢慢长大的。", "你好呀，以后就拜托你啦。"],
+					pat: [
+						"唔……再晒一会儿太阳。",
+						"（眯起眼睛）舒服。",
+						"你回来啦，我一直在这儿。",
+						"慢慢来，不着急。"
+					],
+					dream: [
+						"唔……梦见一片草地……",
+						"（翻身）再睡五分钟……",
+						"太阳……暖……"
+					],
+					lift: [
+						"哇——放我下来。",
+						"这里的风好大……",
+						"……高处的太阳更好晒。"
+					],
+					drop: [
+						"呼，落地了。",
+						"还是垫子最舒服。",
+						"稳稳的。"
+					],
+					eat: [
+						"青苔团子，慢慢嚼……",
+						"唔，是青草的味道。",
+						"一口一口，吃得饱饱的。"
+					],
+					play: [
+						"风来了——",
+						"叶子都在晃，好好玩。",
+						"再滚一圈！"
+					],
+					clean: [
+						"雨水冲一冲，亮晶晶。",
+						"叶子干净了。",
+						"像刚下过雨一样清爽。"
+					],
+					hungry: ["叶子……有点蔫了。", "肚子咕咕叫……"],
+					bored: ["有点无聊……陪我坐一会儿吧。", "今天还没一起玩呢。"],
+					dirty: ["身上沾了泥巴……", "叶子灰扑扑的。"],
+					evolve: ["叶子变多了，能替你遮太阳啦。", "我好像……长大了！"],
+					level: ["又长大了一点！", "感觉根扎得更深了。"],
+					dizzy: ["唔……有点晕……", "眼前全是小星星……"],
+					ok: ["晒着太阳，状态很好。", "叶子精神着呢。"],
+					max: ["满级啦！谢谢你一直陪着我。", "我已经长成最大的样子啦。"]
+				},
+				en: {
+					greet: ["Nice to meet you. I'll grow up slowly.", "Hello there. I'm in your care now."],
+					pat: [
+						"Mm... a little more sun.",
+						"(squints) That's nice.",
+						"You're back. I've been right here.",
+						"Take your time."
+					],
+					dream: [
+						"Mm... dreaming of a meadow...",
+						"(rolls over) Five more minutes...",
+						"Sun... so warm..."
+					],
+					lift: [
+						"Whoa, put me down!",
+						"It's windy up here...",
+						"...the sun is better from up high."
+					],
+					drop: [
+						"Phew, back down.",
+						"The mat is the comfiest.",
+						"Nice and steady."
+					],
+					eat: [
+						"Moss dumpling, chew slowly...",
+						"Mm, tastes like fresh grass.",
+						"One bite at a time."
+					],
+					play: [
+						"Here comes the breeze!",
+						"The leaves are all swaying, fun!",
+						"One more roll!"
+					],
+					clean: [
+						"A rinse in the rain, all sparkly.",
+						"My leaves are clean.",
+						"Fresh as just after rain."
+					],
+					hungry: ["My leaves... are a bit droopy.", "My tummy is rumbling..."],
+					bored: ["A little bored... sit with me a while.", "We haven't played yet today."],
+					dirty: ["I got mud on me...", "My leaves look dusty."],
+					evolve: ["More leaves! I can shade you now.", "I think... I've grown up!"],
+					level: ["A little bigger!", "My roots feel deeper."],
+					dizzy: ["Ugh... a bit dizzy...", "I see little stars everywhere..."],
+					ok: ["Basking in the sun, feeling fine.", "My leaves are perky."],
+					max: ["Maxed out! Thanks for staying with me.", "I've grown as big as I can get."]
+				}
+			}
+		},
+		ember: {
+			id: "ember",
+			world: "origin",
+			color: "#D96A2B",
+			tag: {
+				zh: "火",
+				en: "Fire"
+			},
+			names: {
+				zh: [
+					"炭团",
+					"焰尾兽",
+					"炎冠兽"
+				],
+				en: [
+					"Cinder",
+					"Flametail",
+					"Blazecrest"
+				]
+			},
+			intro: {
+				zh: "有点吵，但暖乎乎的",
+				en: "A bit noisy, but warm as can be"
+			},
+			lines: {
+				zh: {
+					greet: ["请多关照！我会很吵的！", "来啦来啦！以后一起玩！"],
+					pat: [
+						"再摸一下！就一下！",
+						"嘿嘿，我可暖了！",
+						"你来啦！今天也要元气满满！",
+						"抱紧一点也没关系！"
+					],
+					dream: [
+						"呼……梦到在晒太阳……",
+						"（尾巴一抖）火星别乱飞……",
+						"嗯……再睡一回合……"
+					],
+					lift: [
+						"哇——要飞起来啦！",
+						"放我下来！我自己能蹦！",
+						"这里……风景还不错？"
+					],
+					drop: [
+						"呼，落地了！",
+						"看我的落地姿势！",
+						"嘿嘿，稳得很。"
+					],
+					eat: [
+						"烤栗子！咔嚓咔嚓！",
+						"烫烫烫——好吃！",
+						"再来一口！"
+					],
+					play: [
+						"接球！接球！",
+						"再抛高一点！",
+						"这次一定接住！"
+					],
+					clean: [
+						"冲一冲，火星更旺了！",
+						"凉快！再来点水！",
+						"洗完毛更亮了。"
+					],
+					hungry: ["火苗……快灭了……", "饿得冒不出火星了……"],
+					bored: [
+						"好想蹦一蹦啊——",
+						"陪我玩一会儿嘛！",
+						"再不玩我就要着火了。"
+					],
+					dirty: ["尾巴灰扑扑的……", "身上都是灰……"],
+					evolve: ["呼——尾巴要烧起来啦！", "我好像……长大了！"],
+					level: ["又变强了一点！", "看我的新火苗！"],
+					dizzy: ["唔……火苗在转圈……", "脑袋里噼里啪啦……"],
+					ok: ["精神满满，状态很好！", "尾巴烧得旺着呢！"],
+					max: ["满级啦！谢谢你不嫌我吵！", "我要一直暖着你！"]
+				},
+				en: {
+					greet: ["Nice to meet you! I'm going to be noisy!", "Hey hey! Let's play from now on!"],
+					pat: [
+						"One more! Just one!",
+						"Hehe, I'm nice and warm!",
+						"You're here! Let's have a great day!",
+						"You can hug tighter!"
+					],
+					dream: [
+						"Zzz... dreaming of sunbathing...",
+						"(tail twitches) Don't let the sparks fly...",
+						"Mm... one more sleep round..."
+					],
+					lift: [
+						"Whoa, I'm flying!",
+						"Put me down! I can hop myself!",
+						"The view... isn't bad up here?"
+					],
+					drop: [
+						"Phew, landed!",
+						"Watch my landing pose!",
+						"Hehe, rock solid."
+					],
+					eat: [
+						"Roasted chestnut! Crunch crunch!",
+						"Hot hot hot, so good!",
+						"One more bite!"
+					],
+					play: [
+						"Throw it! Throw it!",
+						"Higher this time!",
+						"I'll catch it for sure!"
+					],
+					clean: [
+						"A rinse makes my flame burn brighter!",
+						"Cool! More water!",
+						"My fur shines after a wash."
+					],
+					hungry: ["My flame... is almost out...", "Too hungry to spark..."],
+					bored: [
+						"I really want to bounce!",
+						"Come play with me a little!",
+						"Another minute and I'll catch fire."
+					],
+					dirty: ["My tail is all grey...", "I'm covered in ash..."],
+					evolve: ["Hoo, my tail is going to blaze!", "I think... I've grown up!"],
+					level: ["A bit stronger!", "Look at my new flame!"],
+					dizzy: ["Ugh... my flame is spinning...", "Crackle crackle in my head..."],
+					ok: ["Full of energy, feeling great!", "My tail is burning bright!"],
+					max: ["Maxed out! Thanks for putting up with my noise!", "I'll keep you warm forever!"]
+				}
+			}
+		},
+		aqua: {
+			id: "aqua",
+			world: "origin",
+			color: "#3C86C6",
+			tag: {
+				zh: "水",
+				en: "Water"
+			},
+			names: {
+				zh: [
+					"泡团",
+					"浪鳍兽",
+					"澜冠兽"
+				],
+				en: [
+					"Dewdrop",
+					"Wavefin",
+					"Tidecrest"
+				]
+			},
+			intro: {
+				zh: "黏人的，喜欢冒泡泡",
+				en: "Clingy, loves blowing bubbles"
+			},
+			lines: {
+				zh: {
+					greet: ["请多关照……我会很黏人的。", "咕嘟。以后，就一起吧……"],
+					pat: [
+						"咕嘟……你的手好暖。",
+						"蹭蹭。",
+						"不要走嘛……",
+						"再摸一会儿嘛……"
+					],
+					dream: [
+						"咕嘟……梦里也有你……",
+						"（冒了个泡）别走远……",
+						"嗯……水好暖……"
+					],
+					lift: [
+						"诶诶诶——离地了……",
+						"慢一点，我会晃出来……",
+						"上面……有点凉。"
+					],
+					drop: [
+						"呼……落地了。",
+						"还是这里安心。",
+						"没洒出来！"
+					],
+					eat: [
+						"海盐果冻！咕嘟咕嘟~",
+						"滑滑的，好入口。",
+						"再来一个……"
+					],
+					play: [
+						"球……球滚走了！",
+						"慢一点，我追不上……",
+						"咕嘟！碰到了！"
+					],
+					clean: [
+						"泡泡浴最舒服了。",
+						"亮晶晶的……喜欢。",
+						"水泡又亮起来了。"
+					],
+					hungry: ["肚子咕噜咕噜……", "水泡都瘪了一点……"],
+					bored: [
+						"不要走嘛……",
+						"有点无聊……陪我嘛。",
+						"咕嘟……好安静。"
+					],
+					dirty: ["水泡都不亮了……", "身上黏黏的……"],
+					evolve: ["我长大了，还是想黏着你。", "我好像……长大了！"],
+					level: ["好像又长大了一点点。", "水泡更大了。"],
+					dizzy: ["咕嘟……冒了好多泡泡……", "转得我眼睛都花了……"],
+					ok: ["咕嘟咕嘟，状态很好。", "水泡亮晶晶的。"],
+					max: ["满级啦……谢谢你没嫌我黏人。", "长长的一生，都想跟着你。"]
+				},
+				en: {
+					greet: ["Nice to meet you... I'll be clingy.", "Blub. From now on... let's be together."],
+					pat: [
+						"Blub... your hand is so warm.",
+						"Nuzzle.",
+						"Don't go yet...",
+						"A little longer..."
+					],
+					dream: [
+						"Blub... you're in my dream too...",
+						"(blows a bubble) Don't wander off...",
+						"Mm... the water is warm..."
+					],
+					lift: [
+						"Whoa, off the ground...",
+						"Slowly, I'll slosh out...",
+						"It's... a bit chilly up here."
+					],
+					drop: [
+						"Phew... back down.",
+						"This is where I feel safe.",
+						"Didn't spill!"
+					],
+					eat: [
+						"Sea-salt jelly! Blub blub.",
+						"Slippery, easy to eat.",
+						"One more..."
+					],
+					play: [
+						"Ball... the ball rolled away!",
+						"Slower, I can't keep up...",
+						"Blub! Got it!"
+					],
+					clean: [
+						"Bubble baths are the best.",
+						"All sparkly... I like it.",
+						"My bubble shines again."
+					],
+					hungry: ["My tummy is gurgling...", "My bubble is a little flat..."],
+					bored: [
+						"Don't go...",
+						"A little bored... stay with me.",
+						"Blub... so quiet."
+					],
+					dirty: ["My bubble looks dull...", "I feel sticky..."],
+					evolve: ["I've grown, but I still want to stay close.", "I think... I've grown up!"],
+					level: ["A tiny bit bigger.", "My bubble got bigger."],
+					dizzy: ["Blub... so many bubbles...", "Everything is spinning..."],
+					ok: ["Blub blub, feeling fine.", "My bubble is sparkly."],
+					max: ["Maxed out... thanks for never minding my clinging.", "I want to stay with you my whole long life."]
+				}
+			}
+		},
+		bulba: {
+			id: "bulba",
+			world: "pokemon",
+			color: "#429484",
+			tag: {
+				zh: "草",
+				en: "Grass"
+			},
+			names: {
+				zh: [
+					"妙蛙种子",
+					"妙蛙草",
+					"妙蛙花"
+				],
+				en: [
+					"Bulbasaur",
+					"Ivysaur",
+					"Venusaur"
+				]
+			},
+			intro: {
+				zh: "背上的种子会慢慢长大开花",
+				en: "The seed on its back slowly grows into a flower"
+			},
+			lines: {
+				zh: {
+					greet: ["妙蛙妙蛙！以后请多关照。", "种子……正在发芽呢，你好呀。"],
+					pat: [
+						"妙蛙～晒着太阳真舒服。",
+						"（眯起眼）再摸摸吧。",
+						"叶子和种子都暖洋洋的。"
+					],
+					dream: ["唔……梦见一大片阳光……", "（翻了个身）种子……再长大一点……"],
+					lift: ["哇、哇——种子要滑下去了！", "上面的风好大……"],
+					drop: ["咚，落地了。", "还是草地最舒服。"],
+					eat: [
+						"营养土团子，嚼嚼……",
+						"唔，今天的味道不错。",
+						"慢慢吃，才长得大。"
+					],
+					play: ["种子在晃，好好玩！", "滚一圈，再滚一圈！"],
+					clean: ["雨水冲一冲，叶子亮亮的。", "种子也洗干净了。"],
+					hungry: ["种子……有点蔫了。", "肚子咕咕叫……"],
+					bored: ["陪我晒会儿太阳吧。", "有点无聊……你在忙什么？"],
+					dirty: ["叶子上沾了泥……", "种子灰扑扑的……"],
+					evolve: ["花苞鼓起来了，我长大了！", "背上的种子……要开花了！"],
+					level: ["又长大了一点！", "叶子更有力气了。"],
+					dizzy: ["妙蛙……眼前在转圈……", "种子晃得我头晕……"],
+					ok: ["晒够太阳，状态很好。", "种子精神着呢。"],
+					max: ["满级啦！开出了最大的花，谢谢你。", "我已经长成最壮的样子啦。"]
+				},
+				en: {
+					greet: ["Bulba-bulba! I'm in your care.", "The seed is sprouting... hello there."],
+					pat: [
+						"Bulba~ basking feels so nice.",
+						"(squints) A little more, please.",
+						"My leaves and seed feel warm."
+					],
+					dream: ["Mm... dreaming of a wide sunny field...", "(rolls over) Seed... grow a little more..."],
+					lift: ["W-whoa, my seed is sliding off!", "It's so windy up here..."],
+					drop: ["Thud, back down.", "Grass is the comfiest."],
+					eat: [
+						"Nutrient soil ball, chew chew...",
+						"Mm, today's tastes good.",
+						"Eat slowly to grow big."
+					],
+					play: ["My seed is wobbling, fun!", "One roll, and another!"],
+					clean: ["A rinse in the rain, leaves shining.", "The seed is clean too."],
+					hungry: ["My seed... is drooping a bit.", "My tummy is rumbling..."],
+					bored: ["Sit in the sun with me a while.", "A little bored... what are you doing?"],
+					dirty: ["There's mud on my leaves...", "My seed looks dusty..."],
+					evolve: ["My bud is swelling. I've grown!", "The seed on my back... is about to bloom!"],
+					level: ["A little bigger!", "My leaves feel stronger."],
+					dizzy: ["Bulba... everything is spinning...", "My seed is swaying and I'm dizzy..."],
+					ok: ["Plenty of sun, feeling great.", "My seed is perky."],
+					max: ["Maxed out! My flower is fully open, thank you.", "I've grown as big as I can!"]
+				}
+			}
+		},
+		char: {
+			id: "char",
+			world: "pokemon",
+			color: "#D66342",
+			tag: {
+				zh: "火",
+				en: "Fire"
+			},
+			names: {
+				zh: [
+					"小火龙",
+					"火恐龙",
+					"喷火龙"
+				],
+				en: [
+					"Charmander",
+					"Charmeleon",
+					"Charizard"
+				]
+			},
+			intro: {
+				zh: "尾巴上的火苗会跟着心情跳",
+				en: "The flame on its tail flickers with its mood"
+			},
+			lines: {
+				zh: {
+					greet: ["小火！以后我来守护你。", "嘿，我叫小火龙，请多指教！"],
+					pat: [
+						"尾巴的火旺了一点！",
+						"唔……再摸摸头顶。",
+						"有你在，火苗都暖和。"
+					],
+					dream: ["呼……梦里在烤火……", "（尾巴轻轻摆）好暖和……"],
+					lift: ["哇！小心我的尾巴！", "放我下来，火花要掉了！"],
+					drop: ["稳稳落地！", "呼，火苗没灭。"],
+					eat: [
+						"烤果子最香了！",
+						"啊呜一口，好吃！",
+						"再加一点，火会更旺。"
+					],
+					play: ["接住火球！", "再扔高一点！"],
+					clean: ["尾巴上的火不会被浇灭的。", "洗干净了，鳞片亮亮的。"],
+					hungry: ["火苗变小了……", "肚子饿，尾巴都快烧不动了……"],
+					bored: ["陪我玩会儿火吧？", "有点无聊，尾巴都懒得动了。"],
+					dirty: ["身上全是灰……", "灰尘呛得火苗直咳嗽。"],
+					evolve: ["我长出角了！火也更旺了！", "看，我的火苗比以前大吧！"],
+					level: ["火苗又蹿高了一截！", "力量上来了！"],
+					dizzy: ["糟了……脑袋和火苗一起转……", "眼前全是火星……"],
+					ok: ["尾巴烧得正旺！", "状态超好！"],
+					max: ["满级！我的火能把夜空照亮！", "现在的我，谁都不怕！"]
+				},
+				en: {
+					greet: ["Char! I'll look out for you.", "Hey, I'm Charmander. Nice to meet you!"],
+					pat: [
+						"My tail flame just got brighter!",
+						"Mm... pat my head again.",
+						"With you here, my flame feels warm."
+					],
+					dream: ["Zzz... roasting by a fire in my dream...", "(tail sways) So warm..."],
+					lift: ["Whoa! Watch my tail!", "Put me down, sparks are falling!"],
+					drop: ["Landed cleanly!", "Phew, my flame didn't go out."],
+					eat: [
+						"Roasted berries are the best!",
+						"Chomp, delicious!",
+						"A little more will stoke my fire."
+					],
+					play: ["Catch my fireball!", "Throw it higher!"],
+					clean: ["My tail flame won't be put out.", "All clean, my scales are shiny."],
+					hungry: ["My flame is getting small...", "So hungry my tail is flickering..."],
+					bored: ["Play with my flame a while?", "Bored... even my tail is lazy."],
+					dirty: ["I'm covered in dust...", "The dust is making my flame sputter."],
+					evolve: ["I have a horn now! And a bigger flame!", "Look, my flame is bigger than before!"],
+					level: ["My flame shot up a notch!", "I feel stronger!"],
+					dizzy: ["Uh oh... my head and flame are spinning...", "Sparks everywhere..."],
+					ok: ["My tail is burning bright!", "Feeling really good!"],
+					max: ["Maxed out! My fire can light up the night!", "Nothing scares me now!"]
+				}
+			}
+		},
+		squirtle: {
+			id: "squirtle",
+			world: "pokemon",
+			color: "#3C86C6",
+			tag: {
+				zh: "水",
+				en: "Water"
+			},
+			names: {
+				zh: [
+					"杰尼龟",
+					"卡咪龟",
+					"水箭龟"
+				],
+				en: [
+					"Squirtle",
+					"Wartortle",
+					"Blastoise"
+				]
+			},
+			intro: {
+				zh: "龟壳结结实实，最爱玩水",
+				en: "A sturdy shell and a love for water"
+			},
+			lines: {
+				zh: {
+					greet: ["杰尼杰尼！以后一起玩水吧。", "你好！我叫杰尼龟。"],
+					pat: [
+						"嘿嘿，壳上凉凉的。",
+						"再拍拍背吧。",
+						"杰尼～舒服。"
+					],
+					dream: ["咕噜……在水里游来游去……", "（缩进壳里）再睡一会儿……"],
+					lift: ["诶！壳要滑下去了！", "放我下来，我恐高！"],
+					drop: ["稳稳落地，壳没磕到。", "呼，还是地上踏实。"],
+					eat: ["海鲜团子，一口一个！", "嚼嚼……水分很足。"],
+					play: ["水球来啦！", "泡泡别破呀……"],
+					clean: ["泡水最开心了！", "壳刷得亮亮的。"],
+					hungry: ["肚子扁扁的……", "没力气吐泡泡了……"],
+					bored: ["来打水仗吧！", "有点无聊……想玩水。"],
+					dirty: ["壳上黏黏的……", "泡泡都变浑了……"],
+					evolve: ["我的尾巴卷起来了！", "我长高了，壳也更硬了！"],
+					level: ["又结实了一点！", "喷水的力气变大了。"],
+					dizzy: ["咕噜咕噜……转得我想吐泡泡……", "天旋地转的……"],
+					ok: ["壳亮亮的，状态很好。", "水里泡过，神清气爽。"],
+					max: ["满级！背上的水炮超有威力！", "现在的我，能保护你了。"]
+				},
+				en: {
+					greet: ["Squirtle-squirtle! Let's play in the water.", "Hi! I'm Squirtle."],
+					pat: [
+						"Hehe, my shell is cool to the touch.",
+						"Pat my shell again.",
+						"Squirtle~ that's nice."
+					],
+					dream: ["Blub... swimming around in my dream...", "(tucks into shell) Five more minutes..."],
+					lift: ["Hey! My shell is slipping!", "Put me down, I'm scared of heights!"],
+					drop: ["Landed safely, shell intact.", "Phew, the ground is better."],
+					eat: ["Sea-dumplings, one bite each!", "Chew chew... so juicy."],
+					play: ["Water ball incoming!", "Don't pop the bubble..."],
+					clean: ["Soaking is the best!", "My shell is scrubbed shiny."],
+					hungry: ["My tummy is flat...", "I'm too weak to blow bubbles..."],
+					bored: ["Let's have a water fight!", "Bored... I want to play in water."],
+					dirty: ["My shell feels sticky...", "My bubbles are cloudy..."],
+					evolve: ["My tail curled up!", "I'm taller, and my shell is harder!"],
+					level: ["A bit tougher!", "My water jet is stronger."],
+					dizzy: ["Blub blub... spinning makes me want to blow bubbles...", "The whole world is spinning..."],
+					ok: ["Shell shining, feeling great.", "A dip in the water refreshes me."],
+					max: ["Maxed out! My cannons are powerful!", "Now I can protect you too."]
+				}
+			}
+		},
+		pika: {
+			id: "pika",
+			world: "pokemon",
+			color: "#C9A227",
+			tag: {
+				zh: "电",
+				en: "Electric"
+			},
+			names: {
+				zh: [
+					"皮丘",
+					"皮卡丘",
+					"雷丘"
+				],
+				en: [
+					"Pichu",
+					"Pikachu",
+					"Raichu"
+				]
+			},
+			intro: {
+				zh: "脸颊的电气袋会噼啪作响",
+				en: "The electric sacs in its cheeks crackle"
+			},
+			lines: {
+				zh: {
+					greet: ["皮卡皮卡！请多关照！", "皮丘！以后一起玩吧。"],
+					pat: [
+						"皮卡～毛都竖起来了。",
+						"再摸一下！",
+						"嘿嘿，最喜欢你了。"
+					],
+					dream: ["皮卡……梦见好多苹果……", "（耳朵抖了抖）唔……再睡一下……"],
+					lift: ["皮？！要飞起来了！", "放我下来，我有点怕高……"],
+					drop: ["啪嗒，落地！", "呼，尾巴没着地。"],
+					eat: ["番茄酱味的果子！", "啊呜，好吃得尾巴都翘起来了。"],
+					play: ["接住我的电球！", "蹦蹦跳跳最开心！"],
+					clean: ["洗得毛茸茸的！", "电一下子精神了。"],
+					hungry: ["脸颊……不噼啪了……", "肚子饿了，没电了……"],
+					bored: ["皮卡……陪我玩嘛。", "尾巴都垂下来了。"],
+					dirty: ["毛上都是灰……", "灰扑扑的，电都弱了。"],
+					evolve: ["皮卡！我变强啦！", "看，我的耳朵更长了！"],
+					level: ["脸颊的电更足了！", "又变强一点！"],
+					dizzy: ["皮……眼前好多小星星……", "被自己电晕了……"],
+					ok: ["皮卡皮卡！状态超好！", "全身都是电！"],
+					max: ["满级！我的十万伏特超厉害！", "谢谢你一直陪着我，皮卡！"]
+				},
+				en: {
+					greet: ["Pika-pika! Nice to meet you!", "Pichu! Let's play together."],
+					pat: [
+						"Pika~ my fur is all tingly.",
+						"One more pat!",
+						"Hehe, I like you best."
+					],
+					dream: ["Pika... dreaming of lots of apples...", "(ears twitch) Mm... a little longer..."],
+					lift: ["Pika?! I'm flying!", "Put me down, I'm a bit scared of heights..."],
+					drop: ["Pat, back on the ground!", "Phew, my tail didn't touch down."],
+					eat: ["Ketchup-flavored berries!", "Chomp, so good my tail sticks up."],
+					play: ["Catch my spark ball!", "Hopping around is the best!"],
+					clean: ["All fluffy and clean!", "I feel all charged up."],
+					hungry: ["My cheeks... stopped crackling...", "I'm hungry and out of charge..."],
+					bored: ["Pika... play with me.", "My tail is drooping."],
+					dirty: ["My fur is all dusty...", "So dusty my sparks are weak."],
+					evolve: ["Pika! I got stronger!", "Look, my ears are longer!"],
+					level: ["More zap in my cheeks!", "A little stronger!"],
+					dizzy: ["Pika... little stars everywhere...", "I zapped myself dizzy..."],
+					ok: ["Pika-pika! Feeling great!", "I'm full of charge!"],
+					max: ["Maxed out! My Thunderbolt is amazing!", "Thanks for always being with me, Pika!"]
+				}
+			}
+		}
+	};
+	function speciesName(sp, stage, lang) {
+		return SPECIES[sp].names[lang][stage - 1];
+	}
+	// src/sprites.ts
+	const STAGE_N = {
+		1: 24,
+		2: 28,
+		3: 32
+	};
+	const PAL = {
+		sprout: {
+			base: "#7DC46B",
+			shade: "#58A24F",
+			outline: "#263B24",
+			belly: "#EAF6D2",
+			cheek: "#F2A39B",
+			leaf: "#A6DE80",
+			leaf2: "#6DBE5C",
+			stem: "#5E9B4A"
+		},
+		ember: {
+			base: "#F2954F",
+			shade: "#CE6835",
+			outline: "#40231A",
+			belly: "#FFE3BD",
+			cheek: "#EE8B7B",
+			flame1: "#E85A2A",
+			flame2: "#F8A235",
+			flame3: "#FFE382"
+		},
+		aqua: {
+			base: "#7FC3EA",
+			shade: "#4F93C5",
+			outline: "#1E3348",
+			belly: "#DDF3FD",
+			cheek: "#F2A0B4",
+			fin: "#A9DDF7"
+		},
+		bulba: {
+			base: "#7BCE7B",
+			shade: "#528C52",
+			outline: "#263B24",
+			belly: "#EAF6D2",
+			cheek: "#E66B73"
+		},
+		char: {
+			base: "#F79429",
+			shade: "#D66342",
+			outline: "#40231A",
+			belly: "#F7E69C",
+			cheek: "#F76B4A"
+		},
+		squirtle: {
+			base: "#73C5F7",
+			shade: "#529C9C",
+			outline: "#1E3348",
+			belly: "#D6E6F7",
+			cheek: "#94A5F7"
+		},
+		pika: {
+			base: "#F6D531",
+			shade: "#C5A429",
+			outline: "#3E2D14",
+			belly: "#FFFF6B",
+			cheek: "#F66252"
+		}
+	};
+	/** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
+	const POKE_IMGS = {};
+	let pokeReady = null;
+	function loadImage(src) {
+		return new Promise((resolve) => {
+			const img = new Image();
+			img.onload = () => resolve(img);
+			img.onerror = () => resolve(img);
+			img.src = src;
+		});
+	}
+	/** Loads the 12 × 2 data-URI images once; pages await this before their first paint. */
+	function preloadSprites() {
+		if (pokeReady) return pokeReady;
+		const jobs = [];
+		for (const fam of POKEMON_FAMILIES) for (const st of [
+			"1",
+			"2",
+			"3"
+		]) {
+			const frame = POKEMON_SPRITES[fam][st];
+			const key = `${fam}-${st}`;
+			jobs.push(Promise.all([loadImage(frame.normal), loadImage(frame.sil)]).then(([normal, sil]) => {
+				POKE_IMGS[key] = {
+					normal,
+					sil
+				};
+			}));
+		}
+		pokeReady = Promise.all(jobs).then(() => void 0);
+		return pokeReady;
+	}
+	function pokeImg(sp, stage, sil) {
+		const slot = POKE_IMGS[`${sp}-${stage}`];
+		if (!slot) return null;
+		const img = sil ? slot.sil : slot.normal;
+		return img.complete && img.naturalWidth ? img : null;
+	}
+	const MARK_HEART = [
+		".h.h.",
+		"hhhhh",
+		"hhhhh",
+		".hhh.",
+		"..h.."
+	];
+	const MARK_BANG = [
+		".xx.",
+		".xx.",
+		".xx.",
+		"....",
+		".xx."
+	];
+	const MARK_STAR = [
+		"..s..",
+		"..s..",
+		"sssss",
+		"..s..",
+		"..s.."
+	];
+	const MARK_CRUMB = [
+		".cc.",
+		"cccc",
+		".cc."
+	];
+	function mark(ctx, x, y, rows, ch, color) {
+		ctx.fillStyle = color;
+		for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) if (rows[j][i] === ch) ctx.fillRect(x + i, y + j, 1, 1);
+	}
+	/** Small pixel marks that stand in for facial expressions on the static Pokémon frames. */
+	function drawPokeMarks(ctx, ox, oy, N, expr) {
+		if (!expr || expr === "normal" || expr === "blink" || expr === "sleep") return;
+		const x = ox + N - 2;
+		const y = Math.max(1, oy - 2);
+		if (expr === "happy") mark(ctx, x, y, MARK_HEART, "h", "#F06A8C");
+		else if (expr === "eat") {
+			mark(ctx, x, oy + N - 4, MARK_CRUMB, "c", "#F7D673");
+			mark(ctx, x - 5, oy + N - 7, MARK_CRUMB, "c", "#FFF0B8");
+		} else if (expr === "surprised") mark(ctx, x, y, MARK_BANG, "x", "#F2954F");
+		else if (expr === "dizzy" || expr === "sad") mark(ctx, x, y, MARK_STAR, "s", "#F7C64A");
+	}
+	function drawPokeCreature(ctx, ox, oy, sp, stage, opt) {
+		const N = STAGE_N[stage];
+		const sil = !!opt.sil;
+		const img = pokeImg(sp, stage, sil);
+		if (img) {
+			ctx.imageSmoothingEnabled = false;
+			ctx.drawImage(img, ox, oy, N, N);
+		}
+		if (!sil) drawPokeMarks(ctx, ox, oy, N, opt.expr);
+	}
+	/** True once every Pokémon frame is decoded (always true after preloadSprites()). */
+	function spritesReady() {
+		return POKEMON_FAMILIES.every((fam) => [
+			"1",
+			"2",
+			"3"
+		].every((st) => !!POKE_IMGS[`${fam}-${st}`]));
+	}
+	function blobCells(cx, cy, rx, ry) {
+		const cells = /* @__PURE__ */ new Set();
+		for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
+			const dx = (x + .5 - cx) / rx;
+			const dy = (y + .5 - cy) / ry;
+			if (dx * dx + dy * dy <= 1) cells.add(x + "," + y);
+		}
+		return cells;
+	}
+	function isEdge(cells, x, y) {
+		return !cells.has(x + 1 + "," + y) || !cells.has(x - 1 + "," + y) || !cells.has(x + "," + (y + 1)) || !cells.has(x + "," + (y - 1));
+	}
+	function pen(ctx, ox, oy, sil) {
+		return {
+			rect(x, y, w, h, c) {
+				ctx.fillStyle = sil ? "#FFFFFF" : c;
+				ctx.fillRect(ox + x, oy + y, w, h);
+			},
+			dot(x, y, c) {
+				ctx.fillStyle = sil ? "#FFFFFF" : c;
+				ctx.fillRect(ox + x, oy + y, 1, 1);
+			}
+		};
+	}
+	function drawFoot(p, cx, cy, rx, ry, pal) {
+		const cells = blobCells(cx, cy, rx, ry);
+		cells.forEach((k) => {
+			const [x, y] = k.split(",").map(Number);
+			p.dot(x, y, isEdge(cells, x, y) ? pal.outline : pal.shade);
+		});
+	}
+	function drawBody(p, cx, cy, rx, ry, pal) {
+		const cells = blobCells(cx, cy, rx, ry);
+		const edges = [];
+		cells.forEach((k) => {
+			const [x, y] = k.split(",").map(Number);
+			if (isEdge(cells, x, y)) {
+				edges.push([x, y]);
+				return;
+			}
+			p.dot(x, y, y >= cy + ry * .4 ? pal.shade : pal.base);
+		});
+		edges.forEach(([x, y]) => p.dot(x, y, pal.outline));
+		return cells;
+	}
+	function drawBelly(p, bodyCells, cx, cy, rx, ry, color) {
+		blobCells(cx, cy, rx, ry).forEach((k) => {
+			if (!bodyCells.has(k)) return;
+			const [x, y] = k.split(",").map(Number);
+			if (bodyCells.has(x + 1 + "," + y) && bodyCells.has(x - 1 + "," + y) && bodyCells.has(x + "," + (y + 1)) && bodyCells.has(x + "," + (y - 1))) p.dot(x, y, color);
+		});
+	}
+	function drawFlame(p, x, y, h, pal, flick) {
+		const f1 = pal.flame1, f2 = pal.flame2, f3 = pal.flame3;
+		for (let i = 0; i < h; i++) {
+			const t = i / (h - 1 || 1);
+			const w = i === h - 1 ? 1 : Math.max(1, Math.round(1 + (1 - t) * h * .55));
+			let xx = x - Math.floor(w / 2);
+			if (i >= Math.floor(h * .55)) xx += flick ? 1 : 0;
+			const c = i < h * .32 ? f3 : i < h * .68 ? f2 : f1;
+			p.rect(xx, y - i, w, 1, c);
+		}
+	}
+	function drawLeafBlob(p, cx, cy, rx, ry, pal, main) {
+		const cells = blobCells(cx, cy, rx, ry);
+		cells.forEach((k) => {
+			const [x, y] = k.split(",").map(Number);
+			if (isEdge(cells, x, y)) p.dot(x, y, pal.outline);
+			else p.dot(x, y, (x + y) % 5 === 0 ? pal.leaf : main);
+		});
+	}
+	function drawSprout(p, cx, top, stage, pal, droop) {
+		const d = droop ? 1 : 0;
+		if (stage === 1) {
+			p.rect(cx - 1, top - 3, 2, 3, pal.stem);
+			p.rect(cx - 5 - d, top - 4 + d, 3, 1, pal.leaf);
+			p.rect(cx - 5 - d, top - 3 + d, 4, 2, pal.leaf);
+			p.rect(cx - 3 - d, top - 2 + d, 2, 1, pal.leaf2);
+			p.rect(cx + 2 + d, top - 4 + d, 3, 1, pal.leaf);
+			p.rect(cx + 1 + d, top - 3 + d, 4, 2, pal.leaf);
+			p.rect(cx + 1 + d, top - 2 + d, 2, 1, pal.leaf2);
+		} else if (stage === 2) {
+			p.rect(cx - 9 - d, top - 2 + d, 2, 3, pal.leaf2);
+			p.rect(cx - 8 - d, top - 5 + d, 2, 6, pal.leaf);
+			p.rect(cx - 7 - d, top - 3 + d, 2, 4, pal.leaf);
+			p.rect(cx + 7 + d, top - 2 + d, 2, 3, pal.leaf2);
+			p.rect(cx + 6 + d, top - 5 + d, 2, 6, pal.leaf);
+			p.rect(cx + 5 + d, top - 3 + d, 2, 4, pal.leaf);
+			p.rect(cx - 1, top - 2, 2, 2, pal.stem);
+		} else {
+			drawLeafBlob(p, cx, top - 4 + d, 6.5, 4, pal, pal.leaf2);
+			drawLeafBlob(p, cx - 6.5, top - 1 + d, 2.6, 2, pal, pal.leaf);
+			drawLeafBlob(p, cx + 6.5, top - 1 + d, 2.6, 2, pal, pal.leaf);
+			p.rect(cx - 1, top - 1, 2, 2, pal.stem);
+			p.dot(cx - 3, top - 5 + d, "#F7D154");
+			p.dot(cx + 3, top - 4 + d, "#F7D154");
+			p.dot(cx, top - 7 + d, "#F29BB0");
+		}
+	}
+	function bubbleRing(p, cx, cy, r, dirty) {
+		const cells = blobCells(cx, cy, r, r);
+		cells.forEach((k) => {
+			const [x, y] = k.split(",").map(Number);
+			if (isEdge(cells, x, y)) p.dot(x, y, dirty ? "#E4E9EB" : "#FFFFFF");
+			else p.dot(x, y, dirty ? "#AEB9BD" : "#BFE9FA");
+		});
+		p.rect(Math.round(cx - r * .5), Math.round(cy - r * .6), 2, 1, dirty ? "#CBD3D6" : "#FFFFFF");
+	}
+	function drawBubbles(p, cx, cy, rx, ry, stage, pal, dirty, frame) {
+		const r = stage === 1 ? 3 : stage === 2 ? 3.5 : 4;
+		const bx = Math.round(cx + rx - (stage === 1 ? 2 : 3));
+		const by = Math.round(cy - ry - (stage === 1 ? 1 : 2));
+		bubbleRing(p, bx, by, r, dirty);
+		const sx = Math.round(bx + (stage === 1 ? 4 : 5));
+		const sy = Math.round(by - (stage === 1 ? 3 : 4) + (frame ? 0 : 1));
+		p.rect(sx, sy, 2, 2, dirty ? "#DDE3E5" : "#E9F8FE");
+		p.rect(sx, sy, 1, 1, dirty ? "#C4CDD1" : "#BFE9FA");
+		if (stage === 3) {
+			const pts = [
+				[cx - 6, cy - ry - 3],
+				[cx, cy - ry - 5],
+				[cx + 6, cy - ry - 3]
+			];
+			for (const [px, py] of pts) {
+				const x = Math.round(px);
+				const y = Math.round(py);
+				p.rect(x - 2, y + 1, 5, 2, pal.fin);
+				p.rect(x - 1, y, 3, 1, "#FFFFFF");
+				p.dot(x, y - 1, "#FFFFFF");
+			}
+		}
+	}
+	function drawFace(p, cx, cy, rx, ry, expr, stage) {
+		const ink = "#221E1B";
+		const eL = Math.round(cx - rx * .4) - 1;
+		const eR = Math.round(cx + rx * .4) - 1;
+		const ey = Math.round(cy - ry * .12);
+		const mx = Math.round(cx) - 1;
+		const my = Math.round(cy + ry * .26);
+		const open = (x) => {
+			p.rect(x, ey, 2, 2, ink);
+			if (stage >= 2) p.rect(x, ey, 1, 1, "#FFFFFF");
+		};
+		for (const x of [eL, eR]) if (expr === "happy") {
+			p.rect(x - 1, ey + 1, 1, 1, ink);
+			p.rect(x, ey, 2, 1, ink);
+			p.rect(x + 2, ey + 1, 1, 1, ink);
+		} else if (expr === "sleep" || expr === "blink" || expr === "eat") p.rect(x - 1, ey + 1, 3, 1, ink);
+		else if (expr === "surprised") {
+			p.rect(x - 1, ey - 1, 4, 4, ink);
+			p.rect(x, ey, 1, 1, "#FFFFFF");
+			p.rect(x + 1, ey, 1, 1, "#FFFFFF");
+		} else if (expr === "dizzy") {
+			p.rect(x - 1, ey - 1, 1, 1, ink);
+			p.rect(x, ey, 2, 1, ink);
+			p.rect(x + 2, ey - 1, 1, 1, ink);
+			p.rect(x - 1, ey + 2, 1, 1, ink);
+			p.rect(x, ey + 1, 2, 1, ink);
+			p.rect(x + 2, ey + 2, 1, 1, ink);
+		} else if (expr === "sad") {
+			p.rect(x - 1, ey + 1, 3, 1, ink);
+			p.rect(x, ey, 2, 1, ink);
+		} else open(x);
+		if (expr === "happy") {
+			p.rect(mx - 1, my, 1, 1, ink);
+			p.rect(mx, my + 1, 2, 1, ink);
+			p.rect(mx + 2, my, 1, 1, ink);
+		} else if (expr === "eat" || expr === "surprised" || expr === "dizzy") p.rect(mx, my, 2, 2, ink);
+		else if (expr === "sleep") p.rect(mx, my + 1, 2, 1, ink);
+		else if (expr === "sad") p.rect(mx - 1, my + 1, 4, 1, ink);
+		else p.rect(mx, my + 1, 2, 1, ink);
+	}
+	function drawCreature(ctx, ox, oy, sp, stage, opt = {}) {
+		if (isPokemon(sp)) {
+			drawPokeCreature(ctx, ox, oy, sp, stage, opt);
+			return;
+		}
+		const sil = !!opt.sil;
+		const pal = PAL[sp];
+		const p = pen(ctx, ox, oy, sil);
+		const N = STAGE_N[stage];
+		const cx = N / 2;
+		const cy = N / 2 + 2.5;
+		const rx = stage === 1 ? 8 : stage === 2 ? 9.5 : 11;
+		const ry = stage === 1 ? 7 : stage === 2 ? 8 : 9;
+		const top = Math.round(cy - ry);
+		const frame = opt.frame || 0;
+		const expr = opt.expr || "normal";
+		const cxi = Math.round(cx);
+		drawFoot(p, Math.round(cx - rx * .52), Math.round(cy + ry * .95), 2.4, 1.5, pal);
+		drawFoot(p, Math.round(cx + rx * .52), Math.round(cy + ry * .95), 2.4, 1.5, pal);
+		if (sp === "ember") {
+			let tailH = stage === 1 ? 5 : stage === 2 ? 7 : 9;
+			if (opt.lowMood) tailH = Math.max(2, tailH - 2);
+			if (!sil) drawFlame(p, Math.round(cx + rx - 1), Math.round(cy + ry * .3), tailH, pal, frame);
+		}
+		if (sp === "aqua" && stage >= 2) {
+			const fw = stage === 2 ? 3 : 4;
+			const fxL = Math.round(cx - rx - fw + 2);
+			const fxR = Math.round(cx + rx - 2);
+			const fy = Math.round(cy + 1);
+			p.rect(fxL, fy, fw, 1, pal.fin);
+			p.rect(fxL + 1, fy + 1, fw - 1, 1, pal.fin);
+			p.rect(fxL + 2, fy + 2, Math.max(1, fw - 2), 1, pal.fin);
+			p.rect(fxR, fy, fw, 1, pal.fin);
+			p.rect(fxR, fy + 1, fw - 1, 1, pal.fin);
+			p.rect(fxR, fy + 2, Math.max(1, fw - 2), 1, pal.fin);
+		}
+		drawBelly(p, drawBody(p, cx, cy, rx, ry, pal), cx, cy + ry * .42, rx * .55, ry * .42, pal.belly);
+		if (!sil) {
+			const chY = Math.round(cy + ry * .18);
+			p.rect(Math.round(cx - rx * .62), chY, 2, 1, pal.cheek);
+			p.rect(Math.round(cx + rx * .62 - 2), chY, 2, 1, pal.cheek);
+		}
+		drawFace(p, cx, cy, rx, ry, expr, stage);
+		if (sp === "sprout") drawSprout(p, cxi, top, stage, pal, !!opt.droop);
+		if (sp === "ember") {
+			if (stage === 2) {
+				if (!sil) {
+					drawFlame(p, cxi - 6, top + 2, 4, pal, frame);
+					drawFlame(p, cxi + 6, top + 2, 4, pal, frame);
+				}
+			} else if (stage === 3) {
+				if (!sil) {
+					drawFlame(p, cxi - 6, top + 2, 4, pal, frame);
+					drawFlame(p, cxi + 6, top + 2, 4, pal, frame);
+					drawFlame(p, cxi, top + 1, 7, pal, frame);
+				}
+			}
+		}
+		if (sp === "aqua") drawBubbles(p, cx, cy, rx, ry, stage, pal, !!opt.dirty, frame);
+	}
+	/** Draws a static creature on a small canvas (portraits, panels, dex) at 1:1 logical pixels; CSS scales it, pixelated. */
+	function drawPortrait(canvas, sp, stage, opt = {}) {
+		const size = STAGE_N[stage] + 2;
+		canvas.width = size;
+		canvas.height = size;
+		const c = canvas.getContext("2d");
+		if (!c) return;
+		c.imageSmoothingEnabled = false;
+		c.clearRect(0, 0, size, size);
+		drawCreature(c, 1, 1, sp, stage, opt);
+	}
+	const SKY = {
+		day: {
+			top: "#B9E3F1",
+			bot: "#E6F5F4",
+			hill: "#A9D9B4",
+			ground: "#94CE85",
+			gdark: "#7FBA73",
+			mat: "#F0DBAA",
+			matEdge: "#D4B57A",
+			cloud: "#FFFFFF",
+			sun: "#F8D568",
+			tuft: "#79B56D",
+			f1: "#F29BB0",
+			f2: "#F7D154",
+			moon: "#F4E9B8"
+		},
+		night: {
+			top: "#1D2A4B",
+			bot: "#31466E",
+			hill: "#2C4A5B",
+			ground: "#38594F",
+			gdark: "#2E4C43",
+			mat: "#6E5B48",
+			matEdge: "#544434",
+			cloud: "#465A80",
+			moon: "#F4E9B8",
+			sun: "#F4E9B8",
+			tuft: "#2F5348",
+			f1: "#8A5A78",
+			f2: "#B59B52"
+		}
+	};
+	const STARS = [
+		[12, 8],
+		[28, 20],
+		[44, 6],
+		[58, 16],
+		[76, 9],
+		[94, 22],
+		[108, 6],
+		[118, 18],
+		[8, 30],
+		[70, 28],
+		[150, 26],
+		[36, 30]
+	];
+	const TUFTS = [
+		[8, 64],
+		[20, 70],
+		[132, 65],
+		[146, 72],
+		[30, 88],
+		[126, 86],
+		[10, 80],
+		[152, 60]
+	];
+	const FLOWERS = [
+		[
+			26,
+			66,
+			0
+		],
+		[
+			140,
+			68,
+			1
+		],
+		[
+			14,
+			88,
+			1
+		],
+		[
+			150,
+			90,
+			0
+		],
+		[
+			118,
+			62,
+			0
+		]
+	];
+	function drawCloud(ctx, x, y, col) {
+		ctx.fillStyle = col;
+		const rows = [
+			[4, 10],
+			[2, 14],
+			[0, 18],
+			[1, 16]
+		];
+		for (let i = 0; i < rows.length; i++) ctx.fillRect(Math.round(x) + rows[i][0], y + i, rows[i][1], 1);
+		ctx.fillRect(Math.round(x) + 3, y - 2, 6, 2);
+		ctx.fillRect(Math.round(x) + 5, y - 3, 3, 1);
+	}
+	/** Draws the 160×100 backdrop. `unlock` adds the fully-grown scene detail of that species. */
+	function drawBackdrop(ctx, night, t, unlock) {
+		const c = night ? SKY.night : SKY.day;
+		ctx.fillStyle = c.top;
+		ctx.fillRect(0, 0, 160, 100);
+		ctx.fillStyle = c.bot;
+		ctx.fillRect(0, 32, 160, 32);
+		if (night) {
+			ctx.fillStyle = c.moon;
+			for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
+				const dx = x - 6;
+				const dy = y - 6;
+				const dx2 = x - 4;
+				const dy2 = y - 5;
+				if (dx * dx + dy * dy <= 36 && dx2 * dx2 + dy2 * dy2 > 22) ctx.fillRect(128 + x, 4 + y, 1, 1);
+			}
+			for (let i = 0; i < STARS.length; i++) {
+				const tw = (Math.floor(t / 900) + i * 3) % 7;
+				if (tw === 0) continue;
+				ctx.fillStyle = tw < 3 ? "#9FB0D8" : "#F4E9B8";
+				ctx.fillRect(STARS[i][0], STARS[i][1], 1, 1);
+			}
+		} else {
+			ctx.fillStyle = c.sun;
+			for (let sy = 0; sy < 11; sy++) for (let sx = 0; sx < 11; sx++) {
+				const ddx = sx - 5;
+				const ddy = sy - 5;
+				if (ddx * ddx + ddy * ddy <= 20) ctx.fillRect(128 + sx, 4 + sy, 1, 1);
+			}
+			ctx.fillStyle = c.sun;
+			ctx.fillRect(133, 0, 1, 2);
+			ctx.fillRect(133, 17, 1, 2);
+			ctx.fillRect(124, 9, 2, 1);
+			ctx.fillRect(141, 9, 2, 1);
+		}
+		const drift = t * .002 % 200;
+		drawCloud(ctx, (18 + drift) % 200 - 24, 14, c.cloud);
+		drawCloud(ctx, (88 + drift) % 200 - 24, 22, c.cloud);
+		drawCloud(ctx, (150 + drift) % 200 - 24, 9, c.cloud);
+		ctx.fillStyle = c.hill;
+		for (let hx = 0; hx < 160; hx++) {
+			const h = Math.round(52 + 4 * Math.sin(hx / 17) + 2 * Math.sin(hx / 6 + 1));
+			ctx.fillRect(hx, h, 1, 62 - h);
+		}
+		ctx.fillStyle = c.gdark;
+		ctx.fillRect(0, 60, 160, 3);
+		ctx.fillStyle = c.ground;
+		ctx.fillRect(0, 63, 160, 37);
+		ctx.fillStyle = c.tuft;
+		for (const [tx, ty] of TUFTS) {
+			ctx.fillRect(tx, ty, 1, 1);
+			ctx.fillRect(tx + 1, ty - 1, 1, 2);
+			ctx.fillRect(tx + 2, ty, 1, 2);
+		}
+		for (const [fx, fy, col] of FLOWERS) {
+			ctx.fillStyle = c.tuft;
+			ctx.fillRect(fx + 1, fy + 1, 1, 3);
+			ctx.fillStyle = col ? c.f1 : c.f2;
+			ctx.fillRect(fx, fy, 3, 1);
+			ctx.fillRect(fx + 1, fy - 1, 1, 3);
+			ctx.fillStyle = "#FFF6D8";
+			ctx.fillRect(fx + 1, fy, 1, 1);
+		}
+		if (unlock === "sprout") {
+			drawBush(ctx, 24, 72, c.tuft, "#5E9B4A", "#8ACB74", c.f1);
+			drawBush(ctx, 136, 88, c.tuft, "#5E9B4A", "#8ACB74", c.f2);
+		} else if (unlock === "ember") {
+			drawRock(ctx, 22, 84, c.gdark, "#8C8378", "#B5AB9C");
+			drawRock(ctx, 138, 76, c.gdark, "#7E756B", "#A69C8D");
+		} else if (unlock === "aqua") {
+			ctx.fillStyle = night ? "#27456B" : "#8FD3EF";
+			ctx.fillRect(18, 84, 22, 5);
+			ctx.fillRect(20, 82, 16, 2);
+			ctx.fillRect(24, 81, 8, 1);
+			ctx.fillStyle = night ? "#3A608C" : "#B8E6F7";
+			ctx.fillRect(23, 85, 8, 1);
+			ctx.fillRect(30, 87, 5, 1);
+		}
+		ctx.fillStyle = c.matEdge;
+		ctx.fillRect(48, 76, 64, 10);
+		ctx.fillStyle = c.mat;
+		ctx.fillRect(49, 77, 62, 8);
+		ctx.fillStyle = c.matEdge;
+		ctx.fillRect(56, 80, 10, 1);
+		ctx.fillRect(94, 80, 10, 1);
+	}
+	function drawBush(ctx, x, y, ground, dark, light, blossom) {
+		ctx.fillStyle = ground;
+		ctx.fillRect(x - 9, y + 4, 22, 2);
+		ctx.fillStyle = dark;
+		ctx.fillRect(x - 6, y, 4, 5);
+		ctx.fillRect(x - 2, y - 2, 5, 7);
+		ctx.fillRect(x + 2, y + 1, 5, 4);
+		ctx.fillStyle = light;
+		ctx.fillRect(x - 5, y + 1, 2, 1);
+		ctx.fillRect(x - 1, y - 1, 2, 1);
+		ctx.fillRect(x + 4, y + 2, 2, 1);
+		ctx.fillStyle = blossom;
+		ctx.fillRect(x - 3, y + 2, 1, 1);
+		ctx.fillRect(x + 2, y + 3, 1, 1);
+		ctx.fillRect(x + 5, y + 1, 1, 1);
+	}
+	function drawRock(ctx, x, y, shadow, dark, light) {
+		ctx.fillStyle = shadow;
+		ctx.fillRect(x - 6, y + 4, 16, 2);
+		ctx.fillStyle = dark;
+		ctx.fillRect(x - 5, y + 1, 11, 4);
+		ctx.fillRect(x - 3, y, 6, 1);
+		ctx.fillStyle = light;
+		ctx.fillRect(x - 3, y + 1, 4, 1);
+		ctx.fillRect(x + 1, y + 2, 2, 1);
+	}
+	/** Draws the egg at the centre of a 160×100 canvas. `p` runs 0→1 through the hatch animation. */
+	function drawEgg(ctx, p, species) {
+		const x = 80 + (p > .15 && p < .85 ? Math.round(Math.sin(p * 60) * 2) : 0);
+		const y = 46;
+		const pal = PAL[species];
+		ctx.fillStyle = "#6B5B4A";
+		const rows = [
+			[-5, 6],
+			[-7, 10],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-8, 12],
+			[-7, 10],
+			[-6, 8],
+			[-5, 6],
+			[-5, 6],
+			[-5, 6]
+		];
+		rows.forEach(([dx, w], i) => ctx.fillRect(x + dx - 1, y + i, w + 2, 1));
+		ctx.fillStyle = "#FFF6E0";
+		rows.forEach(([dx, w], i) => ctx.fillRect(x + dx, y + i, w, 1));
+		ctx.fillStyle = "#F1E2C4";
+		rows.forEach(([dx, w], i) => {
+			if (i > 9) ctx.fillRect(x + dx, y + i, w, 1);
+		});
+		ctx.fillStyle = pal.base;
+		ctx.fillRect(x - 4, 51, 3, 2);
+		ctx.fillRect(x + 2, 49, 2, 2);
+		ctx.fillRect(x + 3, 55, 3, 2);
+		ctx.fillRect(x - 5, 57, 2, 2);
+		if (p > .42) {
+			ctx.fillStyle = "#6B5B4A";
+			const cx = x;
+			ctx.fillRect(cx - 1, 52, 2, 1);
+			ctx.fillRect(cx - 3, 53, 2, 1);
+			ctx.fillRect(cx + 1, 53, 2, 1);
+			ctx.fillRect(cx - 1, 54, 2, 1);
+			ctx.fillRect(cx - 2, 55, 2, 1);
+			ctx.fillRect(cx + 1, 55, 2, 1);
+			if (p > .6) {
+				ctx.fillRect(cx - 4, 56, 2, 1);
+				ctx.fillRect(cx - 2, 56, 1, 1);
+				ctx.fillRect(cx + 2, 56, 2, 1);
+				ctx.fillRect(cx + 2, 57, 1, 1);
+			}
+		}
+	}
+	// ../../root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1d9e-17cf64efc000/preview-build/entry.ts
+	window.Pix = {
+		drawPortrait,
+		drawCreature,
+		drawBackdrop,
+		drawEgg,
+		preloadSprites,
+		spritesReady,
+		PAL,
+		SPECIES,
+		SPECIES_IDS,
+		SPECIES_IDS_BY_WORLD,
+		speciesName,
+		WORLDS
+	};
+})();
+</script>
+<script>
+(function(){
+  var Pix = window.Pix;
+  var ZH = {
+    appName:"口袋小屋",tag:"完成事项，陪它长大",petName:'小团<span class="lv">Lv.4 · 幼体</span>',petName2:"小团",
+    expBadge:"EXP",expVal:"260 / 280",expHint:"再完成 2 件事到 Lv.5",speech:"请多关照，我会慢慢长大的。",
+    statusTitle:"状态",satiety:"饱食",mood:"心情",clean:"清洁",
+    wSatiety:"吃得很饱",wMood:"很开心",wClean:"干干净净",
+    feed:"喂食",play:"玩耍",cleanBtn:"清洁",
+    tabCurrent:"当前伙伴",tabDex:"图鉴",tabHistory:"回忆录",evoAt:"进化于 2026-12-15",
+    growthTitle:"成长形态",s1:"芽团",s2:"叶角兽",currentTag:"当前",lockLv:"Lv.12 解锁",
+    days:"陪伴天数",done:"陪伴完成事项",careN:"累计照料次数",newPal:"养一只新伙伴",
+    newPalHint:"满级毕业的伙伴会存入回忆录；确认后当前伙伴将被替换。",
+    dexTitle:"伙伴图鉴",dexCount:"2 / 7",worldOrigin:"最初的小屋",worldPokemon:"宝可梦世界",
+    historyTitle:"回忆录 · 3 位伙伴",historyHint:"图鉴记录集齐了哪些物种，回忆录记下你养过的每一只。",
+    historyTasks:"完成待办",historyDays:"陪伴天数",historyCare:"照料",
+    m1:"小团 · 芽团",m1meta:"来自最初的小屋 · 毕业 2026-12-10",
+    m2:"妙蛙种子",m2meta:"来自宝可梦世界 · 毕业 2026-11-28",
+    m3:"炭团",m3meta:"来自最初的小屋 · 毕业 2026-11-02",
+    welcome:"先选一只陪你",pickWorld:"选择世界包",pickPal:"先选一只伙伴",nameLabel:"给它起个名字",
+    nameHint:"1–8 个字",namePh:"留空就用它的名字",hatchBtn:"孵化",
+    settingsTitle:"设置",remindLabel:"每天提醒一次",remindDesc:"打开后每天最多一条，只在你当天没来过时提醒。",
+    soundLabel:"音效",soundDesc:"点击、进食、升级与进化的 8-bit 短音。",
+    dataLabel:"养成数据",dataDesc:"名字、等级、形态与照料记录保存在 NextTodo 的插件数据中，随账号同步。",
+    privacy:"本插件只读取事项与完成记录，不联网，不修改你的事项，也不做任何统计上报。",
+    panelTitle:"接下来 · 快速照料",panelPet:"小团 · Lv.4 · 幼体",panelPet2:"小团 · Lv.5 · 成长期",
+    panelSay:"晒着太阳，状态很好。",panelDetail:"完成这件事，小团 +10 经验 · 距 Lv.6 还差 6 件",
+    confirmTitle:"养一只新伙伴？",confirmDesc:"开始前，先确认这几件事：",confirmAck:"我已了解，继续",
+    confirmCancel:"再想想",confirmGo:"去选伙伴"
+  };
+  var EN = {
+    appName:"Pocket Den",tag:"Finish tasks, help it grow",petName:'Sprout<span class="lv">Lv.4 · Baby</span>',petName2:"Sprout",
+    expBadge:"EXP",expVal:"260 / 280",expHint:"2 more tasks to Lv.5",speech:"Please take good care of me. I'll grow slowly.",
+    statusTitle:"Status",satiety:"Fullness",mood:"Mood",clean:"Clean",
+    wSatiety:"Well fed",wMood:"So happy",wClean:"Sparkling",
+    feed:"Feed",play:"Play",cleanBtn:"Wash",
+    tabCurrent:"Current pal",tabDex:"Dex",tabHistory:"Memories",evoAt:"Evolved 2026-12-15",
+    growthTitle:"Growth stages",s1:"Sprout",s2:"Leafhorn",currentTag:"Now",lockLv:"Lv.12 locked",
+    days:"Days together",done:"Tasks done",careN:"Care actions",newPal:"Raise a new pal",
+    newPalHint:"Graduated pals go to Memories; confirming replaces your current pal.",
+    dexTitle:"Companion dex",dexCount:"2 / 7",worldOrigin:"The First Home",worldPokemon:"Pokémon World",
+    historyTitle:"Memories · 3 pals",historyHint:"The dex tracks which species you've graduated; Memories keeps every pal you've raised.",
+    historyTasks:"Tasks",historyDays:"Days",historyCare:"Care",
+    m1:"Sprout · Sprout",m1meta:"From The First Home · Grad. 2026-12-10",
+    m2:"Bulbasaur",m2meta:"From Pokémon World · Grad. 2026-11-28",
+    m3:"Ember",m3meta:"From The First Home · Grad. 2026-11-02",
+    welcome:"Pick one to stay with you",pickWorld:"Choose a world pack",pickPal:"Pick a companion first",
+    nameLabel:"Give it a name",nameHint:"1–8 characters",namePh:"Leave blank to use its own name",hatchBtn:"Hatch",
+    settingsTitle:"Settings",remindLabel:"Daily reminder",remindDesc:"At most one per day, only when you haven't visited.",
+    soundLabel:"Sound",soundDesc:"8-bit blips for taps, meals, level-ups and evolution.",
+    dataLabel:"Save data",dataDesc:"Name, level, form and care records are stored in NextTodo plugin data and sync with your account.",
+    privacy:"This plugin only reads tasks and completion records. No network, no changes to your tasks, no analytics.",
+    panelTitle:"Up next · quick care",panelPet:"Sprout · Lv.4 · Baby",panelPet2:"Sprout · Lv.5 · Grower",
+    panelSay:"Basking in the sun, feeling good.",panelDetail:"Finish this: Sprout +10 XP · 6 more to Lv.6",
+    confirmTitle:"Raise a new pal?",confirmDesc:"Before you start, please confirm these:",confirmAck:"I understand, continue",
+    confirmCancel:"Not yet",confirmGo:"Pick a pal"
+  };
+  var confirmItemsZH=["满级毕业的伙伴会存入回忆录，随时可以回看。","还没毕业的伙伴不会留档，确认后就没了。","确认后当前伙伴立即结束陪伴，开始挑选新伙伴。","新伙伴从 Lv.1 开始，陪伴数据重新累积。"];
+  var confirmItemsEN=["Graduated pals are kept in Memories, so you can revisit them anytime.","Pals that haven't graduated aren't kept — they're gone once you confirm.","Confirming ends the current pal's companionship and starts picking a new one.","Your new pal starts at Lv.1 with fresh companion stats."];
+  var lang='zh', D=lang==='zh'?ZH:EN;
+
+  function applyI18n(){
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      var k=el.getAttribute('data-i18n'); if(D[k]!==undefined) el.innerHTML=D[k];
+    });
+    var np=document.querySelector('[data-i18n-val="namePh"]'); if(np) np.value=D.namePh;
+    var list=document.getElementById('confirmList'); list.innerHTML='';
+    (lang==='zh'?confirmItemsZH:confirmItemsEN).forEach(function(t){var li=document.createElement('li');li.textContent=t;list.appendChild(li)});
+  }
+
+  function paint(){
+    if(!Pix||!Pix.spritesReady()){ setTimeout(paint,80); return; }
+    applyI18n();
+
+    // EXP cells
+    var cells=document.getElementById('expCells'); cells.innerHTML='';
+    for(var i=0;i<10;i++){var it=document.createElement('i');if(i<9)it.className='fill';else it.className='half';cells.appendChild(it)}
+
+    // stat bars + icons
+    var bars={satiety:9,mood:8,clean:7};
+    Object.keys(bars).forEach(function(k){
+      var wrap=document.querySelector('[data-bar="'+k+'"]'); wrap.innerHTML='';
+      for(var i=0;i<10;i++){var it=document.createElement('i');if(i<bars[k])it.className='on';wrap.appendChild(it)}
+    });
+
+    // home stage backdrop
+    var homeStage=document.getElementById('homeStage');
+    Pix.drawBackdrop(homeStage.getContext('2d'), true, 0, null);
+    // draw pet in center of stage (scale 2.1)
+    var hctx=homeStage.getContext('2d');
+    Pix.drawCreature(hctx, 80-14, 80-28-2, 'sprout', 2, {expr:'normal'});
+
+    // hatch stage
+    var hs=document.getElementById('hatchStage');
+    Pix.drawBackdrop(hs.getContext('2d'), false, 0, null);
+    Pix.drawEgg(hs.getContext('2d'), 0.5, 'sprout');
+
+    // portraits
+    Pix.drawPortrait(document.getElementById('archBig'),'sprout',2,{expr:'normal'});
+    Pix.drawPortrait(document.getElementById('modalBgPet'),'sprout',2,{expr:'normal'});
+    Pix.drawPortrait(document.getElementById('confirmArt'),'sprout',3,{expr:'happy'});
+
+    // stat icons
+    function simpleIcon(cv,type){
+      var c=cv.getContext('2d'); c.clearRect(0,0,16,16);
+      c.imageSmoothingEnabled=false;
+      var map={satiety:['e08a3c','#E08A3C'],mood:['d98096','#D98096'],clean:['5b8fb0','#5B8FB0'],feed:['e08a3c','#E08A3C'],play:['d98096','#D98096'],clean2:['5b8fb0','#5B8FB0']};
+      var rgb=hexToRgb(map[type][1]);
+      // tiny pixel glyphs
+      var glyphs={
+        satiety:['..####..','.#....#.','#..##..#','#......#','#..##..#','.#....#.','..####..'],
+        mood:['.#....#.','#..##..#','#......#','#..##..#','#......#','.#....#.','..####..'],
+        clean:['...##...','..####..','.######.','########','.######.','..####..','...##...'],
+        feed:['....##..','...####.','..#####.','.######.','.######.','..####..','...##...'],
+        play:['.##.....','.###....','.####...','.#####..','.####...','.###....','.##.....'],
+        clean2:['...##...','..####..','.######.','########','.######.','..####..','...##...']
+      };
+      var g=glyphs[type];
+      for(var y=0;y<g.length;y++)for(var x=0;x<g[y].length;x++)if(g[y][x]==='#'){c.fillStyle=map[type][1];c.fillRect(x+4,y+4,1,1)}
+    }
+    function hexToRgb(){return null}
+    document.querySelectorAll('.statIco').forEach(function(cv){simpleIcon(cv,cv.dataset.ico)});
+    document.querySelectorAll('.careIco').forEach(function(cv){simpleIcon(cv,cv.dataset.ico)});
+
+    // growth stages
+    document.querySelectorAll('.stgCanvas').forEach(function(cv){Pix.drawPortrait(cv,cv.dataset.sp,+cv.dataset.stage,{expr:'normal'})});
+    // history
+    document.querySelectorAll('.memCanvas').forEach(function(cv){Pix.drawPortrait(cv,cv.dataset.sp,3,{expr:'happy'})});
+    // panel
+    document.querySelectorAll('.panelCanvas').forEach(function(cv){Pix.drawPortrait(cv,cv.dataset.sp,2,{expr:'normal'})});
+
+    // dex groups
+    function fillDex(el,ids,done){el.innerHTML='';ids.forEach(function(id){
+      var d=done.indexOf(id)>=0; var it=document.createElement('div');it.className='dex-item'+(d?'':' locked');
+      var cv=document.createElement('canvas');cv.width=46;cv.height=46;
+      if(d)Pix.drawPortrait(cv,id,3,{expr:'happy'});else Pix.drawPortrait(cv,id,3,{sil:true});
+      var nm=document.createElement('div');nm.className='dn';nm.textContent=d?Pix.speciesName(id,3,lang):'？？？';
+      var dd=document.createElement('div');dd.className='dd';dd.textContent=d?'已毕业':'未解锁';
+      it.appendChild(cv);it.appendChild(nm);it.appendChild(dd);el.appendChild(it);
+    })}
+    fillDex(document.getElementById('dexOrigin'),['sprout','ember','aqua'],['sprout','ember']);
+    fillDex(document.getElementById('dexPoke'),Pix.SPECIES_IDS_BY_WORLD.pokemon,['bulba']);
+
+    // hatch world pack previews
+    function fillPack(el,world){el.innerHTML='';Pix.SPECIES_IDS_BY_WORLD[world].forEach(function(id){
+      var cv=document.createElement('canvas');cv.width=26;cv.height=26;Pix.drawPortrait(cv,id,1,{expr:'normal'});el.appendChild(cv);
+    })}
+    fillPack(document.querySelector('[data-pack="origin"]'),'origin');
+    fillPack(document.querySelector('[data-pack="pokemon"]'),'pokemon');
+
+    // species picker (origin world, 3)
+    var picks=document.getElementById('picks');picks.innerHTML='';
+    [['sprout','草','芽团','Lv.5 叶角兽<br>Lv.12 粪冠兽'],['ember','火','炭团','Lv.5 焰尾兽<br>Lv.12 炎冠兽'],['aqua','水','泡团','Lv.5 浪鳍兽<br>Lv.12 潮冠兽']].forEach(function(p,idx){
+      var el=document.createElement('div');el.className='pick'+(idx===0?' on':'');
+      el.innerHTML='<span class="el">'+p[1]+'</span><span class="ck">✓</span>';
+      var cv=document.createElement('canvas');cv.width=56;cv.height=56;Pix.drawPortrait(cv,p[0],1,{expr:'normal'});
+      var nm=document.createElement('div');nm.className='pn';nm.textContent=p[2];
+      var ev=document.createElement('div');ev.className='pe';ev.innerHTML=p[3];
+      el.appendChild(cv);el.appendChild(nm);el.appendChild(ev);picks.appendChild(el);
+    });
+  }
+
+  // nav switching
+  document.querySelectorAll('.nav-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('on')});
+      btn.classList.add('on');
+      var p=btn.dataset.page;
+      document.querySelectorAll('.pages').forEach(function(s){s.classList.toggle('on',s.dataset.page===p)});
+      document.getElementById('screen').scrollTop=0;
+    });
+  });
+  // archive tabs inside current/dex/history
+  document.querySelectorAll('.tabs .tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      var sec=tab.closest('.pages'); var idx=Array.prototype.indexOf.call(sec.querySelectorAll('.tab'),tab);
+      var map=['current','dex','history']; var target=map[idx];
+      document.querySelectorAll('.pages').forEach(function(s){s.classList.toggle('on',s.dataset.page===target)});
+      document.getElementById('screen').scrollTop=0;
+    });
+  });
+  document.getElementById('langBtn').addEventListener('click',function(){
+    lang=lang==='zh'?'en':'zh'; D=lang==='zh'?ZH:EN; paint();
+  });
+
+  if(Pix && Pix.preloadSprites){ Pix.preloadSprites().then(function(){ paint(); }); } else { paint(); }
+})();
+</script>
+</body>
+</html>

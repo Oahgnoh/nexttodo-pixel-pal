@@ -1,0 +1,286 @@
+/* The compact card at the top of 接下来: a 48px portrait, one status line and one quick care button. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+}
+
+/* Same as NextTodo: dragging and double taps don't select the interface; fields do. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ==========================================================================
+   Pixel corners: still follow the theme's radii, but cap them so the 2px
+   pixel frames never turn into pills on a roomy theme (the default ships
+   18px cards and 12px buttons). A tighter theme still pulls every corner in
+   with it, because each cap is min() over the theme's own variable.
+   ========================================================================== */
+:root {
+  --pd-space: var(--nt-space, 16px);
+  --pd-radius: min(var(--nt-radius), 10px);
+  --pd-radius-small: min(var(--nt-radius-small), 7px);
+  --pd-radius-button: min(var(--nt-radius-button), 8px);
+}
+
+/* Host components draw their own corners from the --nt- variables: hand them
+   the capped copies (resolved on :root, so no self-reference cycle). */
+nt-card {
+  --nt-radius: var(--pd-radius);
+}
+nt-button,
+nt-segmented {
+  --nt-radius-button: var(--pd-radius-button);
+}
+nt-time {
+  --nt-radius-small: var(--pd-radius-small);
+}
+
+.pn-in {
+  padding: calc(var(--pd-space) * 0.625) calc(var(--pd-space) * 0.75);
+}
+
+.pn-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.625);
+}
+
+.pn-pet {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pd-radius-button);
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--nt-primary) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 /
+      6px 6px,
+    var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 30%, transparent);
+  cursor: pointer;
+}
+
+.pn-pet canvas {
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+
+.pn-pet:active {
+  transform: scale(0.94);
+}
+
+.pn-pet:focus-visible {
+  outline: 2px solid var(--nt-primary);
+  outline-offset: 2px;
+}
+
+.pn-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pn-name {
+  font-size: calc(var(--nt-font-size, 15px) * 0.933);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--nt-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pn-line {
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  line-height: 1.4;
+  color: var(--nt-text-variant);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Quick care is a NextTodo button; only its slot in the row is ours. */
+.pn-row nt-button#quick {
+  flex: 0 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pn-pet {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------ tray panel */
+
+.pt-in {
+  padding: calc(var(--pd-space) * 0.625) calc(var(--pd-space) * 0.75) calc(var(--pd-space) * 0.75);
+}
+
+.pt-top {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.5625);
+}
+
+.pt-pet {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pd-radius-button);
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--nt-primary) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 /
+      6px 6px,
+    var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 30%, transparent);
+  cursor: pointer;
+}
+
+.pt-pet canvas {
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+
+.pt-pet:active {
+  transform: scale(0.94);
+}
+
+.pt-pet:focus-visible {
+  outline: 2px solid var(--nt-primary);
+  outline-offset: 2px;
+}
+
+.pt-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pt-name {
+  font-size: calc(var(--nt-font-size, 15px) * 0.9);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--nt-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-line {
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  line-height: 1.35;
+  color: var(--nt-text-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-stats {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: calc(var(--pd-space) * 0.4375);
+  row-gap: calc(var(--pd-space) * 0.3125);
+  align-items: center;
+  margin: calc(var(--pd-space) * 0.5625) 0 calc(var(--pd-space) * 0.625);
+}
+
+.pt-stat {
+  display: contents;
+}
+
+.pt-sname {
+  font-size: calc(var(--nt-font-size, 15px) * 0.767);
+  color: var(--nt-text-variant);
+  white-space: nowrap;
+}
+
+.pt-segs {
+  --c: var(--nt-primary);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+.pt-segs[data-seg="satiety"] {
+  --c: var(--nt-chart-2);
+}
+
+.pt-segs[data-seg="mood"] {
+  --c: var(--nt-chart-5);
+}
+
+.pt-segs[data-seg="clean"] {
+  --c: var(--nt-chart-1);
+}
+
+.pt-segs i {
+  height: 8px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--c) 12%, var(--nt-surface-container));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 11%, transparent);
+}
+
+.pt-segs i.on {
+  background: var(--c);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--nt-surface) 36%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--nt-text) 16%, transparent);
+}
+
+.pt-segs.low {
+  --c: var(--nt-error);
+}
+
+.pt-segs.low + .pt-sword {
+  color: var(--nt-error);
+  font-weight: 600;
+}
+
+.pt-sword {
+  min-width: 64px;
+  max-width: 104px;
+  text-align: right;
+  font-size: calc(var(--nt-font-size, 15px) * 0.733);
+  color: var(--nt-text-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quick care is a NextTodo button stretched across the tray card. */
+.pt-in nt-button#quick {
+  display: flex;
+}
+
+
+/* ---------------------------------------------------------- detail panel */
+
+.dt {
+  margin: 0;
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  line-height: 1.5;
+  color: var(--nt-text-variant);
+}

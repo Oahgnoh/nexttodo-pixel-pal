@@ -1,0 +1,88 @@
+// Runs while NextTodo is open: keeps the daily reminder in order and answers the agent's two actions.
+import type { Json } from "@nexttodo/plugin";
+import { MAX_LEVEL, TASK_XP, performCare, readSnapshot, threshold, type CareAction } from "./core";
+import { ui } from "./i18n";
+import { syncReminders } from "./reminders";
+import { SPECIES, type Lang } from "./species";
+
+const lang = (): Lang => nt.context.language;
+
+function keepReminders() {
+  void syncReminders(Date.now(), lang()).catch(() => undefined);
+}
+
+async function status() {
+  const l = lang();
+  const snap = await readSnapshot(Date.now(), l);
+  const pet = snap.pet;
+  if (!pet) return { hatched: false };
+  const d = snap.derived;
+  return {
+    hatched: true,
+    name: pet.name,
+    species: pet.species,
+    stage: d.stage,
+    stageName: ui(l).home.stageNames[d.stage - 1],
+    level: d.level,
+    xp: d.totalXp,
+    nextThreshold: d.nextThreshold,
+    satiety: d.satiety,
+    mood: d.mood,
+    clean: d.clean,
+    careToday: { feed: d.today.feed, play: d.today.play, clean: d.today.clean },
+    evolvedAt: pet.evolvedAt,
+    seenStage: pet.seenStage,
+    maxLevel: MAX_LEVEL,
+    xpPerTask: TASK_XP,
+    nextEvolution: d.stage >= 3 ? null : { stage: (d.stage + 1) as 2 | 3, atLevel: d.stage + 1 === 2 ? 5 : 12, atXp: threshold(d.stage + 1 === 2 ? 5 : 12) }
+  };
+}
+
+nt.actions.handle("pet_status", async () => (await status()) as unknown as Json);
+
+nt.actions.handle("care_pet", async (args): Promise<Json> => {
+  const action = args.action as CareAction | "pat";
+  const l = lang();
+  if (action === "pat") {
+    const snap = await readSnapshot(Date.now(), l);
+    const pet = snap.pet;
+    if (!pet) return { ok: false, reason: "not_hatched" } as unknown as Json;
+    return { ok: true, action: "pat", name: pet.name, line: SPECIES[pet.species].lines[l].pat[0] } as unknown as Json;
+  }
+  if (action !== "feed" && action !== "play" && action !== "clean") {
+    throw new Error('action must be "feed", "play", "clean" or "pat"');
+  }
+  const res = await performCare(action, Date.now(), { lang: l });
+  if (!res.ok) {
+    if (res.reason === "not_hatched") return { ok: false, reason: "not_hatched" } as unknown as Json;
+    if (res.reason === "daily_limit") {
+      const summary = l === "en" ? "That care is used up for today — try again tomorrow." : "今天这次已经用完了，明天再来。";
+      return { ok: false, action, reason: "daily_limit", summary } as unknown as Json;
+    }
+    return { ok: false, action, reason: "cooldown", remainingSeconds: res.remainingSeconds ?? 0 } as unknown as Json;
+  }
+  return {
+    ok: true,
+    action,
+    satiety: res.satiety,
+    mood: res.mood,
+    clean: res.clean,
+    xp: res.xp,
+    level: res.level,
+    stage: res.stage,
+    careToday: res.careToday
+  } as unknown as Json;
+});
+
+// Reminder upkeep: on start, when the app comes back to the front, when it gets back online, and once a minute.
+keepReminders();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") keepReminders();
+});
+window.addEventListener("online", keepReminders);
+window.setInterval(keepReminders, 60_000);
+nt.on("notification", keepReminders);
+nt.on("context", () => {
+  // Language or theme changed: reschedule so the text follows the new language.
+  keepReminders();
+});

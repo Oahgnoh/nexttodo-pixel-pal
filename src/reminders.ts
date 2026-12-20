@@ -1,0 +1,91 @@
+// Daily reminder scheduling: at most one notification a day, only when the user hasn't opened Pocket Den that day.
+import { dayStr, PET_KEY, readSettings, STATE_KEY } from "./core";
+import { fmt, ui, type Lang } from "./i18n";
+
+export const REMINDER_PREFIX = "pet-daily-";
+const DAYS_AHEAD = 7;
+
+function atTime(day: string, time: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  return new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
+}
+
+function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + n);
+  return dayStr(dt);
+}
+
+async function readRaw(key: string): Promise<Record<string, unknown> | null> {
+  try {
+    const v = await nt.storage.get(key);
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Brings this device's scheduled reminders in line with the settings: fills the next 7 days, drops the rest.
+ * Safe to call as often as wanted: ids are fixed per day, so re-scheduling replaces instead of piling up.
+ */
+export async function syncReminders(now = Date.now(), lang: Lang = nt.context.language): Promise<void> {
+  if (!nt.context.can?.notify) return;
+  let scheduled: { id: string; at: number }[] = [];
+  try {
+    scheduled = await nt.notify.list();
+  } catch {
+    return;
+  }
+  const mine = scheduled.filter((n) => n.id.startsWith(REMINDER_PREFIX));
+  const cancel = async (id: string) => {
+    try {
+      await nt.notify.cancel(id);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const settings = await readSettings();
+  const pet = await readRaw(PET_KEY);
+  if (!settings.reminderOn || !pet || typeof pet.name !== "string") {
+    await Promise.all(mine.map((n) => cancel(n.id)));
+    return;
+  }
+  const state = await readRaw(STATE_KEY);
+  const today = dayStr(now);
+  const visitedToday = state?.lastVisitDate === today;
+  const text = ui(lang).notice;
+  const desired = new Map<string, number>();
+  for (let i = 0; i < DAYS_AHEAD; i++) {
+    const day = addDays(today, i);
+    if (i === 0 && visitedToday) continue;
+    const at = atTime(day, settings.reminderTime);
+    if (at <= now) continue;
+    desired.set(REMINDER_PREFIX + day, at);
+  }
+
+  for (const n of mine) {
+    if (!desired.has(n.id)) await cancel(n.id);
+  }
+  const existing = new Map(mine.map((n) => [n.id, n.at]));
+  for (const [id, at] of desired) {
+    if (existing.get(id) === at) continue;
+    try {
+      await nt.notify.schedule({ id, at, title: text.title, body: fmt(text.body, { name: pet.name }), card: false });
+    } catch {
+      /* notify may be refused on this device; the rest of the plugin works regardless */
+    }
+  }
+}
+
+/** The user opened Pocket Den today: today's reminder is no longer wanted. */
+export async function cancelTodayReminder(now = Date.now()): Promise<void> {
+  if (!nt.context.can?.notify) return;
+  try {
+    await nt.notify.cancel(REMINDER_PREFIX + dayStr(now));
+  } catch {
+    /* ignore */
+  }
+}

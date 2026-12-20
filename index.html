@@ -1,0 +1,200 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+  </head>
+  <body>
+    <main id="app" class="shell">
+      <!-- 孵化引导 -->
+      <section id="viewHatch" class="view hatch" hidden>
+        <header class="brandbar">
+          <span class="cart" aria-hidden="true"></span>
+          <div class="b-id">
+            <span class="b-name" id="hatchBrandName"></span>
+            <span class="b-tag" id="hatchBrandTag"></span>
+          </div>
+          <span class="b-right">NEW GAME</span>
+        </header>
+        <div class="hatch-copy">
+          <h1 id="hatchTitle" class="title"></h1>
+          <p id="hatchSub" class="sub"></p>
+        </div>
+        <!-- 控制行：世界按钮 + 简化名字输入框 -->
+        <div class="hatch-controls">
+          <nt-button id="worldBtn" variant="tonal" aria-haspopup="dialog" aria-expanded="false">
+            <span id="worldBtnName"></span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </nt-button>
+          <div class="name-field">
+            <input id="nameInput" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
+            <small id="nameErr" class="err" role="alert"></small>
+          </div>
+        </div>
+        <!-- 宠物选择卡片 -->
+        <div id="cards" class="cards" role="radiogroup"></div>
+        <nt-button id="hatchBtn" disabled><span id="hatchLabel"></span></nt-button>
+      </section>
+
+      <!-- 主页面 -->
+      <section id="viewHome" class="view" hidden>
+        <header class="head">
+          <div class="head-row">
+            <h1 id="title" class="title"></h1>
+            <nt-button id="openArchive" variant="tonal">
+              <svg class="arch-ico" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path fill="currentColor" d="M5 2h6v1H5z M4 3h8v1H4z M3 4h10v11H3z M5 6h6v1H5z M5 9h6v1H5z M5 12h4v1H5z"/>
+              </svg>
+              <span id="archiveLabel"></span>
+            </nt-button>
+          </div>
+          <div id="xpBar" class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+          <div class="head-foot">
+            <small id="xpValue" class="hint num"></small>
+            <small id="xpHint" class="hint"></small>
+          </div>
+        </header>
+
+        <div class="stageWrap game-screen">
+          <canvas id="stage" class="stage" width="160" height="100" role="img" tabindex="0"></canvas>
+          <div id="bubble" class="bubble" hidden></div>
+          <div id="floats" class="floats" aria-hidden="true"></div>
+        </div>
+        <p id="srStatus" class="sr-only" aria-live="polite"></p>
+
+        <div class="section-head"><h2 id="statusTitle" class="sec-title"></h2><span class="sec-num">STATUS</span></div>
+        <nt-card class="stats">
+          <div class="pad">
+            <div class="stat" data-stat="satiety">
+              <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
+              <span class="sname"></span>
+              <div class="segs" data-seg="satiety"></div>
+              <span class="sword" data-word="satiety"></span>
+            </div>
+            <div class="stat" data-stat="mood">
+              <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
+              <span class="sname"></span>
+              <div class="segs" data-seg="mood"></div>
+              <span class="sword" data-word="mood"></span>
+            </div>
+            <div class="stat" data-stat="clean">
+              <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
+              <span class="sname"></span>
+              <div class="segs" data-seg="clean"></div>
+              <span class="sword" data-word="clean"></span>
+            </div>
+          </div>
+        </nt-card>
+
+        <div class="cares" role="group" id="cares">
+          <button class="care" id="care-feed" type="button" data-action="feed">
+            <canvas class="cico" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="clabel"></span>
+            <span class="csub"></span>
+          </button>
+          <button class="care" id="care-play" type="button" data-action="play">
+            <canvas class="cico" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="clabel"></span>
+            <span class="csub"></span>
+          </button>
+          <button class="care" id="care-clean" type="button" data-action="clean">
+            <canvas class="cico" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="clabel"></span>
+            <span class="csub"></span>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- 成长档案 -->
+      <section id="viewArchive" class="view" hidden>
+        <nt-segmented id="archTabs" value="current">
+          <option id="tabCurrent" value="current"></option>
+          <option id="tabDex" value="dex"></option>
+          <option id="tabHistory" value="history"></option>
+        </nt-segmented>
+        <div id="paneCurrent" class="arch-pane" role="tabpanel">
+          <div class="arch-hero">
+            <div class="arch-ava">
+              <canvas id="archBig" class="portrait big" aria-hidden="true"></canvas>
+            </div>
+            <div class="arch-id">
+              <h1 id="archName" class="title"></h1>
+              <small id="archLevel" class="hint"></small>
+              <small id="archEvo" class="evo-tag"></small>
+            </div>
+          </div>
+          <div class="section-head"><h2 id="dexLabel" class="sec-title"></h2><span class="sec-num">STAGES</span></div>
+          <nt-card class="dex-card">
+            <div class="pad">
+              <div id="dex" class="dex"></div>
+            </div>
+          </nt-card>
+          <div class="grid2">
+            <div class="fact"><span class="flabel" id="factDaysL"></span><strong id="factDays" class="fval"></strong></div>
+            <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
+            <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
+          </div>
+          <div class="arch-newpal">
+            <nt-button id="newPalBtn" variant="tonal"></nt-button>
+            <small id="newPalHint" class="newpal-hint"></small>
+          </div>
+        </div>
+        <div id="paneDex" class="arch-pane" role="tabpanel" hidden>
+          <div class="section-head"><h2 id="codexLabel" class="sec-title"></h2><span class="sec-num">DEX</span></div>
+          <div class="dex-progress"><span class="track"><i id="dexProgressFill"></i></span><span class="pct" id="dexProgressPct">0%</span></div>
+          <nt-card class="dex-card codex-card">
+            <div class="pad">
+              <div id="codexWorlds" class="codex-worlds"></div>
+            </div>
+          </nt-card>
+        </div>
+        <div id="paneHistory" class="arch-pane" role="tabpanel" hidden>
+          <div class="section-head"><h2 id="historyLabel" class="sec-title"></h2><span class="sec-num">MEMORY</span></div>
+          <p id="historyHint" class="history-hint"></p>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- 世界选择弹层 -->
+      <div id="worldOverlay" class="modal-overlay" hidden>
+        <div class="modal-card world-modal" role="dialog" aria-modal="true" aria-labelledby="worldModalTitle">
+          <h2 id="worldModalTitle" class="modal-title"></h2>
+          <div id="hatchWorlds" class="hatch-packs" role="radiogroup"></div>
+          <nt-button id="worldClose" variant="tonal"></nt-button>
+        </div>
+      </div>
+
+      <!-- 养新伙伴确认弹层 -->
+      <div id="newPalOverlay" class="modal-overlay" hidden>
+        <div class="modal-card confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+          <h2 id="confirmTitle" class="modal-title"></h2>
+          <p id="confirmDesc" class="modal-desc"></p>
+          <ul id="confirmList" class="confirm-list"></ul>
+          <label class="confirm-check">
+            <input id="confirmAck" type="checkbox" />
+            <span id="confirmAckLabel" class="confirm-check-label"></span>
+          </label>
+          <div class="modal-actions">
+            <nt-button id="confirmCancel" variant="tonal"></nt-button>
+            <nt-button id="confirmGo" disabled></nt-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 毕业弹层 -->
+      <div id="gradOverlay" class="modal-overlay" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gradTitle">
+          <canvas id="gradArt" class="modal-art" width="112" height="80" aria-hidden="true"></canvas>
+          <h2 id="gradTitle" class="modal-title"></h2>
+          <p id="gradDesc" class="modal-desc"></p>
+          <div id="gradDex" class="modal-dex" aria-hidden="true"></div>
+          <div class="modal-actions">
+            <nt-button id="gradNext"></nt-button>
+            <nt-button id="gradStay" variant="tonal"></nt-button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

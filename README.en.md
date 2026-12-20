@@ -1,0 +1,44 @@
+# 口袋小屋 · Pocket Den
+
+[中文](README.md)
+
+A pixel companion that lives inside NextTodo: every task you finish earns it 10 XP and a little mood, and feeding, playing and cleaning help it grow from a hatchling into its final form.
+Nothing bad happens if you forget it, its stats never drop below 20, and its name and growth data stay in NextTodo's plugin data.
+
+## How it plays
+
+- **Hatch & world packs**: on first open, pick a "world pack" on the hatch screen — The First Home has three original pals (Sprout, Ember, Aqua), while the Pokémon World has Bulbasaur, Charmander, Squirtle and Pikachu (three stages each). World packs are minimal cards with just the world name and avatar previews, laid out in a wrapping grid, so adding a future world is just another card; your last choice is remembered. Pick a pack and only that world's pals show below — then choose one and give it a name.
+- **Raise the next / start over**: tapping "Raise a new pal" on the "Current pal" page first opens a confirmation sheet listing the reminders (graduated pals go to Memories, ungraduated ones aren't kept, confirming replaces the pal right away, and the new pal starts at Lv.1); you must tick "I understand" to continue. "Raise the next one" in the graduation celebration goes straight there. **On confirmation**, the old pal is saved into Memories and cleared immediately, then the world-pack chooser opens; the hatch screen only picks the new pal — no "back out until hatch" rule. Cancelling the confirmation changes nothing.
+- **Grow & graduate**: finishing a task gives +10 XP. A hatchling evolves at Lv.5 and again at Lv.12, with a short scene each time; at Lv.12 it **graduates** (about 154 tasks). Reaching max level plays a combined "evolve + graduate" scene and opens a celebration.
+- **Collection dex**: each time a companion graduates, its species is lit once in the dex; raising a new pal never clears it. The dex groups species by world (The First Home / Pokémon World). Graduate all 7 species to become a Dex Master.
+- **Care**: Feed +30 satiety (3 h cooldown, 4 a day), Play +25 mood (1 h cooldown, 4 a day), Clean +40 clean (6 h cooldown, 2 a day). Each care action also gives +5 XP.
+- **Play**: tap, pat, or pick it up and drop it back on its mat — it reacts to all of it, and naps at night.
+- **Nearby**: see and care for it from the Up Next card, the tray panel and the task detail line; your agent can also check on it and care for it.
+- **Archive**: three tabs — "Current pal", "Dex" and "Memories". Current pal shows growth stages (the current species' three forms), plus three figures — days together, tasks done together and care actions — with the evolution date as a small line under the level; the "Raise a new pal" button lives only on this tab. Dex shows each world's species collection progress. Memories keeps a separate memory for every **graduated** companion — portrait, name, species and world, graduation date, plus the tasks it helped you finish, days together and care actions. Raising the same species twice leaves two records, newest first. A memory's tasks/days/care are frozen to the last interaction the moment you confirm raising the next pal.
+
+## Reminders and privacy
+
+- The daily reminder is off by default. When on, it sends at most one a day at 20:00, and only on days you haven't opened Pixel Pal.
+- The plugin only reads your tasks and completion records. It never goes online, changes your tasks, or collects any analytics.
+
+## Install
+
+1. In NextTodo, go to Settings → Plugins → Add plugin → Install from file and pick `dist/plugin.zip`.
+2. Or push the repo to GitHub, tag a release, and paste the repository URL in Add plugin.
+
+## Development
+
+Requires Node.js 22.12 or newer.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Rebuilds on change and serves `http://127.0.0.1:5174` for NextTodo's developer mode |
+| `npm run build` | Type-checks and writes `dist/plugin.zip` |
+| `npm run check` | Checks the package; `-- --strict` also fails on guideline warnings |
+
+Pages live in the root `*.html` files and `src/`: `src/core.ts` is the single source of truth for numbers and saved data, `src/sprites.ts` draws the pixel art, `src/background.ts` handles the daily reminder and agent actions. The UI uses NextTodo's components (`<nt-card>`, `<nt-button>`, `<nt-switch>`) and `--nt-` theme variables, so it follows NextTodo's theme, dark mode and language.
+
+## Assets and license
+
+- Plugin code: MIT.
+- Pokémon world sprites come from [PokéSprite](https://github.com/msikma/pokesprite) (Gen 7 box sprites; repository code MIT), then processed — cropped, outlines recoloured, bottom-centred in uniform frames. The sprite images are copyrighted by their rights holders; the processed sprites here are for personal use only.

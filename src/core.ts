@@ -1,0 +1,974 @@
+// Data layer shared by every page, the panels and the background: storage keys, parsing, decay, experience and care rules.
+// The rules here are the single source of truth; pages, panels and agent actions all call the same functions.
+import type { Json } from "@nexttodo/plugin";
+import type { Lang } from "./i18n";
+import { SPECIES, SPECIES_IDS, isWorld, type Species, type World } from "./species";
+
+export type CareAction = "feed" | "play" | "clean";
+export type StageNo = 1 | 2 | 3;
+
+export const PET_KEY = "pet/v1";
+export const STATE_KEY = "state/v1";
+export const SETTINGS_KEY = "settings/v1";
+/** Collection keys hold ONE record each (`dex/<species>`, `archive/<companion id>`), so two devices
+ *  writing different records never overwrite each other's whole collection. The v1.13-and-earlier
+ *  single-document keys below are read once and migrated key by key. */
+export const DEX_PREFIX = "dex/";
+export const ARCHIVE_PREFIX = "archive/";
+export const DEX_KEY = "dex/v1";
+export const ARCHIVE_KEY = "archive/v1";
+export const CARE_PREFIX = "care/";
+
+export const MAX = 100;
+export const MIN = 20;
+export const OFFLINE_CAP_MS = 16 * 3600_000;
+export const DECAY_PER_HOUR = { satiety: 4, mood: 2, clean: 3 } as const;
+export const CARE: Record<CareAction, { stat: "satiety" | "mood" | "clean"; amount: number; cooldownMs: number; daily: number }> = {
+  feed: { stat: "satiety", amount: 30, cooldownMs: 3 * 3600_000, daily: 4 },
+  play: { stat: "mood", amount: 25, cooldownMs: 3600_000, daily: 4 },
+  clean: { stat: "clean", amount: 40, cooldownMs: 6 * 3600_000, daily: 2 }
+};
+export const CARE_XP = 5;
+export const TASK_XP = 10;
+export const TASK_MOOD = 3;
+export const MAX_LEVEL = 12;
+export const CARE_ACTIONS: CareAction[] = ["feed", "play", "clean"];
+export const STAT_KEYS = ["satiety", "mood", "clean"] as const;
+export const DEFAULT_STATS = { satiety: 70, mood: 80, clean: 80 };
+export const DEFAULT_SETTINGS: Settings = { reminderOn: false, reminderTime: "20:00", soundOn: true, world: "origin" };
+
+export interface Pet {
+  species: Species;
+  name: string;
+  hatchedAt: number;
+  xpFloor: number;
+  /** How many completions existed when the pet hatched; only tasks finished after that count as experience. -1 means a legacy save without the field. */
+  baseCompletions: number;
+  seenStage: StageNo;
+  evolvedAt: Record<string, number>;
+}
+
+export interface PetState {
+  satiety: number;
+  mood: number;
+  clean: number;
+  statsAt: number;
+  cooldown: Record<CareAction, number>;
+  lastVisitDate: string;
+  /** How many (non-deleted) completion records the pet had seen last time a page looked; lets a later visit say how many tasks were finished meanwhile. */
+  knownCompletions: number;
+}
+
+export interface DayCare {
+  feed: number;
+  play: number;
+  clean: number;
+}
+
+export interface Settings {
+  reminderOn: boolean;
+  reminderTime: string;
+  soundOn: boolean;
+  /** Which hatch pool the next companion comes from; the pet already in the room is never moved. */
+  world: World;
+}
+
+/** Global collection: species -> timestamp when a companion of that species first graduated (reached max level). Survives re-hatching and world switches. */
+export type Dex = Partial<Record<Species, number>>;
+
+/** One graduated companion, snapshotted at max level and refreshed to its last interaction on re-hatch. One row per companion (id = hatchedAt). */
+export interface ArchiveEntry {
+  /** The companion's hatchedAt; doubles as the idempotency key. */
+  id: number;
+  species: Species;
+  name: string;
+  world: World;
+  graduatedAt: number;
+  /** Tasks finished while this companion was around = completedCount - baseCompletions. */
+  tasksDone: number;
+  /** Days spent together, from hatch to the last interaction. */
+  days: number;
+  /** Care actions given to this companion, accumulated to the last interaction. */
+  careTotal: number;
+}
+export type PetArchive = ArchiveEntry[];
+
+export interface Derived {
+  petXp: number;
+  careXp: number;
+  /** Resolved completion baseline the task experience is counted from. */
+  baseCompletions: number;
+  /** The stored pet predates the baseline field and needs rewriting on open. */
+  legacyBase: boolean;
+  totalXp: number;
+  level: number;
+  stage: StageNo;
+  completedCount: number;
+  careTotal: number;
+  today: DayCare;
+  days: number;
+  /** Experience needed to reach the next level; `null` at max level. */
+  nextThreshold: number | null;
+  satiety: number;
+  mood: number;
+  clean: number;
+}
+
+export interface Snapshot {
+  pet: Pet | null;
+  state: PetState;
+  settings: Settings;
+  /** Global species collection; which species have ever graduated and when. */
+  dex: Dex;
+  /** Per-companion history of graduated pets. */
+  archive: PetArchive;
+  derived: Derived;
+  corrupt: { pet: boolean; state: boolean; care: boolean; settings: boolean; dex: boolean; archive: boolean };
+  /** The species was invalid and was repaired to sprout. */
+  repairedSpecies: boolean;
+  /** The stored statsAt was later than now (the clock went back). */
+  clockBack: boolean;
+}
+
+/* ------------------------------------------------------------------ time */
+
+export function dayStr(d: Date | number): string {
+  const t = typeof d === "number" ? new Date(d) : d;
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+
+export function parseDay(day: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+function startOfDay(t: number): number {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/** Milliseconds of [from, to] that fall in the sleep window 23:00–07:00 local time, counted day by day. */
+export function nightOverlapMs(from: number, to: number): number {
+  if (to <= from) return 0;
+  let total = 0;
+  const last = startOfDay(to);
+  for (let day = startOfDay(from) - 86400_000; day <= last; day += 86400_000) {
+    const base = new Date(day);
+    const nightStart = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 23, 0, 0, 0).getTime();
+    const nightEnd = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1, 7, 0, 0, 0).getTime();
+    const a = Math.max(from, nightStart);
+    const b = Math.min(to, nightEnd);
+    if (b > a) total += b - a;
+  }
+  return total;
+}
+
+export function isNight(now: number): boolean {
+  const h = new Date(now).getHours();
+  return h >= 23 || h < 7;
+}
+
+export function clamp(v: number, a: number, b: number): number {
+  return Math.max(a, Math.min(b, v));
+}
+
+function round1(v: number): number {
+  return Math.round(v * 10) / 10;
+}
+
+/* ------------------------------------------------------------- experience */
+
+/** Cumulative experience needed to reach level `lv`: 10 × (lv − 1) × (lv + 2). */
+export function threshold(lv: number): number {
+  return 10 * (lv - 1) * (lv + 2);
+}
+
+export function levelFromXp(xp: number): number {
+  let lv = 1;
+  while (lv < MAX_LEVEL && xp >= threshold(lv + 1)) lv++;
+  return lv;
+}
+
+export function stageFromLevel(lv: number): StageNo {
+  return lv >= 12 ? 3 : lv >= 5 ? 2 : 1;
+}
+
+export function stageLevel(stage: StageNo): number {
+  return stage === 3 ? 12 : stage === 2 ? 5 : 1;
+}
+
+/* ----------------------------------------------------------- parse helpers */
+
+function asObject(v: unknown): Record<string, unknown> | null {
+  if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, unknown>;
+  if (typeof v === "string") {
+    try {
+      const parsed: unknown = JSON.parse(v);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+    } catch {
+      /* unreadable */
+    }
+  }
+  return null;
+}
+
+function num(v: unknown, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+function count(v: unknown): number {
+  const n = Math.trunc(num(v, 0));
+  return n > 0 ? n : 0;
+}
+
+function defaultName(species: Species, lang: Lang): string {
+  return SPECIES[species].names[lang][0];
+}
+
+/** Validates a user-typed name: trimmed, 1–8 characters, no control characters. */
+export function cleanName(input: string): { ok: true; name: string } | { ok: false; code: "empty" | "long" | "bad" } {
+  const name = input.trim();
+  if (!name) return { ok: false, code: "empty" };
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(name)) return { ok: false, code: "bad" };
+  if (Array.from(name).length > 8) return { ok: false, code: "long" };
+  return { ok: true, name };
+}
+
+export function normalizeTime(v: unknown, fallback = "20:00"): string {
+  if (typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v)) return v;
+  return fallback;
+}
+
+function parsePet(raw: unknown, now: number, lang: Lang): { pet: Pet | null; corrupt: boolean; repaired: boolean } {
+  if (raw === undefined) return { pet: null, corrupt: false, repaired: false };
+  const o = asObject(raw);
+  if (!o) return { pet: null, corrupt: true, repaired: false };
+  let repaired = false;
+  let species: Species = "sprout";
+  if (typeof o.species === "string" && (SPECIES_IDS as string[]).includes(o.species)) species = o.species as Species;
+  else repaired = true;
+  const clean = typeof o.name === "string" ? cleanName(o.name) : null;
+  const name = clean && clean.ok ? clean.name : defaultName(species, lang);
+  const hatchedAt = typeof o.hatchedAt === "number" && Number.isFinite(o.hatchedAt) && o.hatchedAt > 0 ? o.hatchedAt : now;
+  const xpFloor = Math.max(0, num(o.xpFloor, 0));
+  const seen = Math.trunc(num(o.seenStage, 1));
+  const seenStage = (seen >= 3 ? 3 : seen === 2 ? 2 : 1) as StageNo;
+  const evolvedAt: Record<string, number> = {};
+  if (o.evolvedAt && typeof o.evolvedAt === "object" && !Array.isArray(o.evolvedAt)) {
+    for (const [k, v] of Object.entries(o.evolvedAt as Record<string, unknown>)) {
+      if (typeof v === "number" && Number.isFinite(v) && v > 0) evolvedAt[k] = v;
+    }
+  }
+  const baseCompletions = o.baseCompletions === undefined ? -1 : Math.max(0, Math.trunc(num(o.baseCompletions, 0)));
+  return { pet: { species, name, hatchedAt, xpFloor, baseCompletions, seenStage, evolvedAt }, corrupt: false, repaired };
+}
+
+function parseState(raw: unknown, now: number): { state: PetState; corrupt: boolean; clockBack: boolean } {
+  const fallback = (): PetState => ({
+    satiety: DEFAULT_STATS.satiety,
+    mood: DEFAULT_STATS.mood,
+    clean: DEFAULT_STATS.clean,
+    statsAt: now,
+    cooldown: { feed: 0, play: 0, clean: 0 },
+    lastVisitDate: "",
+    knownCompletions: 0
+  });
+  if (raw === undefined) return { state: fallback(), corrupt: false, clockBack: false };
+  const o = asObject(raw);
+  if (!o || typeof o.satiety !== "number" || typeof o.mood !== "number" || typeof o.clean !== "number" || typeof o.statsAt !== "number") {
+    return { state: fallback(), corrupt: true, clockBack: false };
+  }
+  const cd = asObject(o.cooldown);
+  const state: PetState = {
+    satiety: clamp(num(o.satiety, DEFAULT_STATS.satiety), MIN, MAX),
+    mood: clamp(num(o.mood, DEFAULT_STATS.mood), MIN, MAX),
+    clean: clamp(num(o.clean, DEFAULT_STATS.clean), MIN, MAX),
+    statsAt: o.statsAt,
+    cooldown: { feed: Math.max(0, num(cd?.feed, 0)), play: Math.max(0, num(cd?.play, 0)), clean: Math.max(0, num(cd?.clean, 0)) },
+    lastVisitDate: typeof o.lastVisitDate === "string" ? o.lastVisitDate : "",
+    knownCompletions: o.knownCompletions === undefined ? -1 : count(o.knownCompletions)
+  };
+  const clockBack = now < state.statsAt;
+  return { state, corrupt: false, clockBack };
+}
+
+function parseCare(raw: unknown): { care: DayCare; corrupt: boolean } {
+  if (raw === undefined) return { care: { feed: 0, play: 0, clean: 0 }, corrupt: false };
+  const o = asObject(raw);
+  if (!o) return { care: { feed: 0, play: 0, clean: 0 }, corrupt: true };
+  return { care: { feed: count(o.feed), play: count(o.play), clean: count(o.clean) }, corrupt: false };
+}
+
+const isSpeciesKey = (s: string): s is Species => (SPECIES_IDS as string[]).includes(s);
+
+function validTs(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v) && v > 0;
+}
+
+function mergeDex(perSpecies: [string, unknown][], legacyRaw: unknown): { dex: Dex; corrupt: boolean } {
+  const dex: Dex = {};
+  let corrupt = false;
+  if (legacyRaw !== undefined) {
+    const o = asObject(legacyRaw);
+    if (!o) corrupt = true;
+    else {
+      for (const [k, v] of Object.entries(o)) {
+        if (isSpeciesKey(k) && validTs(v)) dex[k] = v;
+      }
+    }
+  }
+  for (const [key, raw] of perSpecies) {
+    const sp = key.slice(DEX_PREFIX.length);
+    if (validTs(raw) && isSpeciesKey(sp)) {
+      dex[sp] = dex[sp] === undefined ? raw : Math.min(dex[sp] as number, raw);
+    }
+  }
+  return { dex, corrupt };
+}
+
+/** Reads the global collection: one key per species, plus the legacy single document if still around. */
+export async function readDex(): Promise<{ dex: Dex; corrupt: boolean }> {
+  const keys = await safeKeys();
+  const speciesKeys = keys.filter((k) => k.startsWith(DEX_PREFIX) && isSpeciesKey(k.slice(DEX_PREFIX.length)));
+  const [legacyRaw, vals] = await Promise.all([safeGet(DEX_KEY), Promise.all(speciesKeys.map((k) => safeGet(k)))]);
+  return mergeDex(speciesKeys.map((k, i) => [k, vals[i]] as [string, unknown]), legacyRaw);
+}
+
+function parseArchiveEntry(raw: unknown, fallbackId: number): ArchiveEntry | null {
+  const o = asObject(raw);
+  if (!o) return null;
+  const id = validTs(o.id) ? o.id : fallbackId;
+  const species = o.species as Species;
+  if (!id || !isSpeciesKey(species)) return null;
+  return {
+    id,
+    species,
+    name: typeof o.name === "string" && o.name.trim() ? o.name.slice(0, 24) : defaultName(species, "zh"),
+    world: isWorld(o.world) ? (o.world as World) : "origin",
+    graduatedAt: num(o.graduatedAt, id),
+    tasksDone: count(o.tasksDone),
+    days: count(o.days),
+    careTotal: count(o.careTotal)
+  };
+}
+
+function mergeArchive(perEntry: [string, unknown][], legacyRaw: unknown): { archive: PetArchive; corrupt: boolean } {
+  const byId = new Map<number, ArchiveEntry>();
+  let corrupt = false;
+  if (legacyRaw !== undefined) {
+    const o = asObject(legacyRaw);
+    const list = o && Array.isArray(o.entries) ? o.entries : null;
+    if (!list) corrupt = true;
+    else {
+      for (const item of list) {
+        const entry = parseArchiveEntry(item, 0);
+        if (entry) byId.set(entry.id, entry);
+      }
+    }
+  }
+  for (const [key, raw] of perEntry) {
+    const entry = parseArchiveEntry(raw, Number(key.slice(ARCHIVE_PREFIX.length)));
+    if (entry) byId.set(entry.id, entry);
+  }
+  const archive = Array.from(byId.values()).sort((a, b) => a.graduatedAt - b.graduatedAt);
+  return { archive, corrupt };
+}
+
+/** Reads every graduated companion: one key per companion id, plus the legacy list if still around. */
+export async function readArchive(): Promise<{ archive: PetArchive; corrupt: boolean }> {
+  const keys = await safeKeys();
+  const entryKeys = keys.filter(
+    (k) => k.startsWith(ARCHIVE_PREFIX) && /^\d+$/.test(k.slice(ARCHIVE_PREFIX.length)) && k !== ARCHIVE_KEY
+  );
+  const [legacyRaw, vals] = await Promise.all([safeGet(ARCHIVE_KEY), Promise.all(entryKeys.map((k) => safeGet(k)))]);
+  return mergeArchive(entryKeys.map((k, i) => [k, vals[i]] as [string, unknown]), legacyRaw);
+}
+
+function parseSettings(raw: unknown): { settings: Settings; corrupt: boolean } {
+  if (raw === undefined) return { settings: { ...DEFAULT_SETTINGS }, corrupt: false };
+  const o = asObject(raw);
+  if (!o) return { settings: { ...DEFAULT_SETTINGS }, corrupt: true };
+  return {
+    settings: {
+      reminderOn: o.reminderOn === true,
+      reminderTime: normalizeTime(o.reminderTime),
+      soundOn: o.soundOn !== false,
+      world: isWorld(o.world) ? o.world : "origin"
+    },
+    corrupt: false
+  };
+}
+
+/* ------------------------------------------------------------------ decay */
+
+/** Stats after the time that passed since `statsAt`: at most 16 hours, sleep 23:00–07:00 not counted, clamped to [20, 100]. */
+export function settledStats(state: PetState, now: number): { satiety: number; mood: number; clean: number; decayed: boolean } {
+  if (now <= state.statsAt) return { satiety: state.satiety, mood: state.mood, clean: state.clean, decayed: false };
+  const span = Math.min(now - state.statsAt, OFFLINE_CAP_MS);
+  const awake = Math.max(0, span - nightOverlapMs(state.statsAt, state.statsAt + span));
+  const hours = awake / 3600_000;
+  const satiety = clamp(round1(state.satiety - DECAY_PER_HOUR.satiety * hours), MIN, MAX);
+  const mood = clamp(round1(state.mood - DECAY_PER_HOUR.mood * hours), MIN, MAX);
+  const clean = clamp(round1(state.clean - DECAY_PER_HOUR.clean * hours), MIN, MAX);
+  const decayed = satiety !== state.satiety || mood !== state.mood || clean !== state.clean;
+  return { satiety, mood, clean, decayed };
+}
+
+export function careAvailability(action: CareAction, cooldown: Record<CareAction, number>, today: DayCare, now: number): { ok: boolean; reason: "ready" | "cooldown" | "daily"; leftMs: number } {
+  const used = today[action] || 0;
+  if (used >= CARE[action].daily) return { ok: false, reason: "daily", leftMs: 0 };
+  const leftMs = Math.max(0, (cooldown[action] || 0) - now);
+  if (leftMs > 0) return { ok: false, reason: "cooldown", leftMs };
+  return { ok: true, reason: "ready", leftMs: 0 };
+}
+
+/* ------------------------------------------------------------------ reads */
+
+async function safeGet(key: string): Promise<unknown> {
+  try {
+    return await nt.storage.get(key);
+  } catch {
+    return undefined;
+  }
+}
+
+async function safeKeys(): Promise<string[]> {
+  try {
+    return await nt.storage.keys();
+  } catch {
+    return [];
+  }
+}
+
+async function completionCount(): Promise<number> {
+  try {
+    const data = await nt.data();
+    return data.completions.filter((c) => !c.deleted).length;
+  } catch {
+    return 0;
+  }
+}
+
+export async function readSettings(): Promise<Settings> {
+  return parseSettings(await safeGet(SETTINGS_KEY)).settings;
+}
+
+export async function saveSettings(next: Settings): Promise<void> {
+  const value = { reminderOn: !!next.reminderOn, reminderTime: normalizeTime(next.reminderTime), soundOn: !!next.soundOn, world: isWorld(next.world) ? next.world : "origin" };
+  await nt.storage.set(SETTINGS_KEY, value);
+}
+
+/** Reads every key and the completion records, settles stats in memory, derives everything. Writes nothing. */
+export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.language): Promise<Snapshot> {
+  const today = dayStr(now);
+  const keys = await safeKeys();
+  const careKeys = keys.filter((k) => k.startsWith(CARE_PREFIX) && /^care\/\d{4}-\d{2}-\d{2}$/.test(k));
+  const [petRaw, stateRaw, settingsRaw, careRaw, completed, dexParsed, archiveParsed] = await Promise.all([
+    safeGet(PET_KEY),
+    safeGet(STATE_KEY),
+    safeGet(SETTINGS_KEY),
+    Promise.all(careKeys.map(async (k) => [k, await safeGet(k)] as const)),
+    completionCount(),
+    readDex(),
+    readArchive()
+  ]);
+
+  const petParsed = parsePet(petRaw, now, lang);
+  const stateParsed = parseState(stateRaw, now);
+  const settingsParsed = parseSettings(settingsRaw);
+
+  let careCorrupt = false;
+  let careXp = 0;
+  let careTotal = 0;
+  let todayCare: DayCare = { feed: 0, play: 0, clean: 0 };
+  for (const [k, raw] of careRaw) {
+    const parsed = parseCare(raw);
+    if (parsed.corrupt) careCorrupt = true;
+    const sum = parsed.care.feed + parsed.care.play + parsed.care.clean;
+    careTotal += sum;
+    careXp += sum * CARE_XP;
+    if (k === CARE_PREFIX + today) todayCare = parsed.care;
+  }
+
+  const state = stateParsed.state;
+  const settled = settledStats(state, now);
+  const pet = petParsed.pet;
+  const legacyBase = !!pet && pet.baseCompletions < 0;
+  const baseCompletions = !pet ? completed : legacyBase ? completed : Math.min(pet.baseCompletions, completed);
+  const petXp = pet ? Math.max(0, completed - baseCompletions) * TASK_XP : completed * TASK_XP;
+  // A legacy save counted every task ever finished, including ones from before hatch; a one-time reset
+  // keeps only the experience that was really earned by caring.
+  const floor = pet ? (legacyBase ? 0 : pet.xpFloor) : 0;
+  const totalXp = Math.max(floor, petXp + careXp);
+  const level = levelFromXp(totalXp);
+  const stage = stageFromLevel(level);
+  const days = pet ? Math.max(1, Math.round((startOfDay(now) - startOfDay(pet.hatchedAt)) / 86400_000) + 1) : 0;
+
+  const derived: Derived = {
+    petXp,
+    careXp,
+    baseCompletions,
+    legacyBase,
+    totalXp,
+    level,
+    stage,
+    completedCount: completed,
+    careTotal,
+    today: todayCare,
+    days,
+    nextThreshold: level < MAX_LEVEL ? threshold(level + 1) : null,
+    satiety: settled.satiety,
+    mood: settled.mood,
+    clean: settled.clean
+  };
+
+  return {
+    pet,
+    state,
+    settings: settingsParsed.settings,
+    dex: dexParsed.dex,
+    archive: archiveParsed.archive,
+    derived,
+    corrupt: { pet: petParsed.corrupt, state: stateParsed.corrupt, care: careCorrupt, settings: settingsParsed.corrupt, dex: dexParsed.corrupt, archive: archiveParsed.corrupt },
+    repairedSpecies: petParsed.repaired,
+    clockBack: stateParsed.clockBack
+  };
+}
+
+/* ----------------------------------------------------------------- writes */
+
+function stateValue(s: PetState): Record<string, Json> {
+  return {
+    satiety: s.satiety,
+    mood: s.mood,
+    clean: s.clean,
+    statsAt: s.statsAt,
+    cooldown: { feed: s.cooldown.feed, play: s.cooldown.play, clean: s.cooldown.clean },
+    lastVisitDate: s.lastVisitDate,
+    knownCompletions: s.knownCompletions
+  };
+}
+
+export async function writeState(s: PetState): Promise<void> {
+  await nt.storage.set(STATE_KEY, stateValue(s));
+}
+
+function petValue(p: Pet): Record<string, Json> {
+  const evolved: Record<string, Json> = {};
+  for (const [k, v] of Object.entries(p.evolvedAt)) evolved[k] = v;
+  return { species: p.species, name: p.name, hatchedAt: p.hatchedAt, xpFloor: p.xpFloor, baseCompletions: p.baseCompletions, seenStage: p.seenStage, evolvedAt: evolved };
+}
+
+export async function writePet(p: Pet): Promise<void> {
+  await nt.storage.set(PET_KEY, petValue(p));
+}
+
+export async function writeCare(day: string, care: DayCare): Promise<void> {
+  await nt.storage.set(CARE_PREFIX + day, { feed: care.feed, play: care.play, clean: care.clean });
+}
+
+/** True when a companion of this species has ever graduated. */
+export function isGraduated(dex: Dex, species: Species): boolean {
+  return typeof dex[species] === "number" && (dex[species] as number) > 0;
+}
+
+/** Count of graduated species across all worlds. */
+export function graduatedCount(dex: Dex): number {
+  return SPECIES_IDS.reduce((n, sp) => n + (isGraduated(dex, sp) ? 1 : 0), 0);
+}
+
+/**
+ * Lights up a species in the global collection. Keeps the earliest timestamp (idempotent).
+ * Returns the fresh dex and whether this call was the first graduation of that species.
+ */
+export async function markGraduated(species: Species, now = Date.now()): Promise<{ dex: Dex; newly: boolean }> {
+  return serial(async () => {
+    const { dex } = await readDex();
+    if (isGraduated(dex, species)) return { dex, newly: false };
+    const next: Dex = { ...dex, [species]: now };
+    await nt.storage.set(DEX_PREFIX + species, now);
+    return { dex: next, newly: true };
+  });
+}
+
+/**
+ * Snapshots a companion into the archive at graduation. Idempotent on `id` (hatchedAt),
+ * so a species raised twice leaves two separate rows and a reopened pet never duplicates.
+ * `tasksDone` is this companion's own completions (completedCount - baseCompletions), not the global total.
+ */
+export async function archiveGraduation(snap: Snapshot, now = Date.now()): Promise<{ archive: PetArchive; newly: boolean }> {
+  return serial(async () => {
+    const pet = snap.pet;
+    if (!pet) return { archive: snap.archive, newly: false };
+    const { archive } = await readArchive();
+    if (archive.some((e) => e.id === pet.hatchedAt)) return { archive, newly: false };
+    const d = snap.derived;
+    const entry: ArchiveEntry = {
+      id: pet.hatchedAt,
+      species: pet.species,
+      name: pet.name,
+      world: SPECIES[pet.species].world,
+      graduatedAt: now,
+      tasksDone: Math.max(0, d.completedCount - d.baseCompletions),
+      days: d.days,
+      careTotal: d.careTotal
+    };
+    await nt.storage.set(ARCHIVE_PREFIX + entry.id, { ...entry });
+    const next = [...archive.filter((e) => e.id !== entry.id), entry].sort((a, b) => a.graduatedAt - b.graduatedAt);
+    return { archive: next, newly: true };
+  });
+}
+
+/**
+ * Refreshes a companion's archive row at re-hatch / world switch so the memory reflects the
+ * LAST interaction, not the graduation moment. Only max-level (graduated) companions are
+ * remembered — this preserves the "graduates only" rule: a pet swapped out before graduation
+ * still leaves no record. Idempotent on `id` (hatchedAt): updates an existing row in place,
+ * or inserts one as a fallback if graduation-time archiving never happened.
+ * `world` is derived from the species (not the current setting), so a world switch cannot
+ * mislabel the outgoing companion.
+ */
+export async function archiveLatest(snap: Snapshot, now = Date.now()): Promise<{ archive: PetArchive; changed: boolean }> {
+  return serial(async () => {
+    const pet = snap.pet;
+    if (!pet) return { archive: snap.archive, changed: false };
+    const d = snap.derived;
+    if (d.level < MAX_LEVEL) return { archive: snap.archive, changed: false };
+
+    const archive = (await readArchive()).archive;
+    const stats = {
+      name: pet.name,
+      world: SPECIES[pet.species].world,
+      tasksDone: Math.max(0, d.completedCount - d.baseCompletions),
+      days: d.days,
+      careTotal: d.careTotal
+    };
+    const idx = archive.findIndex((e) => e.id === pet.hatchedAt);
+    const entry: ArchiveEntry = idx >= 0
+      ? { ...archive[idx], ...stats }
+      : { id: pet.hatchedAt, species: pet.species, graduatedAt: now, ...stats };
+    await nt.storage.set(ARCHIVE_PREFIX + entry.id, { ...entry });
+    const next = idx >= 0 ? archive.map((e, i) => (i === idx ? entry : e)) : [...archive, entry];
+    next.sort((a, b) => a.graduatedAt - b.graduatedAt);
+    return { archive: next, changed: true };
+  });
+}
+
+/* --------------------------------------------------------------- migration */
+
+/**
+ * One-record-per-key layout since v1.14: moves the old single-document `dex/v1` and `archive/v1`
+ * into `dex/<species>` / `archive/<id>` keys, then drops the old key. Idempotent; a failed run
+ * leaves the old key in place and is retried on the next open.
+ */
+export async function migrateKeys(): Promise<void> {
+  try {
+    const legacyDex = await safeGet(DEX_KEY);
+    if (legacyDex !== undefined) {
+      const o = asObject(legacyDex);
+      if (o) {
+        for (const [sp, v] of Object.entries(o)) {
+          if (!isSpeciesKey(sp) || !validTs(v)) continue;
+          if (!validTs(await safeGet(DEX_PREFIX + sp))) await nt.storage.set(DEX_PREFIX + sp, v);
+        }
+        await nt.storage.remove(DEX_KEY);
+      }
+    }
+  } catch {
+    /* retried next open */
+  }
+  try {
+    const legacyArchive = await safeGet(ARCHIVE_KEY);
+    if (legacyArchive !== undefined) {
+      const o = asObject(legacyArchive);
+      const list = o && Array.isArray(o.entries) ? o.entries : null;
+      if (list) {
+        for (const item of list) {
+          const entry = parseArchiveEntry(item, 0);
+          if (!entry) continue;
+          const key = ARCHIVE_PREFIX + entry.id;
+          if ((await safeGet(key)) === undefined) await nt.storage.set(key, { ...entry });
+        }
+        await nt.storage.remove(ARCHIVE_KEY);
+      }
+    }
+  } catch {
+    /* retried next open */
+  }
+}
+
+/* ------------------------------------------------------------- page opening */
+
+export interface OpenResult {
+  snap: Snapshot;
+  /** Completions that happened since this pet last looked (only when we had a known count). */
+  missedDone: number;
+  /** Species that graduated on this open (first time reaching max level), if any. */
+  graduatedNow: Species | null;
+}
+
+/**
+ * Runs when a page or panel opens: derives everything, persists what the daily first settle should persist,
+ * and reports how many tasks were finished while the user was away.
+ */
+export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.language): Promise<OpenResult> {
+  await migrateKeys();
+  const snap = await readSnapshot(now, lang);
+  if (!snap.pet) return { snap, missedDone: 0, graduatedNow: null };
+  const today = dayStr(now);
+  const d = snap.derived;
+  const missedDone = snap.state.knownCompletions >= 0 ? Math.max(0, d.completedCount - snap.state.knownCompletions) : 0;
+
+  // A pet at max level lights up its species in the global collection. Idempotent, and keeps
+  // legacy saves that are already past the new cap consistent without resetting their experience.
+  let graduatedNow: Species | null = null;
+  if (d.level >= MAX_LEVEL && !isGraduated(snap.dex, snap.pet.species)) {
+    const g = await markGraduated(snap.pet.species, now);
+    snap.dex = g.dex;
+    if (g.newly) graduatedNow = snap.pet.species;
+  }
+
+  // Snapshot this companion into the archive at graduation (idempotent on hatchedAt).
+  // Runs regardless of whether the species was already in the dex — raising the same species twice leaves two rows.
+  if (d.level >= MAX_LEVEL) {
+    const a = await archiveGraduation(snap, now);
+    snap.archive = a.archive;
+  }
+
+  // pet/v1: xpFloor only ever goes up (except the one-time legacy reset); a repaired species or missing
+  // baseline is written back.
+  const nextFloor = Math.max(d.legacyBase ? 0 : snap.pet.xpFloor, d.totalXp);
+  if (nextFloor !== snap.pet.xpFloor || d.legacyBase || snap.pet.baseCompletions !== d.baseCompletions || snap.repairedSpecies) {
+    const nextPet: Pet = { ...snap.pet, xpFloor: nextFloor, baseCompletions: d.baseCompletions };
+    try {
+      await writePet(nextPet);
+      snap.pet = nextPet;
+    } catch {
+      /* a failed settle is retried next time; it must not block the page */
+    }
+  }
+
+  const needsState =
+    snap.state.lastVisitDate !== today ||
+    snap.state.knownCompletions !== d.completedCount ||
+    snap.clockBack ||
+    snap.corrupt.state ||
+    d.satiety !== snap.state.satiety ||
+    d.mood !== snap.state.mood ||
+    d.clean !== snap.state.clean;
+  if (needsState) {
+    const nextState: PetState = {
+      satiety: d.satiety,
+      mood: d.mood,
+      clean: d.clean,
+      statsAt: now,
+      cooldown: { ...snap.state.cooldown },
+      lastVisitDate: today,
+      knownCompletions: d.completedCount
+    };
+    try {
+      await writeState(nextState);
+      snap.state = nextState;
+    } catch {
+      /* same as above */
+    }
+  }
+  return { snap, missedDone, graduatedNow };
+}
+
+/* ------------------------------------------------------------------ hatch */
+
+export async function hatchPet(species: Species, inputName: string, now = Date.now(), lang: Lang = nt.context.language): Promise<Pet> {
+  const cleaned = cleanName(inputName);
+  if (!cleaned.ok) throw new Error("invalid name");
+  const completed = await completionCount();
+  const pet: Pet = { species, name: cleaned.name, hatchedAt: now, xpFloor: 0, baseCompletions: completed, seenStage: 1, evolvedAt: {} };
+  const state: PetState = {
+    satiety: DEFAULT_STATS.satiety,
+    mood: DEFAULT_STATS.mood,
+    clean: DEFAULT_STATS.clean,
+    statsAt: now,
+    cooldown: { feed: 0, play: 0, clean: 0 },
+    lastVisitDate: dayStr(now),
+    knownCompletions: completed
+  };
+  await writePet(pet);
+  try {
+    await writeState(state);
+  } catch (err) {
+    // Roll the pet back so a half-hatched state can't happen.
+    try {
+      await nt.storage.remove(PET_KEY);
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  }
+  void lang;
+  return pet;
+}
+
+/* -------------------------------------------------------------- care action */
+
+export interface CareOutcome {
+  ok: true;
+  action: CareAction;
+  satiety: number;
+  mood: number;
+  clean: number;
+  xp: number;
+  level: number;
+  stage: StageNo;
+  careToday: DayCare;
+  /** Set when this action pushed the level up (the highest level reached). */
+  leveledTo: number | null;
+  /** True when this action is what first made a new stage reachable. */
+  evolvedTo: StageNo | null;
+}
+
+export interface CareRefusal {
+  ok: false;
+  reason: "not_hatched" | "cooldown" | "daily_limit" | "busy";
+  action: CareAction;
+  remainingSeconds?: number;
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Serialises care actions inside one page, so double taps can't both read the same counts. */
+function serial<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job, job);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+/**
+ * One care action: validate against today's counts and the cooldown, write state/v1 then care/YYYY-MM-DD.
+ * Exactly two storage writes. Throws when a write fails (after trying to roll state back); the caller shows the toast.
+ */
+export function performCare(action: CareAction, now = Date.now(), options: { lang?: Lang } = {}): Promise<CareOutcome | CareRefusal> {
+  return serial(async () => {
+    const snap = await readSnapshot(now, options.lang ?? nt.context.language);
+    if (!snap.pet) return { ok: false, reason: "not_hatched", action } as CareRefusal;
+    const avail = careAvailability(action, snap.state.cooldown, snap.derived.today, now);
+    if (!avail.ok) {
+      return avail.reason === "daily"
+        ? ({ ok: false, reason: "daily_limit", action } as CareRefusal)
+        : ({ ok: false, reason: "cooldown", action, remainingSeconds: Math.ceil(avail.leftMs / 1000) } as CareRefusal);
+    }
+    const today = dayStr(now);
+    const d = snap.derived;
+    const before: DayCare = { ...d.today };
+    const stats = { satiety: d.satiety, mood: d.mood, clean: d.clean };
+    const def = CARE[action];
+    stats[def.stat] = clamp(round1(stats[def.stat] + def.amount), MIN, MAX);
+    const after: DayCare = { ...before, [action]: before[action] + 1 };
+    const nextState: PetState = {
+      satiety: stats.satiety,
+      mood: stats.mood,
+      clean: stats.clean,
+      statsAt: now,
+      cooldown: { ...snap.state.cooldown, [action]: now + def.cooldownMs },
+      lastVisitDate: today,
+      knownCompletions: d.completedCount
+    };
+    const previous: PetState = {
+      satiety: d.satiety,
+      mood: d.mood,
+      clean: d.clean,
+      statsAt: now,
+      cooldown: { ...snap.state.cooldown },
+      lastVisitDate: snap.state.lastVisitDate || today,
+      knownCompletions: snap.state.knownCompletions === -1 ? d.completedCount : snap.state.knownCompletions
+    };
+    await writeState(nextState);
+    try {
+      await writeCare(today, after);
+    } catch (err) {
+      try {
+        await writeState(previous);
+      } catch {
+        /* best effort */
+      }
+      throw err;
+    }
+    const totalXp = Math.max(snap.pet.xpFloor, d.petXp + d.careXp + CARE_XP);
+    const level = levelFromXp(totalXp);
+    const stage = stageFromLevel(level);
+    const prevStage = stageFromLevel(d.level);
+    return {
+      ok: true,
+      action,
+      satiety: stats.satiety,
+      mood: stats.mood,
+      clean: stats.clean,
+      xp: totalXp,
+      level,
+      stage,
+      careToday: after,
+      leveledTo: level > d.level ? level : null,
+      evolvedTo: stage > prevStage ? stage : null
+    } satisfies CareOutcome;
+  });
+}
+
+/* ------------------------------------------------- tasks done while visible */
+
+/**
+ * Called after the page learns that N tasks were completed while visible: adds +3 mood each (capped at 100)
+ * and records the new completion count, in one state write. Returns what changed.
+ */
+export async function applyTaskMood(addMood: number, now = Date.now()): Promise<{ mood: number; level: number; stage: StageNo; leveledTo: number | null; totalXp: number } | null> {
+  return serial(async () => {
+    const snap = await readSnapshot(now);
+    if (!snap.pet) return null;
+    const d = snap.derived;
+    const mood = clamp(round1(d.mood + addMood), MIN, MAX);
+    const nextState: PetState = {
+      satiety: d.satiety,
+      mood,
+      clean: d.clean,
+      statsAt: now,
+      cooldown: { ...snap.state.cooldown },
+      lastVisitDate: dayStr(now),
+      knownCompletions: d.completedCount
+    };
+    await writeState(nextState);
+    const totalXp = Math.max(snap.pet.xpFloor, d.petXp + d.careXp);
+    const level = levelFromXp(totalXp);
+    return { mood, level, stage: stageFromLevel(level), leveledTo: level > d.level ? level : null, totalXp };
+  });
+}
+
+/** Writes the new xpFloor / seenStage / evolvedAt after a level-up or an evolution finished. Returns the fresh pet. */
+export async function updatePet(patch: { xpFloor?: number; seenStage?: StageNo; evolvedAt?: Record<string, number> }, now = Date.now()): Promise<Pet | null> {
+  return serial(async () => {
+    const snap = await readSnapshot(now);
+    if (!snap.pet) return null;
+    const evolvedAt = { ...snap.pet.evolvedAt };
+    for (const [k, v] of Object.entries(patch.evolvedAt ?? {})) {
+      if (evolvedAt[k] === undefined || v < evolvedAt[k]) evolvedAt[k] = v;
+    }
+    const next: Pet = {
+      ...snap.pet,
+      xpFloor: Math.max(snap.derived.legacyBase ? 0 : snap.pet.xpFloor, snap.derived.totalXp, patch.xpFloor ?? 0),
+      baseCompletions: snap.derived.baseCompletions,
+      seenStage: Math.max(snap.pet.seenStage, patch.seenStage ?? 1) as StageNo,
+      evolvedAt
+    };
+    await writePet(next);
+    return next;
+  });
+}
+
+/* ----------------------------------------------------------------- misc */
+
+/** Status word tier for a stat: 0 = 70+, 1 = 40–69, 2 = 20–39. */
+export function statTier(v: number): 0 | 1 | 2 {
+  return v >= 70 ? 0 : v >= 40 ? 1 : 2;
+}
+
+export function speciesColor(species: Species): string {
+  return SPECIES[species].color;
+}
