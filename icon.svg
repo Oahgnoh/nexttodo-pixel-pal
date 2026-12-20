@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
-  <!-- 口袋小屋 · 线条图标：裂纹宠物蛋。宿主只取形状、按文字色单色描绘，内部镂空 -->
-  <g fill="currentColor">
-    <!-- 蛋壳轮廓 -->
-    <rect x="10" y="3" width="4" height="2"/>
-    <rect x="7" y="5" width="3" height="2"/>
-    <rect x="14" y="5" width="3" height="2"/>
-    <rect x="5" y="7" width="2" height="8"/>
-    <rect x="17" y="7" width="2" height="8"/>
-    <rect x="7" y="15" width="3" height="2"/>
-    <rect x="14" y="15" width="3" height="2"/>
-    <rect x="10" y="17" width="4" height="2"/>
-    <!-- 孵化裂纹 -->
-    <rect x="9" y="8" width="2" height="2"/>
-    <rect x="11" y="10" width="2" height="2"/>
-    <rect x="9" y="12" width="2" height="2"/>
-    <rect x="13" y="12" width="2" height="2"/>
-  </g>
+  <!-- 口袋小屋 · 破壳伙伴：小宠物从锯齿蛋壳里探出头。宿主只取形状、按文字色单色描绘，内部镂空 -->
+  <path fill="currentColor" fill-rule="evenodd" d="
+    M6 3h2v1h-2z M16 3h2v1h-2z
+    M5 4h3v1h-3z M16 4h3v1h-3z
+    M5 5h14v1h-14z
+    M4 6h16v1h-16z M4 7h16v1h-16z M4 8h16v1h-16z M4 9h16v1h-16z M4 10h16v1h-16z M4 11h16v1h-16z
+    M5 12h14v1h-14z
+    M4 14h4v1h-4z M10 14h4v1h-4z M16 14h4v1h-4z
+    M4 15h16v1h-16z M4 16h16v1h-16z M4 17h16v1h-16z
+    M5 18h14v1h-14z
+    M6 19h12v1h-12z
+    M7 20h10v1h-10z
+    M9 21h6v1h-6z
+    M8 8h2v1h-2z M14 8h2v1h-2z
+    M8 9h2v1h-2z M14 9h2v1h-2z
+    M11 11h2v1h-2z
+  "/>
 </svg>
