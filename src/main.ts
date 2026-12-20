@@ -1258,7 +1258,7 @@ function renderHatch() {
   hatchSub.textContent = S.hatchSpecies
     ? fmt(T.hatch.introLine, { name: SPECIES[S.hatchSpecies].names[lang][0], intro: SPECIES[S.hatchSpecies].intro[lang] })
     : T.hatch.sub;
-  hatchLabel.textContent = T.hatch.confirm;
+  hatchLabel.textContent = S.hatching ? T.hatch.hatching : T.hatch.confirm;
   cardsEl.setAttribute("aria-label", T.hatch.welcome);
   if (!S.hatchSpecies) {
     nameInput.value = "";
@@ -1373,6 +1373,7 @@ async function renderArchive() {
   if (!pet || S.view !== "archive") return;
   T = ui(lang);
   tabCurrent.textContent = T.home.tabCurrent;
+  tabDex.textContent = T.home.tabDex;
   tabHistory.textContent = T.home.tabHistory;
   newPalBtn.textContent = T.home.newPal;
   newPalHint.textContent = T.home.newPalHint;
@@ -1715,9 +1716,8 @@ async function archiveAndClearForNewPet() {
 
 /* ---------------------------------------------------- new-pal confirmation */
 
-/** Ask the user to acknowledge what happens to the current companion before opening the chooser. */
-function showNewPalConfirm() {
-  T = ui(lang);
+/** Text, checklist and labels of the "raise a new pal" dialog, in the current language. */
+function fillNewPalConfirm() {
   setText(confirmTitle, T.home.confirm.title);
   setText(confirmDesc, T.home.confirm.desc);
   setText(confirmAckLabel, T.home.confirm.ack);
@@ -1729,6 +1729,12 @@ function showNewPalConfirm() {
     return li;
   });
   confirmList.replaceChildren(...items);
+}
+
+/** Ask the user to acknowledge what happens to the current companion before opening the chooser. */
+function showNewPalConfirm() {
+  T = ui(lang);
+  fillNewPalConfirm();
   confirmAck.checked = false;
   confirmGo.toggleAttribute("disabled", true);
   confirmOverlay.hidden = false;
@@ -2027,13 +2033,51 @@ nt.on("data", () => {
   void reloadReadOnly();
 });
 
+/** Applies a new interface language in place: the page keeps its state and scroll position, and every
+ *  rendered text, list and open overlay is filled again from the new strings without reloading. */
+function redrawForLanguage() {
+  T = ui(lang);
+  S.bubbleUntil = 0;
+  S.lastLine = "";
+  setHidden(bubbleEl, true);
+  srStatus.textContent = "";
+  floatsEl.replaceChildren();
+
+  if (!S.ready) {
+    // Still booting: refresh the static first paint; boot() continues with the new language.
+    renderHatch();
+    return;
+  }
+
+  if (S.view === "hatch") {
+    renderHatch();
+  } else if (S.view === "home") {
+    setHidden(viewHatch, true);
+    setHidden(viewArchive, true);
+    setHidden(viewHome, false);
+    renderHomeTexts();
+    updateHUD(nowMs());
+  } else {
+    void renderArchive();
+  }
+
+  // Open overlays stay open and keep their checked/acknowledged state; only their texts are filled again.
+  if (!worldOverlay.hidden) {
+    pushModalBack(closeWorldModal, T.hatch.worldLabel);
+    hatchWorlds.querySelector<HTMLElement>('.hatch-pack[aria-checked="true"]')?.focus({ preventScroll: true });
+  }
+  if (!confirmOverlay.hidden) {
+    fillNewPalConfirm();
+    pushModalBack(hideNewPalConfirm, T.home.confirm.title);
+  }
+  if (!gradOverlay.hidden && S.gradSpecies) showGraduationModal(S.gradSpecies);
+}
+
 nt.on("context", () => {
   const next = nt.context.language;
-  if (next !== lang) {
-    lang = next;
-    T = ui(lang);
-    location.reload();
-  }
+  if (next === lang) return;
+  lang = next;
+  redrawForLanguage();
 });
 
 document.addEventListener("visibilitychange", () => {
