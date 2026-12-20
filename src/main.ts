@@ -1457,7 +1457,7 @@ async function renderDex() {
     title.className = "codex-group-title";
     title.textContent = w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
     const grid = document.createElement("div");
-    grid.className = "codex";
+    grid.className = "codex" + (ids.length < 4 ? " codex-few" : "");
 
     const items: HTMLElement[] = [];
     for (const id of ids) {
@@ -1583,7 +1583,10 @@ async function renderHistory() {
       stat(T.home.historyCare, e.careTotal)
     );
 
-    card.append(row, stats);
+    const inner = document.createElement("div");
+    inner.className = "hi-in";
+    inner.append(row, stats);
+    card.append(inner);
     cards.push(card);
   }
   historyList.replaceChildren(...cards);

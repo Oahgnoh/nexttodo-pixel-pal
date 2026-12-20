@@ -59,7 +59,7 @@ function render() {
     drawnKey = key;
     drawPortrait(portrait, sp, stage, { expr: "normal" });
   }
-  nameEl.textContent = `${pet.name} · ${fmt(T.home.level, { lv: level })} · ${T.home.stageNames[stage - 1]}`;
+  nameEl.textContent = `${pet.name} · ${fmt(T.home.level, { lv: level })}`;
   const now = nowMs();
   if (override && now < override.until) lineEl.textContent = override.text;
   else {
