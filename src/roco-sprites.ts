@@ -1,5 +1,5 @@
 /**
- * Pixel sprites of the Roco Kingdom world: 9 frames (3 families x 3 stages), 24/28/32 px boxes.
+ * Pixel sprites of the Roco World: 9 frames (3 families x 3 stages), 24/28/32 px boxes.
  * Artwork supplied by the user (screenshots of the game's pixel sprites), processed:
  * resampled to the logical pixel grid, background removed, colour-quantised, near-black outline recoloured
  * per element, bottom-centred in the stage frame, white silhouette derived. Personal use only; the

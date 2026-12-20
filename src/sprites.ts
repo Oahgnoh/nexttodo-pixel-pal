@@ -45,7 +45,7 @@ export const PAL: Record<Species, Pal> = {
   tree: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   torc: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
   mudk: { base: "#6FBDEB", shade: "#4A8FC7", outline: "#1E3348", belly: "#DDF3FD", cheek: "#F2A0B4" },
-  // Roco Kingdom families: grass cat, fire imp and water blob.
+  // Roco World families: grass cat, fire imp and water blob.
   miao: { base: "#8FBE3C", shade: "#5E8A26", outline: "#263B24", belly: "#EAF6C6", cheek: "#E87884" },
   spark: { base: "#F08A45", shade: "#C2542A", outline: "#40231A", belly: "#FBE38E", cheek: "#E85B4A" },
   bubbl: { base: "#7CC9EE", shade: "#4990D0", outline: "#1E3348", belly: "#DBF6FD", cheek: "#EF94A1" },
