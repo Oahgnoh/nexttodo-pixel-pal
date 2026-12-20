@@ -897,40 +897,6 @@ nt-button {
   padding: 10px var(--nt-space) 12px;
 }
 
-.name-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: calc(var(--pd-space) * 0.5);
-  min-width: 0;
-}
-
-.name-top label {
-  flex: none;
-  font-size: calc(var(--nt-font-size, 15px) * 0.867);
-  font-weight: 600;
-  color: var(--nt-text);
-}
-
-.name-top .hint,
-.name-top .err {
-  min-width: 0;
-  font-size: calc(var(--nt-font-size, 15px) * 0.8);
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Only one of the hint and the error takes the right-hand side. */
-.name-top .err:empty {
-  display: none;
-}
-
-.name-top:has(.err:not(:empty)) .hint {
-  display: none;
-}
-
 /* A shorter phone: tighten the hero further. The world packs add height, so this kicks in at 700. */
 @media (max-height: 700px) {
   .hatch-copy .title {
