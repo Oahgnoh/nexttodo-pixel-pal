@@ -32,7 +32,7 @@ async function readRaw(key: string): Promise<Record<string, unknown> | null> {
  */
 export async function syncReminders(now = Date.now(), lang: Lang = nt.context.language): Promise<void> {
   if (!nt.context.can?.notify) return;
-  let scheduled: { id: string; at: number }[] = [];
+  let scheduled: { id: string; at: number; title?: string; body?: string }[] = [];
   try {
     scheduled = await nt.notify.list();
   } catch {
@@ -69,11 +69,14 @@ export async function syncReminders(now = Date.now(), lang: Lang = nt.context.la
   for (const n of mine) {
     if (!desired.has(n.id)) await cancel(n.id);
   }
-  const existing = new Map(mine.map((n) => [n.id, n.at]));
+  const existing = new Map(mine.map((n) => [n.id, n]));
+  const body = fmt(text.body, { name: pet.name });
   for (const [id, at] of desired) {
-    if (existing.get(id) === at) continue;
+    const cur = existing.get(id);
+    // Also compare the text, so a language change rewrites already scheduled reminders.
+    if (cur && cur.at === at && cur.title === text.title && cur.body === body) continue;
     try {
-      await nt.notify.schedule({ id, at, title: text.title, body: fmt(text.body, { name: pet.name }), card: false });
+      await nt.notify.schedule({ id, at, title: text.title, body, card: false });
     } catch {
       /* notify may be refused on this device; the rest of the plugin works regardless */
     }

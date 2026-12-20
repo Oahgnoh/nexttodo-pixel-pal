@@ -6,6 +6,7 @@ import { fmt, ui } from "./i18n";
 const line = document.querySelector<HTMLElement>("#detail")!;
 
 async function draw() {
+  document.documentElement.lang = nt.context.language;
   const T = ui(nt.context.language);
   let snap;
   try {
@@ -25,8 +26,8 @@ async function draw() {
   if (lv >= MAX_LEVEL) {
     line.textContent = fmt(T.panel.detailFull, { name: pet.name });
   } else {
-    // How many tasks, counting this one, until the next level.
-    const need = Math.max(1, Math.ceil((threshold(lv + 1) - snap.derived.totalXp) / TASK_XP));
+    // Tasks still needed AFTER this one to reach the next level (the +10 XP is already included).
+    const need = Math.max(1, Math.ceil((threshold(lv + 1) - after) / TASK_XP));
     line.textContent = fmt(T.panel.detail, { name: pet.name, lv: lv + 1, n: need });
   }
   line.hidden = false;

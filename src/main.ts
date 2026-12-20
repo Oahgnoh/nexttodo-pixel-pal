@@ -5,8 +5,7 @@ import {
   DEFAULT_SETTINGS,
   MAX_LEVEL,
   STAT_KEYS,
-  TASK_MOOD,
-  applyTaskMood,
+  claimTaskMood,
   archiveGraduation,
   archiveLatest,
   careAvailability,
@@ -70,6 +69,7 @@ const setHidden = (node: HTMLElement, hidden: boolean) => {
 };
 
 let lang: Lang = nt.context.language;
+document.documentElement.lang = lang;
 let T = ui(lang);
 const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 let reduceMotion = reduceQuery.matches;
@@ -240,7 +240,9 @@ const S = {
   gradSpecies: null as Species | null,
   gradAll: false,
   pendingGrad: null as Species | null,
+  pendingGradAll: false,
   dexModalSpecies: null as Species | null,
+  dexModalDay: "",
   dexModalDate: "",
   archTab: "current" as "current" | "dex" | "history"
 };
@@ -310,6 +312,7 @@ function resetToHatch(snap: Snapshot | null, now: number) {
   setHidden(gradOverlay, true);
   setHidden(dexOverlay, true);
   S.dexModalSpecies = null;
+  S.dexModalDay = "";
   S.dexModalDate = "";
   S.anim = null;
   S.evolveQueue = [];
@@ -317,6 +320,7 @@ function resetToHatch(snap: Snapshot | null, now: number) {
   S.pendingDone = 0;
   S.pendingOffline = false;
   S.pendingGrad = null;
+  S.pendingGradAll = false;
   S.gradSpecies = null;
   S.gradAll = false;
   S.expr = "normal";
@@ -338,6 +342,15 @@ function resetToHatch(snap: Snapshot | null, now: number) {
   S.hatchSpecies = null;
   S.nameTouched = false;
   showHatch();
+}
+
+function queueUnseenEvolutions() {
+  const pet = S.pet;
+  if (!pet || S.stage <= pet.seenStage) return;
+  for (let st = pet.seenStage + 1; st <= S.stage; st++) {
+    if (st >= 2 && !S.evolveQueue.includes(st as Stage)) S.evolveQueue.push(st as Stage);
+  }
+  S.evolveQueue.sort();
 }
 
 async function reloadReadOnly() {
@@ -363,8 +376,20 @@ async function reloadReadOnly() {
     return;
   }
   applySnapshot(snap, now);
+  const pet = S.pet;
+  if (pet) {
+    queueUnseenEvolutions();
+    // An external change (another page, the agent, or tasks finished while hidden) may have
+    // brought this companion to max level. Record and celebrate it the same as a live level-up.
+    if (S.level >= MAX_LEVEL && (!isGraduated(S.dex, pet.species) || !S.archive.some((e) => e.id === pet.hatchedAt))) {
+      void onGraduated(pet.species);
+    }
+  }
   if (S.view === "archive") void renderArchive();
-  if (S.view === "home") updateHUD(nowMs());
+  if (S.view === "home") {
+    updateHUD(nowMs());
+    if (S.pet && !S.anim && S.evolveQueue.length) startEvolution();
+  }
 }
 
 /* --------------------------------------------------------------- bubbles */
@@ -737,6 +762,7 @@ function afterAnimEnd() {
     playSound("level");
     if (lv >= MAX_LEVEL) void checkGraduation();
   }
+  if (S.pendingDone > 0 && !S.anim && S.view === "home" && !document.hidden) void flushDone();
 }
 
 function tick(now: number) {
@@ -1020,11 +1046,18 @@ for (const cv of Array.from(document.querySelectorAll<HTMLCanvasElement>(".sico"
   if (k) drawCareIcon(cv, STAT_ICON[k]);
 }
 
+let dayReloading = false;
+
 function updateHUD(now: number) {
   const pet = S.pet;
   if (S.view !== "home" || !pet) return;
   const today = dayStr(Date.now());
-  if (today !== S.todayStr) void reloadReadOnly();
+  if (today !== S.todayStr && !dayReloading) {
+    dayReloading = true;
+    void reloadReadOnly().catch(() => undefined).finally(() => {
+      dayReloading = false;
+    });
+  }
 
   const stageName = T.home.stageNames[S.stage - 1];
   setText(titleEl, `${pet.name} · Lv.${S.level} · ${stageName}`);
@@ -1329,6 +1362,15 @@ function showHome() {
   ensureSegs(xpBar);
   for (const row of statRows) ensureSegs(row.seg);
   updateHUD(nowMs());
+  if (S.ready && S.pet) {
+    queueUnseenEvolutions();
+    if (!S.anim && S.evolveQueue.length) {
+      window.setTimeout(() => {
+        if (S.view === "home" && !S.anim) startEvolution();
+      }, 380);
+    }
+    if (S.pendingDone > 0 && !document.hidden) void flushDone();
+  }
 }
 
 let backOff: (() => void) | null = null;
@@ -1381,6 +1423,7 @@ function trapFocus(e: KeyboardEvent, root: HTMLElement) {
 async function renderArchive() {
   const pet = S.pet;
   if (!pet || S.view !== "archive") return;
+  const myLang = lang;
   T = ui(lang);
   tabCurrent.textContent = T.home.tabCurrent;
   tabDex.textContent = T.home.tabDex;
@@ -1437,7 +1480,7 @@ async function renderArchive() {
     } catch {
       /* keep the raw date */
     }
-    if (S.view === "archive") archEvo.textContent = fmt(T.home.evolvedTag, { d: shown });
+    if (S.view === "archive" && lang === myLang) archEvo.textContent = fmt(T.home.evolvedTag, { d: shown });
   } else {
     archEvo.textContent = T.home.evolvedNone;
   }
@@ -1448,7 +1491,10 @@ async function renderArchive() {
 }
 
 /** Fill the dex tab: the collection, grouped by world so a new world is just another group. */
+let dexRenderSeq = 0;
+
 async function renderDex() {
+  const seq = ++dexRenderSeq;
   T = ui(lang);
   const gCount = graduatedCount(S.dex);
   const gTotal = SPECIES_IDS.length;
@@ -1499,7 +1545,7 @@ async function renderDex() {
         item.dataset.species = id;
         item.setAttribute("aria-haspopup", "dialog");
         (item as HTMLButtonElement).type = "button";
-        item.addEventListener("click", () => showDexModal(id, shown));
+        item.addEventListener("click", () => showDexModal(id, raw, shown));
       } else {
         note.textContent = T.home.codexLocked;
       }
@@ -1510,6 +1556,7 @@ async function renderDex() {
     group.append(title, grid);
     groups.push(group);
   }
+  if (seq !== dexRenderSeq) return;
   codexWorlds.replaceChildren(...groups);
 }
 
@@ -1545,12 +1592,13 @@ function fillDexModal(species: Species, shownDate: string) {
   dexStages.replaceChildren(...cells);
 }
 
-function showDexModal(species: Species, shownDate: string) {
+function showDexModal(species: Species, day: string, shownDate: string) {
   S.dexModalSpecies = species;
+  S.dexModalDay = day;
   S.dexModalDate = shownDate;
   fillDexModal(species, shownDate);
   dexOverlay.hidden = false;
-  pushModalBack(hideDexModal, speciesName(species, 3, lang));
+  pushModalBack(() => hideDexModal(true), speciesName(species, 3, lang));
   dexClose.focus({ preventScroll: true });
 }
 
@@ -1559,6 +1607,7 @@ function hideDexModal(restoreFocus = false) {
   dexOverlay.hidden = true;
   const species = S.dexModalSpecies;
   S.dexModalSpecies = null;
+  S.dexModalDay = "";
   S.dexModalDate = "";
   if (!restoreFocus) return;
   const trigger = species ? codexWorlds.querySelector<HTMLElement>(`.codexItem[data-species="${species}"]`) : null;
@@ -1581,7 +1630,10 @@ function setArchTab(tab: "current" | "dex" | "history") {
 }
 
 /** Renders the graduated-companions history list. */
+let historyRenderSeq = 0;
+
 async function renderHistory() {
+  const seq = ++historyRenderSeq;
   T = ui(lang);
   const entries = [...S.archive].sort((a, b) => b.graduatedAt - a.graduatedAt);
   historyLabel.textContent = fmt(T.home.historyLabel, { n: entries.length });
@@ -1590,7 +1642,7 @@ async function renderHistory() {
     const empty = document.createElement("p");
     empty.className = "history-empty";
     empty.textContent = T.home.historyEmpty;
-    historyList.replaceChildren(empty);
+    if (seq === historyRenderSeq) historyList.replaceChildren(empty);
     return;
   }
 
@@ -1661,7 +1713,28 @@ async function renderHistory() {
     slot.append(card);
     cards.push(slot);
   }
+  if (seq !== historyRenderSeq) return;
   historyList.replaceChildren(...cards);
+}
+
+function registerArchiveBack() {
+  if (backOff) {
+    const off = backOff;
+    backOff = null;
+    try {
+      off();
+    } catch {
+      /* already dropped */
+    }
+  }
+  try {
+    backOff = nt.ui.onBack(() => {
+      backOff = null;
+      showHome();
+    }, { title: T.home.archiveTitle });
+  } catch {
+    backOff = null;
+  }
 }
 
 function showArchive() {
@@ -1674,23 +1747,15 @@ function showArchive() {
   setHidden(viewArchive, false);
   setArchTab("current");
   void renderArchive();
-  try {
-    backOff = nt.ui.onBack(() => {
-      backOff = null;
-      showHome();
-    }, { title: T.home.archiveTitle });
-  } catch {
-    backOff = null;
-  }
+  registerArchiveBack();
 }
 
 /* -------------------------------------------------------------- graduation */
 
-function showGraduationModal(species: Species) {
+function showGraduationModal(species: Species, all = false) {
   const pet = S.pet;
   if (!pet) return;
   T = ui(lang);
-  const all = graduatedCount(S.dex) >= SPECIES_IDS.length;
   S.gradSpecies = species;
   S.gradAll = all;
   setText(gradTitle, all ? T.grad.allTitle : fmt(T.grad.title, { name: pet.name }));
@@ -1708,7 +1773,7 @@ function showGraduationModal(species: Species) {
   }
   gradDex.replaceChildren(...dots);
   gradOverlay.hidden = false;
-  pushModalBack(hideGraduationModal, T.grad.title);
+  pushModalBack(() => hideGraduationModal(true), T.grad.title);
   gradNext.focus();
 }
 
@@ -1716,28 +1781,43 @@ function hideGraduationModal(restoreFocus = false) {
   dropModalBack();
   gradOverlay.hidden = true;
   S.gradSpecies = null;
+  S.gradAll = false;
   if (restoreFocus && S.view === "home") stage.focus({ preventScroll: true });
 }
 
 /** After a pet reaches max level, light up its species and celebrate on first graduation. */
+let gradRecording = 0;
+
 async function onGraduated(species: Species) {
-  const now = Date.now();
-  const g = await markGraduated(species, now);
-  S.dex = g.dex;
-  // Snapshot this companion into the archive (idempotent on hatchedAt). This is the live
-  // graduation path; the offline path is handled in settleOnOpen.
+  const pet = S.pet;
+  if (!pet || pet.species !== species) return;
+  if (gradRecording === pet.hatchedAt) return;
+  gradRecording = pet.hatchedAt;
   try {
-    const snap = await readSnapshot(now, lang);
-    const a = await archiveGraduation(snap, now);
-    S.archive = a.archive;
-  } catch {
-    /* an archive write failure must not block the celebration */
-  }
-  if (S.view === "archive") void renderArchive();
-  if (g.newly) {
-    // Queue the celebration; it is shown once any running animation finishes.
-    S.pendingGrad = species;
-    tryShowGraduation();
+    const now = Date.now();
+    const g = await markGraduated(species, now);
+    S.dex = g.dex;
+    // Snapshot this companion into the archive (idempotent on hatchedAt). This is the live
+    // graduation path; the offline path is handled in settleOnOpen.
+    let archivedNewly = false;
+    try {
+      const snap = await readSnapshot(now, lang);
+      const a = await archiveGraduation(snap, now);
+      S.archive = a.archive;
+      archivedNewly = a.newly;
+    } catch {
+      /* an archive write failure must not block the celebration */
+    }
+    if (S.view === "archive") void renderArchive();
+    // Celebrate each companion's first graduation. archiveGraduation is idempotent per
+    // hatchedAt, so reopening an already-graduated pal never repeats the celebration.
+    if ((g.newly || archivedNewly) && S.pet?.hatchedAt === pet.hatchedAt) {
+      S.pendingGrad = species;
+      S.pendingGradAll = g.newly && graduatedCount(S.dex) >= SPECIES_IDS.length;
+      tryShowGraduation();
+    }
+  } finally {
+    if (gradRecording === pet.hatchedAt) gradRecording = 0;
   }
 }
 
@@ -1753,8 +1833,10 @@ function tryShowGraduation() {
   if (!S.pendingGrad || S.view !== "home") return;
   if (S.anim || S.evolveQueue.length || S.caring || S.finishing) return;
   const species = S.pendingGrad;
+  const allNow = S.pendingGradAll;
   S.pendingGrad = null;
-  showGraduationModal(species);
+  S.pendingGradAll = false;
+  showGraduationModal(species, allNow);
 }
 
 /** Archive the outgoing companion to its last interaction (graduates only) and clear its live data.
@@ -1809,7 +1891,7 @@ function showNewPalConfirm() {
   confirmAck.checked = false;
   confirmGo.toggleAttribute("disabled", true);
   confirmOverlay.hidden = false;
-  pushModalBack(hideNewPalConfirm, T.home.confirm.title);
+  pushModalBack(closeNewPalConfirm, T.home.confirm.title);
   confirmCancel.focus();
 }
 
@@ -1818,25 +1900,38 @@ function hideNewPalConfirm() {
   confirmOverlay.hidden = true;
 }
 
+function closeNewPalConfirm() {
+  hideNewPalConfirm();
+  newPalBtn.focus({ preventScroll: true });
+}
+
 /** Archive + clear the current companion, then show the chooser. This is the single replacement
  *  path used by both the confirmation dialog and the graduation "raise next" button. */
+let enteringNewPal = false;
+
 async function enterNewPal() {
+  if (enteringNewPal) return;
+  enteringNewPal = true;
   try {
-    await archiveAndClearForNewPet();
-  } catch {
-    /* if storage clearing fails, hatching still overwrites the companion */
+    try {
+      await archiveAndClearForNewPet();
+    } catch {
+      /* if storage clearing fails, hatching still overwrites the companion */
+    }
+    // Reflect the cleared storage in memory so the chooser sees no companion, and drop every
+    // leftover animation, queued evolution or pending celebration from the outgoing companion.
+    const now = Date.now();
+    let snap: Snapshot | null = null;
+    try {
+      snap = await readSnapshot(now, lang);
+    } catch {
+      /* still switch to the chooser; the next boot settles storage */
+    }
+    resetToHatch(snap, now);
+    void syncReminders(now, lang);
+  } finally {
+    enteringNewPal = false;
   }
-  // Reflect the cleared storage in memory so the chooser sees no companion, and drop every
-  // leftover animation, queued evolution or pending celebration from the outgoing companion.
-  const now = Date.now();
-  let snap: Snapshot | null = null;
-  try {
-    snap = await readSnapshot(now, lang);
-  } catch {
-    /* still switch to the chooser; the next boot settles storage */
-  }
-  resetToHatch(snap, now);
-  void syncReminders(now, lang);
 }
 
 async function graduateToNext() {
@@ -1975,14 +2070,17 @@ function showTaskFeedback(n: number, offline: boolean) {
 
 async function flushDone() {
   const n = S.pendingDone;
-  S.pendingDone = 0;
   if (!n || !S.pet) return;
+  if (document.hidden || S.view !== "home") return;
+  S.pendingDone = 0;
   const offline = S.pendingOffline;
   S.pendingOffline = false;
   const prevLevel = S.lastLevel;
   try {
-    await applyTaskMood(TASK_MOOD * n, Date.now());
+    await claimTaskMood(Date.now());
   } catch {
+    S.pendingDone += n;
+    S.pendingOffline = S.pendingOffline || offline;
     return;
   }
   const now = Date.now();
@@ -1990,17 +2088,8 @@ async function flushDone() {
   applySnapshot(snap, now);
   showTaskFeedback(n, offline);
   S.lastLevel = S.level;
-  const pet = S.pet;
-  if (pet && S.stage > pet.seenStage) {
-    const from = pet.seenStage + 1;
-    for (let st = from; st <= S.stage; st++) {
-      if (st >= 2 && !S.evolveQueue.includes(st as Stage)) S.evolveQueue.push(st as Stage);
-    }
-    S.evolveQueue.sort();
-  } else if (S.level > prevLevel) {
-    S.pendingLevel = S.level;
-  }
-  if (S.view === "archive") void renderArchive();
+  queueUnseenEvolutions();
+  if (!S.evolveQueue.length && S.level > prevLevel) S.pendingLevel = S.level;
 }
 
 /* --------------------------------------------------------------- lifecycle */
@@ -2038,9 +2127,9 @@ async function boot() {
     result = await settleOnOpen(now, lang);
   } catch {
     const snap = await readSnapshot(now, lang);
-    result = { snap, missedDone: 0, graduatedNow: null };
+    result = { snap, missedDone: 0, graduatedNow: null, graduatedAll: false };
   }
-  const { snap, missedDone, graduatedNow } = result;
+  const { snap, missedDone, graduatedNow, graduatedAll } = result;
   if (snap.corrupt.state || snap.corrupt.care || snap.corrupt.settings) toast(T.notice.stateCorrupt);
   if (snap.corrupt.pet) toast(T.notice.petCorrupt);
   if (!snap.pet) {
@@ -2060,13 +2149,11 @@ async function boot() {
   void cancelTodayReminder(now);
 
   const pet = snap.pet;
-  if (S.stage > pet.seenStage) {
-    for (let st = pet.seenStage + 1; st <= S.stage; st++) {
-      if (st >= 2) S.evolveQueue.push(st as Stage);
-    }
-    S.evolveQueue.sort();
+  queueUnseenEvolutions();
+  if (graduatedNow) {
+    S.pendingGrad = graduatedNow;
+    S.pendingGradAll = graduatedAll;
   }
-  if (graduatedNow) S.pendingGrad = graduatedNow;
   if (missedDone > 0) {
     S.pendingDone = missedDone;
     S.pendingOffline = true;
@@ -2090,7 +2177,12 @@ async function boot() {
 /* ------------------------------------------------------------------ events */
 
 nt.on("task.completed", () => {
-  if (!S.ready || !S.pet || S.view !== "home" || document.hidden) return;
+  if (!S.ready || !S.pet) return;
+  if (S.view !== "home" || document.hidden) {
+    // Not on the room screen right now: just refresh so the (virtual) mood reflects the task.
+    void reloadReadOnly().catch(() => undefined);
+    return;
+  }
   S.pendingDone += 1;
   if (S.doneTimer) return;
   S.doneTimer = window.setTimeout(() => {
@@ -2101,13 +2193,14 @@ nt.on("task.completed", () => {
 
 nt.on("data", () => {
   if (!S.ready || S.hatching) return;
-  void reloadReadOnly();
+  void reloadReadOnly().catch(() => undefined);
 });
 
 /** Applies a new interface language in place: the page keeps its state and scroll position, and every
  *  rendered text, list and open overlay is filled again from the new strings without reloading. */
 function redrawForLanguage() {
   T = ui(lang);
+  document.documentElement.lang = lang;
   S.bubbleUntil = 0;
   S.lastLine = "";
   setHidden(bubbleEl, true);
@@ -2129,6 +2222,7 @@ function redrawForLanguage() {
     renderHomeTexts();
     updateHUD(nowMs());
   } else {
+    registerArchiveBack();
     void renderArchive();
   }
 
@@ -2139,12 +2233,26 @@ function redrawForLanguage() {
   }
   if (!confirmOverlay.hidden) {
     fillNewPalConfirm();
-    pushModalBack(hideNewPalConfirm, T.home.confirm.title);
+    pushModalBack(closeNewPalConfirm, T.home.confirm.title);
   }
-  if (!gradOverlay.hidden && S.gradSpecies) showGraduationModal(S.gradSpecies);
+  if (!gradOverlay.hidden && S.gradSpecies) showGraduationModal(S.gradSpecies, S.gradAll);
   if (!dexOverlay.hidden && S.dexModalSpecies) {
-    fillDexModal(S.dexModalSpecies, S.dexModalDate);
-    pushModalBack(hideDexModal, speciesName(S.dexModalSpecies, 3, lang));
+    const species = S.dexModalSpecies;
+    const day = S.dexModalDay;
+    fillDexModal(species, S.dexModalDate);
+    pushModalBack(() => hideDexModal(true), speciesName(species, 3, lang));
+    void (async () => {
+      let shown = day;
+      try {
+        shown = await nt.format.date(day);
+      } catch {
+        /* keep the raw day */
+      }
+      if (S.dexModalSpecies === species && !dexOverlay.hidden) {
+        S.dexModalDate = shown;
+        fillDexModal(species, shown);
+      }
+    })();
   }
 }
 
@@ -2173,15 +2281,16 @@ document.addEventListener("visibilitychange", () => {
   void (async () => {
     if (!S.ready) return;
     if (!S.pet) {
-      await reloadReadOnly();
+      await reloadReadOnly().catch(() => undefined);
       return;
     }
-    await reloadReadOnly();
+    await reloadReadOnly().catch(() => undefined);
     if (!S.pet) return;
     if (S.view === "home") {
       S.lastLevel = S.level;
       if (!S.anim && S.evolveQueue.length) startEvolution();
       if (!S.anim && S.pendingLevel > 0) afterAnimEnd();
+      if (!S.anim && S.pendingDone > 0) void flushDone();
     }
   })();
 });
@@ -2189,7 +2298,7 @@ document.addEventListener("visibilitychange", () => {
 // A new day (midnight in this device's timezone) needs fresh care counts and stats: compare once a minute.
 window.setInterval(() => {
   if (!S.ready || document.hidden) return;
-  if (dayStr(Date.now()) !== S.todayStr) void reloadReadOnly();
+  if (dayStr(Date.now()) !== S.todayStr) void reloadReadOnly().catch(() => undefined);
 }, 60_000);
 
 /* -------------------------------------------------------------------- init */
@@ -2206,10 +2315,7 @@ confirmAck.addEventListener("change", () => {
   confirmGo.toggleAttribute("disabled", !confirmAck.checked);
   if (confirmAck.checked) confirmGo.focus();
 });
-confirmCancel.addEventListener("click", () => {
-  hideNewPalConfirm();
-  newPalBtn.focus({ preventScroll: true });
-});
+confirmCancel.addEventListener("click", () => closeNewPalConfirm());
 confirmGo.addEventListener("click", () => {
   if (!confirmAck.checked) return;
   hideNewPalConfirm();
@@ -2217,8 +2323,7 @@ confirmGo.addEventListener("click", () => {
 });
 confirmOverlay.addEventListener("click", (e) => {
   if (e.target !== confirmOverlay) return;
-  hideNewPalConfirm();
-  newPalBtn.focus({ preventScroll: true });
+  closeNewPalConfirm();
 });
 dexClose.addEventListener("click", () => hideDexModal(true));
 dexOverlay.addEventListener("click", (e) => {
@@ -2235,8 +2340,7 @@ document.addEventListener("keydown", (e) => {
     hideGraduationModal(true);
   } else if (!confirmOverlay.hidden) {
     e.preventDefault();
-    hideNewPalConfirm();
-    newPalBtn.focus({ preventScroll: true });
+    closeNewPalConfirm();
   } else if (!worldOverlay.hidden) {
     e.preventDefault();
     closeWorldModal();

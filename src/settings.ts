@@ -52,6 +52,7 @@ function setSwitch(el: SwitchEl, on: boolean) {
 
 function toTitle() {
   const t = T();
+  document.documentElement.lang = lang();
   document.title = `${t.appName} · ${t.settings.title}`;
   setBrandName.textContent = t.appName;
   setBrandTag.textContent = t.settings.title;
@@ -148,5 +149,10 @@ soundSwitch.addEventListener("change", () => {
 });
 
 nt.on("data", () => void load());
-nt.on("context", () => void load());
+nt.on("context", () => {
+  // A language change must refresh the visible labels even while a save is in flight;
+  // reloading settings then would be skipped, so redraw what we already have.
+  if (writesInFlight > 0) render();
+  else void load();
+});
 void load();

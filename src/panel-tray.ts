@@ -57,6 +57,7 @@ function setSegs(container: HTMLElement, on: number) {
 }
 
 function render() {
+  document.documentElement.lang = lang();
   const T = ui(lang());
   if (!pet) {
     card.hidden = true;
@@ -106,8 +107,9 @@ function render() {
 async function load(first: boolean) {
   if (first) await preloadSprites();
   try {
-    if (first) apply((await settleOnOpen(Date.now(), lang())).snap);
-    else apply(await readSnapshot(Date.now(), lang()));
+    // settleOnOpen also folds in any tasks completed since the last visit (+3 mood each),
+    // so opening the panel never swallows that mood bonus.
+    apply((await settleOnOpen(Date.now(), lang())).snap);
   } catch {
     /* keep the last drawing */
   }
@@ -161,7 +163,7 @@ function refreshClock() {
 }
 
 nt.on("data", () => void load(false));
-nt.on("context", render);
+nt.on("context", () => { override = null; render(); });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) void load(false);
 });

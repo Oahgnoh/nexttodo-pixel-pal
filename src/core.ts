@@ -112,6 +112,8 @@ export interface Derived {
   satiety: number;
   mood: number;
   clean: number;
+  /** Completions seen since the last settled write; their +3 mood is folded into `mood` in memory. */
+  pendingTasks: number;
 }
 
 export interface Snapshot {
@@ -152,14 +154,18 @@ function startOfDay(t: number): number {
 export function nightOverlapMs(from: number, to: number): number {
   if (to <= from) return 0;
   let total = 0;
-  const last = startOfDay(to);
-  for (let day = startOfDay(from) - 86400_000; day <= last; day += 86400_000) {
-    const base = new Date(day);
-    const nightStart = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 23, 0, 0, 0).getTime();
-    const nightEnd = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1, 7, 0, 0, 0).getTime();
+  const start = new Date(from);
+  const end = new Date(to);
+  // Walk local calendar days (not fixed 24h steps) so DST days keep the right 23:00–07:00 window.
+  const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1);
+  const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  while (day.getTime() <= last.getTime()) {
+    const nightStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 0, 0, 0).getTime();
+    const nightEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 7, 0, 0, 0).getTime();
     const a = Math.max(from, nightStart);
     const b = Math.min(to, nightEnd);
     if (b > a) total += b - a;
+    day.setDate(day.getDate() + 1);
   }
   return total;
 }
@@ -226,12 +232,15 @@ function defaultName(species: Species, lang: Lang): string {
   return SPECIES[species].names[lang][0];
 }
 
-/** Validates a user-typed name: trimmed, 1–8 characters, no control characters. */
+/** Longest accepted name; covers the longest built-in English species name ("Charmander", 10). */
+export const MAX_NAME_LEN = 12;
+
+/** Validates a user-typed name: trimmed, 1–12 characters, no control characters. */
 export function cleanName(input: string): { ok: true; name: string } | { ok: false; code: "empty" | "long" | "bad" } {
   const name = input.trim();
   if (!name) return { ok: false, code: "empty" };
   if (/[\u0000-\u001f\u007f-\u009f]/.test(name)) return { ok: false, code: "bad" };
-  if (Array.from(name).length > 8) return { ok: false, code: "long" };
+  if (Array.from(name).length > MAX_NAME_LEN) return { ok: false, code: "long" };
   return { ok: true, name };
 }
 
@@ -494,6 +503,11 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   const state = stateParsed.state;
   const settled = settledStats(state, now);
   const pet = petParsed.pet;
+  // Tasks completed since the last settled write are worth +3 mood each. Fold them into the
+  // derived mood so reads show the real value, and any later state write persists them together
+  // with the new completion count instead of silently dropping the mood.
+  const pendingTasks = state.knownCompletions >= 0 ? Math.max(0, completed - state.knownCompletions) : 0;
+  const mood = clamp(round1(settled.mood + pendingTasks * TASK_MOOD), MIN, MAX);
   const legacyBase = !!pet && pet.baseCompletions < 0;
   const baseCompletions = !pet ? completed : legacyBase ? completed : Math.min(pet.baseCompletions, completed);
   const petXp = pet ? Math.max(0, completed - baseCompletions) * TASK_XP : completed * TASK_XP;
@@ -519,8 +533,9 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     days,
     nextThreshold: level < MAX_LEVEL ? threshold(level + 1) : null,
     satiety: settled.satiety,
-    mood: settled.mood,
-    clean: settled.clean
+    mood,
+    clean: settled.clean,
+    pendingTasks
   };
 
   return {
@@ -704,8 +719,10 @@ export interface OpenResult {
   snap: Snapshot;
   /** Completions that happened since this pet last looked (only when we had a known count). */
   missedDone: number;
-  /** Species that graduated on this open (first time reaching max level), if any. */
+  /** Species of a companion that newly graduated on this open, if any. */
   graduatedNow: Species | null;
+  /** True when that graduation also completed the whole dex for the first time. */
+  graduatedAll: boolean;
 }
 
 /**
@@ -715,18 +732,19 @@ export interface OpenResult {
 export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.language): Promise<OpenResult> {
   await migrateKeys();
   const snap = await readSnapshot(now, lang);
-  if (!snap.pet) return { snap, missedDone: 0, graduatedNow: null };
+  if (!snap.pet) return { snap, missedDone: 0, graduatedNow: null, graduatedAll: false };
   const today = dayStr(now);
   const d = snap.derived;
-  const missedDone = snap.state.knownCompletions >= 0 ? Math.max(0, d.completedCount - snap.state.knownCompletions) : 0;
+  const missedDone = d.pendingTasks;
 
   // A pet at max level lights up its species in the global collection. Idempotent, and keeps
   // legacy saves that are already past the new cap consistent without resetting their experience.
   let graduatedNow: Species | null = null;
+  let dexNewly = false;
   if (d.level >= MAX_LEVEL && !isGraduated(snap.dex, snap.pet.species)) {
     const g = await markGraduated(snap.pet.species, now);
     snap.dex = g.dex;
-    if (g.newly) graduatedNow = snap.pet.species;
+    dexNewly = g.newly;
   }
 
   // Snapshot this companion into the archive at graduation (idempotent on hatchedAt).
@@ -734,7 +752,10 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
   if (d.level >= MAX_LEVEL) {
     const a = await archiveGraduation(snap, now);
     snap.archive = a.archive;
+    // Celebrate each companion's first graduation, not only the first time its species is lit.
+    if (a.newly || dexNewly) graduatedNow = snap.pet.species;
   }
+  const graduatedAll = !!graduatedNow && dexNewly && graduatedCount(snap.dex) >= SPECIES_IDS.length;
 
   // pet/v1: xpFloor only ever goes up (except the one-time legacy reset); a repaired species or missing
   // baseline is written back.
@@ -774,7 +795,7 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
       /* same as above */
     }
   }
-  return { snap, missedDone, graduatedNow };
+  return { snap, missedDone, graduatedNow, graduatedAll };
 }
 
 /* ------------------------------------------------------------------ hatch */
@@ -783,6 +804,13 @@ export async function hatchPet(species: Species, inputName: string, now = Date.n
   const cleaned = cleanName(inputName);
   if (!cleaned.ok) throw new Error("invalid name");
   const completed = await completionCount();
+  // Care records are per-day, not per-companion; clear leftovers so a new pal always starts from zero care XP.
+  try {
+    const stale = (await safeKeys()).filter((k) => k.startsWith(CARE_PREFIX));
+    for (const k of stale) await nt.storage.remove(k);
+  } catch {
+    /* a failed cleanup must not block hatching; the next hatch retries it */
+  }
   const pet: Pet = { species, name: cleaned.name, hatchedAt: now, xpFloor: 0, baseCompletions: completed, seenStage: 1, evolvedAt: {} };
   const state: PetState = {
     satiety: DEFAULT_STATS.satiety,
@@ -880,7 +908,7 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
       statsAt: now,
       cooldown: { ...snap.state.cooldown },
       lastVisitDate: snap.state.lastVisitDate || today,
-      knownCompletions: snap.state.knownCompletions === -1 ? d.completedCount : snap.state.knownCompletions
+      knownCompletions: d.completedCount
     };
     await writeState(nextState);
     try {
@@ -916,18 +944,18 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
 /* ------------------------------------------------- tasks done while visible */
 
 /**
- * Called after the page learns that N tasks were completed while visible: adds +3 mood each (capped at 100)
- * and records the new completion count, in one state write. Returns what changed.
+ * Persists pending task completions (their +3 mood each is already folded into derived.mood):
+ * one state write that records the new completion count. Returns what changed, including how many
+ * completions were newly counted.
  */
-export async function applyTaskMood(addMood: number, now = Date.now()): Promise<{ mood: number; level: number; stage: StageNo; leveledTo: number | null; totalXp: number } | null> {
+export async function claimTaskMood(now = Date.now()): Promise<{ mood: number; level: number; stage: StageNo; leveledTo: number | null; totalXp: number; applied: number } | null> {
   return serial(async () => {
     const snap = await readSnapshot(now);
     if (!snap.pet) return null;
     const d = snap.derived;
-    const mood = clamp(round1(d.mood + addMood), MIN, MAX);
     const nextState: PetState = {
       satiety: d.satiety,
-      mood,
+      mood: d.mood,
       clean: d.clean,
       statsAt: now,
       cooldown: { ...snap.state.cooldown },
@@ -937,7 +965,7 @@ export async function applyTaskMood(addMood: number, now = Date.now()): Promise<
     await writeState(nextState);
     const totalXp = Math.max(snap.pet.xpFloor, d.petXp + d.careXp);
     const level = levelFromXp(totalXp);
-    return { mood, level, stage: stageFromLevel(level), leveledTo: level > d.level ? level : null, totalXp };
+    return { mood: d.mood, level, stage: stageFromLevel(level), leveledTo: level > d.level ? level : null, totalXp, applied: d.pendingTasks };
   });
 }
 
