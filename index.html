@@ -69,28 +69,30 @@
         <p id="srStatus" class="sr-only" aria-live="polite"></p>
 
         <div class="section-head"><h2 id="statusTitle" class="sec-title"></h2><span class="sec-num">STATUS</span></div>
-        <nt-card class="stats">
-          <div class="pad">
-            <div class="stat" data-stat="satiety">
-              <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
-              <span class="sname"></span>
-              <div class="segs" data-seg="satiety"></div>
-              <span class="sword" data-word="satiety"></span>
+        <div class="card-slot">
+          <nt-card class="stats">
+            <div class="pad">
+              <div class="stat" data-stat="satiety">
+                <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
+                <span class="sname"></span>
+                <div class="segs" data-seg="satiety"></div>
+                <span class="sword" data-word="satiety"></span>
+              </div>
+              <div class="stat" data-stat="mood">
+                <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
+                <span class="sname"></span>
+                <div class="segs" data-seg="mood"></div>
+                <span class="sword" data-word="mood"></span>
+              </div>
+              <div class="stat" data-stat="clean">
+                <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
+                <span class="sname"></span>
+                <div class="segs" data-seg="clean"></div>
+                <span class="sword" data-word="clean"></span>
+              </div>
             </div>
-            <div class="stat" data-stat="mood">
-              <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
-              <span class="sname"></span>
-              <div class="segs" data-seg="mood"></div>
-              <span class="sword" data-word="mood"></span>
-            </div>
-            <div class="stat" data-stat="clean">
-              <span class="sicon" aria-hidden="true"><canvas class="sico" width="16" height="16"></canvas></span>
-              <span class="sname"></span>
-              <div class="segs" data-seg="clean"></div>
-              <span class="sword" data-word="clean"></span>
-            </div>
-          </div>
-        </nt-card>
+          </nt-card>
+        </div>
 
         <div class="cares" role="group" id="cares">
           <button class="care" id="care-feed" type="button" data-action="feed">
@@ -131,20 +133,24 @@
             </div>
           </div>
           <div class="section-head"><h2 id="dexLabel" class="sec-title"></h2><span class="sec-num">STAGES</span></div>
-          <nt-card class="dex-card">
-            <div class="pad">
-              <div id="dex" class="dex"></div>
-            </div>
-          </nt-card>
-          <nt-card class="dex-card facts-card">
-            <div class="pad">
-              <div class="grid2">
-                <div class="fact"><span class="flabel" id="factDaysL"></span><strong id="factDays" class="fval"></strong></div>
-                <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
-                <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
+          <div class="card-slot">
+            <nt-card class="dex-card">
+              <div class="pad">
+                <div id="dex" class="dex"></div>
               </div>
-            </div>
-          </nt-card>
+            </nt-card>
+          </div>
+          <div class="card-slot">
+            <nt-card class="dex-card facts-card">
+              <div class="pad">
+                <div class="grid2">
+                  <div class="fact"><span class="flabel" id="factDaysL"></span><strong id="factDays" class="fval"></strong></div>
+                  <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
+                  <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
+                </div>
+              </div>
+            </nt-card>
+          </div>
           <div class="arch-newpal">
             <nt-button id="newPalBtn" variant="tonal"></nt-button>
             <small id="newPalHint" class="newpal-hint"></small>
@@ -153,11 +159,13 @@
         <div id="paneDex" class="arch-pane" role="tabpanel" hidden>
           <div class="section-head"><h2 id="codexLabel" class="sec-title"></h2><span class="sec-num">DEX</span></div>
           <div class="dex-progress"><span class="track"><i id="dexProgressFill"></i></span><span class="pct" id="dexProgressPct">0%</span></div>
-          <nt-card class="dex-card codex-card">
-            <div class="pad">
-              <div id="codexWorlds" class="codex-worlds"></div>
-            </div>
-          </nt-card>
+          <div class="card-slot">
+            <nt-card class="dex-card codex-card">
+              <div class="pad">
+                <div id="codexWorlds" class="codex-worlds"></div>
+              </div>
+            </nt-card>
+          </div>
         </div>
         <div id="paneHistory" class="arch-pane" role="tabpanel" hidden>
           <div class="section-head"><h2 id="historyLabel" class="sec-title"></h2><span class="sec-num">MEMORY</span></div>

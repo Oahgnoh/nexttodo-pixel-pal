@@ -35,6 +35,12 @@ textarea {
 nt-card {
   --nt-radius: var(--pd-radius);
 }
+
+/* Keeps every label-less nt-card a first child so NextTodo doesn't add its group gap above it. */
+.card-slot {
+  display: block;
+  min-width: 0;
+}
 nt-button,
 nt-segmented {
   --nt-radius-button: var(--pd-radius-button);

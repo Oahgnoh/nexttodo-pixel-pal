@@ -13,38 +13,44 @@
         </div>
         <span class="b-right">CFG</span>
       </header>
-      <nt-card id="remindCard" class="set-item">
-        <div class="pad">
-          <div class="set-line">
-            <span class="set-title" id="remindLabel"></span>
-            <nt-switch id="remindSwitch"></nt-switch>
+      <div class="card-slot">
+        <nt-card id="remindCard" class="set-item">
+          <div class="pad">
+            <div class="set-line">
+              <span class="set-title" id="remindLabel"></span>
+              <nt-switch id="remindSwitch"></nt-switch>
+            </div>
+            <small id="remindDesc" class="set-hint"></small>
+            <div class="set-time" id="timeRow" hidden>
+              <span id="remindTimeLabel" class="set-sublabel"></span>
+              <nt-time id="remindTime"></nt-time>
+            </div>
+            <small id="remindNote" class="set-hint set-note" hidden></small>
           </div>
-          <small id="remindDesc" class="set-hint"></small>
-          <div class="set-time" id="timeRow" hidden>
-            <span id="remindTimeLabel" class="set-sublabel"></span>
-            <nt-time id="remindTime"></nt-time>
-          </div>
-          <small id="remindNote" class="set-hint set-note" hidden></small>
-        </div>
-      </nt-card>
+        </nt-card>
+      </div>
 
-      <nt-card class="set-item">
-        <div class="pad">
-          <div class="set-line">
-            <span class="set-title" id="soundLabel"></span>
-            <nt-switch id="soundSwitch"></nt-switch>
+      <div class="card-slot">
+        <nt-card class="set-item">
+          <div class="pad">
+            <div class="set-line">
+              <span class="set-title" id="soundLabel"></span>
+              <nt-switch id="soundSwitch"></nt-switch>
+            </div>
+            <small id="soundDesc" class="set-hint"></small>
           </div>
-          <small id="soundDesc" class="set-hint"></small>
-        </div>
-      </nt-card>
+        </nt-card>
+      </div>
 
-      <nt-card class="set-item">
-        <div class="pad">
-          <div class="set-title" id="dataLabel"></div>
-          <small id="dataDesc" class="set-hint"></small>
-          <p id="privacy" class="set-privacy"></p>
-        </div>
-      </nt-card>
+      <div class="card-slot">
+        <nt-card class="set-item">
+          <div class="pad">
+            <div class="set-title" id="dataLabel"></div>
+            <small id="dataDesc" class="set-hint"></small>
+            <p id="privacy" class="set-privacy"></p>
+          </div>
+        </nt-card>
+      </div>
     </main>
     <script type="module" src="./src/settings.ts"></script>
   </body>

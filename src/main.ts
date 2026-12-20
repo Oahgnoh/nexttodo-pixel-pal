@@ -1529,6 +1529,9 @@ async function renderHistory() {
 
   const cards: HTMLElement[] = [];
   for (const e of entries) {
+    // A wrapper keeps the card the first child of its parent, so nt-card doesn't add its own top gap.
+    const slot = document.createElement("div");
+    slot.className = "card-slot";
     const card = document.createElement("nt-card");
     card.className = "history-item";
 
@@ -1588,7 +1591,8 @@ async function renderHistory() {
     inner.className = "hi-in";
     inner.append(row, stats);
     card.append(inner);
-    cards.push(card);
+    slot.append(card);
+    cards.push(slot);
   }
   historyList.replaceChildren(...cards);
 }

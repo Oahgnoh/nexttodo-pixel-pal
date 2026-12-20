@@ -39,6 +39,13 @@ textarea {
 nt-card {
   --nt-radius: var(--pd-radius);
 }
+
+/* NextTodo's nt-card adds the gap between groups above a card that has no label, unless the card
+   is its parent's first child. Each card sits in its own slot so that gap never lands inside it. */
+.card-slot {
+  display: block;
+  min-width: 0;
+}
 nt-button,
 nt-segmented {
   --nt-radius-button: var(--pd-radius-button);
