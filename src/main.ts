@@ -1457,7 +1457,7 @@ async function renderDex() {
     title.className = "codex-group-title";
     title.textContent = w === "origin" ? T.hatch.worldOrigin : T.hatch.worldPokemon;
     const grid = document.createElement("div");
-    grid.className = "codex" + (ids.length < 4 ? " codex-few" : "");
+    grid.className = "codex";
 
     const items: HTMLElement[] = [];
     for (const id of ids) {

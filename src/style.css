@@ -1309,11 +1309,6 @@ nt-button {
   gap: calc(var(--pd-space) * 0.25);
 }
 
-/* A world with three species fills its row instead of leaving a blank fourth column. */
-.codex.codex-few {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .codexItem {
   display: flex;
   flex-direction: column;
@@ -2352,9 +2347,11 @@ nt-button {
    This layer only carries the layout glue they need.
    ========================================================================== */
 
-/* Buttons that fill their row keep the host flexible; the inner control stretches inside it. */
+/* Buttons that fill their row keep the host flexible. The host is a one-cell grid so its inner
+   control stretches to the track on every host build, including ones whose button has no flex-grow. */
 #newPalBtn {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
 }
 
@@ -2394,11 +2391,13 @@ nt-button {
   letter-spacing: 0.08em;
 }
 
-/* Modal action rows: two equal columns, like the old pair. */
+/* Modal action rows: two equal columns, like the old pair. Each host is a grid cell so its inner
+   button stretches across the half whether or not the host's own button grows. */
 .modal-actions nt-button {
   flex: 1 1 0;
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* The archive chip keeps its small pixel glyph inside the tonal button. */
