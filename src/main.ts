@@ -58,7 +58,7 @@ import {
 // and checkboxes are now NextTodo's own components (v1.13.0); only the hand-drawn
 // world-pack picker card is a plain <button> that still needs the prefix.
 const webkitShim = document.createElement("style");
-webkitShim.textContent = ".hatch-pack,.care,.pcard{ -webkit-appearance: none; }";
+webkitShim.textContent = ".hatch-pack,.care,.pcard,.codexItem{ -webkit-appearance: none; }";
 document.head.appendChild(webkitShim);
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
@@ -157,6 +157,11 @@ const confirmAck = $<HTMLInputElement>("#confirmAck");
 const confirmAckLabel = $("#confirmAckLabel");
 const confirmCancel = $<HTMLButtonElement>("#confirmCancel");
 const confirmGo = $<HTMLButtonElement>("#confirmGo");
+const dexOverlay = $("#dexOverlay");
+const dexModalTitle = $("#dexModalTitle");
+const dexModalDesc = $("#dexModalDesc");
+const dexStages = $("#dexStages");
+const dexClose = $<HTMLButtonElement>("#dexClose");
 
 /* ------------------------------------------------------------------ state */
 
@@ -235,6 +240,8 @@ const S = {
   gradSpecies: null as Species | null,
   gradAll: false,
   pendingGrad: null as Species | null,
+  dexModalSpecies: null as Species | null,
+  dexModalDate: "",
   archTab: "current" as "current" | "dex" | "history"
 };
 
@@ -301,6 +308,9 @@ function resetToHatch(snap: Snapshot | null, now: number) {
   setHidden(worldOverlay, true);
   setHidden(confirmOverlay, true);
   setHidden(gradOverlay, true);
+  setHidden(dexOverlay, true);
+  S.dexModalSpecies = null;
+  S.dexModalDate = "";
   S.anim = null;
   S.evolveQueue = [];
   S.pendingLevel = 0;
@@ -1463,7 +1473,8 @@ async function renderDex() {
     const items: HTMLElement[] = [];
     for (const id of ids) {
       const done = isGraduated(S.dex, id);
-      const item = document.createElement("div");
+      // Unlocked entries are real buttons that open the species' full evolution line.
+      const item = document.createElement(done ? "button" : "div");
       item.className = "codexItem" + (done ? " done" : " locked");
       item.title = (done ? SPECIES[id].names[lang][2] + " · " : "") + (done ? T.home.codexGrad : T.home.codexLocked);
       const cv = document.createElement("canvas");
@@ -1484,7 +1495,11 @@ async function renderDex() {
           /* keep raw */
         }
         note.textContent = fmt(T.home.codexDate, { d: shown });
-        item.title += " · " + note.textContent;
+        item.title += " · " + note.textContent + " · " + T.home.codexOpen;
+        item.dataset.species = id;
+        item.setAttribute("aria-haspopup", "dialog");
+        (item as HTMLButtonElement).type = "button";
+        item.addEventListener("click", () => showDexModal(id, shown));
       } else {
         note.textContent = T.home.codexLocked;
       }
@@ -1496,6 +1511,58 @@ async function renderDex() {
     groups.push(group);
   }
   codexWorlds.replaceChildren(...groups);
+}
+
+/** Fills the dex detail layer with one species' three stages and names. */
+function fillDexModal(species: Species, shownDate: string) {
+  T = ui(lang);
+  setText(dexModalTitle, speciesName(species, 3, lang));
+  setText(dexModalDesc, `${SPECIES[species].tag[lang]} · ${fmt(T.home.codexDate, { d: shownDate })}`);
+  setText(dexClose, T.home.codexClose);
+  const cells: HTMLElement[] = [];
+  ([1, 2, 3] as Stage[]).forEach((st, i) => {
+    if (i > 0) {
+      const arrow = document.createElement("span");
+      arrow.className = "dex-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      cells.push(arrow);
+    }
+    const cell = document.createElement("div");
+    cell.className = "dex-stage";
+    const cv = document.createElement("canvas");
+    cv.setAttribute("aria-hidden", "true");
+    drawPortrait(cv, species, st, { expr: st === 3 ? "happy" : "normal" });
+    const stage = document.createElement("span");
+    stage.className = "ds-stage";
+    stage.textContent = T.home.stageNames[st - 1];
+    const name = document.createElement("span");
+    name.className = "ds-name";
+    name.textContent = speciesName(species, st, lang);
+    cell.append(cv, stage, name);
+    cells.push(cell);
+  });
+  dexStages.replaceChildren(...cells);
+}
+
+function showDexModal(species: Species, shownDate: string) {
+  S.dexModalSpecies = species;
+  S.dexModalDate = shownDate;
+  fillDexModal(species, shownDate);
+  dexOverlay.hidden = false;
+  pushModalBack(hideDexModal, speciesName(species, 3, lang));
+  dexClose.focus({ preventScroll: true });
+}
+
+function hideDexModal(restoreFocus = false) {
+  dropModalBack();
+  dexOverlay.hidden = true;
+  const species = S.dexModalSpecies;
+  S.dexModalSpecies = null;
+  S.dexModalDate = "";
+  if (!restoreFocus) return;
+  const trigger = species ? codexWorlds.querySelector<HTMLElement>(`.codexItem[data-species="${species}"]`) : null;
+  (trigger ?? archTabs).focus({ preventScroll: true });
 }
 
 /** Switch the archive between "current companion" / "dex" / "history" panes. */
@@ -2075,6 +2142,10 @@ function redrawForLanguage() {
     pushModalBack(hideNewPalConfirm, T.home.confirm.title);
   }
   if (!gradOverlay.hidden && S.gradSpecies) showGraduationModal(S.gradSpecies);
+  if (!dexOverlay.hidden && S.dexModalSpecies) {
+    fillDexModal(S.dexModalSpecies, S.dexModalDate);
+    pushModalBack(hideDexModal, speciesName(S.dexModalSpecies, 3, lang));
+  }
 }
 
 nt.on("context", () => {
@@ -2149,10 +2220,17 @@ confirmOverlay.addEventListener("click", (e) => {
   hideNewPalConfirm();
   newPalBtn.focus({ preventScroll: true });
 });
+dexClose.addEventListener("click", () => hideDexModal(true));
+dexOverlay.addEventListener("click", (e) => {
+  if (e.target === dexOverlay) hideDexModal(true);
+});
 // Esc closes whichever overlay is open, and focus returns to the control that opened it.
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.isComposing) return;
-  if (!gradOverlay.hidden) {
+  if (!dexOverlay.hidden) {
+    e.preventDefault();
+    hideDexModal(true);
+  } else if (!gradOverlay.hidden) {
     e.preventDefault();
     hideGraduationModal(true);
   } else if (!confirmOverlay.hidden) {
@@ -2165,7 +2243,7 @@ document.addEventListener("keydown", (e) => {
     worldBtn.focus({ preventScroll: true });
   }
 });
-for (const ov of [worldOverlay, confirmOverlay, gradOverlay]) {
+for (const ov of [worldOverlay, confirmOverlay, gradOverlay, dexOverlay]) {
   ov.addEventListener("keydown", (e) => {
     const card = ov.querySelector<HTMLElement>(".modal-card");
     if (card) trapFocus(e, card);
