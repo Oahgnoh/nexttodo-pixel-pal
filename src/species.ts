@@ -3,12 +3,15 @@ import { POKEMON_FAMILIES } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
+import { ROCO_FAMILIES } from "./roco-sprites";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4";
+export type World = "origin" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
+export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type Species = OriginId | PokeId;
+export type EmbeddedId = PokeId | RocoId;
+export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
 export interface SpeciesLines {
@@ -40,23 +43,25 @@ export interface SpeciesInfo {
   lines: Record<Lang, SpeciesLines>;
 }
 
-export const WORLDS: World[] = ["origin", "pokemon", "pokemon2", "pokemon3", "pokemon4"];
+export const WORLDS: World[] = ["origin", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   pokemon: [...POKEMON_FAMILIES],
   pokemon2: [...POKEMON2_FAMILIES],
   pokemon3: [...POKEMON3_FAMILIES],
-  pokemon4: [...POKEMON4_FAMILIES]
+  pokemon4: [...POKEMON4_FAMILIES],
+  roco: [...ROCO_FAMILIES]
 };
 
-export function isPokemon(sp: Species): sp is PokeId {
-  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp) || (POKEMON3_FAMILIES as readonly string[]).includes(sp) || (POKEMON4_FAMILIES as readonly string[]).includes(sp);
+/** True for species backed by embedded sprite frames (every world except the original home). */
+export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
+  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp) || (POKEMON3_FAMILIES as readonly string[]).includes(sp) || (POKEMON4_FAMILIES as readonly string[]).includes(sp) || (ROCO_FAMILIES as readonly string[]).includes(sp);
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4";
+  return v === "origin" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco";
 }
 
 export function speciesIdsForWorld(world: World): Species[] {
@@ -797,6 +802,144 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         dizzy: ["Ugh... my dignity is spinning...", "L-losing my composure... stars everywhere..."],
         ok: ["Posture straight, in excellent shape.", "Bright and sharp, ready for inspection."],
         max: ["Maxed out! I am now the very model of grace.", "Thank you for witnessing my growth all along."]
+      }
+    }
+  },
+  miao: {
+    id: "miao",
+    world: "roco",
+    color: "#6B9E2F",
+    tag: { zh: "草", en: "Grass" },
+    names: { zh: ["喵喵", "喵呜", "魔力猫"], en: ["Miao", "Miaowu", "Magicat"] },
+    intro: { zh: "活泼机灵的小猫，总爱蹭着人撒娇", en: "A lively little cat that loves rubbing against you for attention" },
+    lines: {
+      zh: {
+        greet: ["喵～请多关照！", "你好呀，以后我会一直蹭着你。"],
+        pat: ["喵呜～再摸摸头嘛。", "舒服……尾巴也要顺一顺。", "你回来啦！我等你半天了。"],
+        dream: ["喵……梦见一团毛线……", "（蜷成一团）再睡五分钟……"],
+        lift: ["喵？！好高！", "轻点轻点，我怕摔。"],
+        drop: ["喵，稳稳落地。", "落地姿势满分！"],
+        eat: ["小鱼干！……啊，我是吃果子的。", "唔，嫩叶嚼起来香香的。", "再来一口嘛。"],
+        play: ["追毛线球！", "来挠挠我的下巴～", "看我一扑！"],
+        clean: ["舔舔毛，干干净净。", "洗好啦，毛蓬蓬的。", "香香的，舒服。"],
+        hungry: ["喵……肚子瘪了。", "饿得连尾巴都翘不起来了……"],
+        bored: ["好无聊，陪我玩一会儿嘛。", "喵呜……我要捣蛋了哦。"],
+        dirty: ["毛打结了……", "脏兮兮的，舔都舔不干净。"],
+        evolve: ["喵！我变厉害了！", "看我的尾巴，是不是更长啦！"],
+        level: ["反应更快了！", "又机灵了一点。"],
+        dizzy: ["喵……眼前转圈圈……", "晕乎乎……地板在晃……"],
+        ok: ["精神满满，随时能扑！", "毛顺爪利，状态超好。"],
+        max: ["满级啦！我会用魔力一直守护你。", "谢谢你把我养得这么好，喵～"]
+      },
+      en: {
+        greet: ["Meow~ I'm in your care!", "Hi there, I'll be rubbing against you from now on."],
+        pat: ["Meow~ scratch my head a little more.", "So nice... stroke my tail too.", "You're back! I waited forever."],
+        dream: ["Meow... dreaming of a ball of yarn...", "(curls up) Five more minutes..."],
+        lift: ["Meow?! So high!", "Easy, I don't want to fall."],
+        drop: ["Meow, landed steady.", "Perfect landing, ten out of ten!"],
+        eat: ["Dried fish! ...Oh, I eat fruit.", "Mm, tender leaves are tasty.", "One more bite, please."],
+        play: ["Chase the yarn ball!", "Scratch my chin~", "Watch me pounce!"],
+        clean: ["Lick, lick, all clean.", "All washed, fluffy and soft.", "Smells nice, feels good."],
+        hungry: ["Meow... my tummy is flat.", "Too hungry to even lift my tail..."],
+        bored: ["So bored, play with me a little.", "Meow... I'm going to cause trouble."],
+        dirty: ["My fur is tangled...", "So dirty I can't lick it clean."],
+        evolve: ["Meow! I got stronger!", "Look at my tail, isn't it longer?"],
+        level: ["Quicker reflexes!", "A little smarter now."],
+        dizzy: ["Meow... everything is spinning...", "Dizzy... the floor is swaying..."],
+        ok: ["Full of energy, ready to pounce!", "Sleek fur, sharp claws, great shape."],
+        max: ["Maxed out! I'll guard you with my magic forever.", "Thank you for raising me so well, meow~"]
+      }
+    }
+  },
+  spark: {
+    id: "spark",
+    world: "roco",
+    color: "#E0662E",
+    tag: { zh: "火", en: "Fire" },
+    names: { zh: ["火花", "焰火", "火神"], en: ["Spark", "Blaze", "Inferno"] },
+    intro: { zh: "热情好动，走到哪儿都像带着一团火", en: "Warm and energetic, carrying a little flame wherever it goes" },
+    lines: {
+      zh: {
+        greet: ["火花，请多关照！我会很努力的！", "你好！以后一起燃烧吧！"],
+        pat: ["唔，暖暖的吧？", "小心点，我身上有点烫。", "你回来啦！我等你等得火都旺了。"],
+        dream: ["呼……梦里全是跳动的火苗……", "（火星噼啪）……再睡一会儿……"],
+        lift: ["哇！我、我有点烫别松手！", "举高一点！我不怕高！"],
+        drop: ["嘿，落地！", "稳稳的，火苗都没晃。"],
+        eat: ["辣的！我喜欢！", "唔，热乎乎的真香。", "多吃点，火力才足！"],
+        play: ["来比谁跑得快！", "看我的火球！……开玩笑的，不会烧到你。", "再玩一会儿嘛！"],
+        clean: ["冲个凉，嘶——好舒服。", "洗掉灰，火苗更亮了！", "凉快！精神百倍！"],
+        hungry: ["肚子饿得火都小了……", "没吃的，我连火苗都打不起来……"],
+        bored: ["闲得发慌，我要乱蹦了！", "陪我动一动吧！"],
+        dirty: ["身上灰扑扑的，火都暗了。", "脏死了，快帮我洗洗。"],
+        evolve: ["看！我的火烧得更旺了！", "我变强了，以后能保护你！"],
+        level: ["火力又提高了一点！", "反应更快了！"],
+        dizzy: ["唔……眼前全是火星……", "转得我火苗都歪了……"],
+        ok: ["浑身是劲，火力全开！", "精神旺得很，随时出发！"],
+        max: ["满级！我已经能像火神一样守护你了！", "谢谢你一直给我添柴，我会一直燃烧下去！"]
+      },
+      en: {
+        greet: ["Spark, nice to meet you! I'll do my best!", "Hi! Let's burn bright together from now on!"],
+        pat: ["Mm, warm, isn't it?", "Careful, I'm a little hot.", "You're back! I got so fired up waiting."],
+        dream: ["Whoosh... dreaming of dancing flames...", "(crackling sparks) ...A little longer..."],
+        lift: ["Whoa! I-I'm kind of hot, don't drop me!", "Higher! I'm not afraid of heights!"],
+        drop: ["Hey, landed!", "Steady, not even my flame wobbled."],
+        eat: ["Spicy! I love it!", "Mm, hot and tasty.", "Eat more, my fire needs fuel!"],
+        play: ["Race you!", "Watch my fireball! ...Just kidding, I won't burn you.", "Let's play a bit longer!"],
+        clean: ["A cool rinse — hiss — feels great.", "Wash off the dust, my flame shines brighter!", "Cool and refreshed, full of energy!"],
+        hungry: ["I'm so hungry my flame is shrinking...", "No food, I can't even spark..."],
+        bored: ["So restless, I'm about to bounce off the walls!", "Move around with me!"],
+        dirty: ["All dusty, my fire is dimming.", "So dirty, please wash me."],
+        evolve: ["Look! My fire burns brighter!", "I'm stronger now, I can protect you!"],
+        level: ["My firepower went up a notch!", "Quicker reflexes!"],
+        dizzy: ["Ugh... sparks everywhere in my eyes...", "So dizzy my flame is crooked..."],
+        ok: ["Brimming with energy, full firepower!", "Fired up and ready to go!"],
+        max: ["Maxed out! I can now guard you like a fire god!", "Thanks for always feeding the fire. I'll keep burning!"]
+      }
+    }
+  },
+  bubbl: {
+    id: "bubbl",
+    world: "roco",
+    color: "#4A94D1",
+    tag: { zh: "水", en: "Water" },
+    names: { zh: ["水蓝蓝", "波波拉", "水灵"], en: ["Bubble", "Bubblo", "Aquaria"] },
+    intro: { zh: "软乎乎的水团子，心情像水面一样亮晶晶", en: "A soft water blob whose mood sparkles like the water surface" },
+    lines: {
+      zh: {
+        greet: ["水蓝蓝，请多关照～", "你好呀，我头上的水珠在晃呢。"],
+        pat: ["软软的，对吧？", "轻轻摸，泡泡会破的。", "你回来啦，我等你很久了。"],
+        dream: ["……梦见一片蓝蓝的湖……", "（吐了个小泡泡）……睡得真香……"],
+        lift: ["哇——我滑溜溜的，抓紧点！", "放我下来吧，我有点怕高。"],
+        drop: ["噗通，我没事～", "软软地落地啦。"],
+        eat: ["水草团子，咕噜咕噜。", "唔，凉丝丝的真好吃。", "再来一点，我还想喝。"],
+        play: ["来玩吹泡泡！", "水花溅起来啦～", "我游得可快了！"],
+        clean: ["泡在水里最舒服了。", "冲干净啦，亮晶晶的。", "滑溜溜，香喷喷。"],
+        hungry: ["肚子空空的，连泡泡都吹不动了……", "好饿呀……"],
+        bored: ["好安静呀，陪我说说话吧。", "想在水里多待一会儿……"],
+        dirty: ["身上脏脏的，好难受……", "灰扑扑的，水珠都不亮了。"],
+        evolve: ["我长大啦，水珠更清澈了！", "感觉身体里充满了水灵灵的力量！"],
+        level: ["又厉害了一点点。", "身体更轻盈了。"],
+        dizzy: ["唔……眼前在转圈圈……", "泡泡……到处都是泡泡……"],
+        ok: ["清清爽爽，状态很好。", "心里平静，像一面湖水。"],
+        max: ["满级啦！我会用温柔的水守护你。", "谢谢你一直陪在我身边～"]
+      },
+      en: {
+        greet: ["Bubble, nice to meet you~", "Hello, the droplet on my head is wobbling."],
+        pat: ["Soft, right?", "Pat gently, my bubbles might pop.", "You're back, I waited so long."],
+        dream: ["...Dreaming of a big blue lake...", "(blows a little bubble) ...Sleeping so soundly..."],
+        lift: ["Whoa — I'm slippery, hold tight!", "Put me down, I'm a little scared of heights."],
+        drop: ["Splash, I'm fine~", "A soft landing."],
+        eat: ["Waterweed dumpling, glug glug.", "Mm, cool and tasty.", "A little more, I want a drink."],
+        play: ["Let's blow bubbles!", "Water splashes~", "I swim really fast!"],
+        clean: ["Soaking in water is the best.", "All rinsed, sparkling clean.", "Slippery and sweet-smelling."],
+        hungry: ["My tummy is empty, I can't even blow a bubble...", "So hungry..."],
+        bored: ["So quiet, talk with me for a while.", "I want to stay in the water longer..."],
+        dirty: ["I'm dirty, it feels awful...", "All dusty, my droplets lost their shine."],
+        evolve: ["I've grown, my droplets are clearer!", "I feel water-spirit power filling me!"],
+        level: ["A little stronger.", "Lighter on my feet."],
+        dizzy: ["Ugh... the world is spinning...", "Bubbles... bubbles everywhere..."],
+        ok: ["Fresh and clear, feeling great.", "Calm inside, like a still lake."],
+        max: ["Maxed out! I'll protect you with gentle water.", "Thank you for always staying by my side~"]
       }
     }
   }

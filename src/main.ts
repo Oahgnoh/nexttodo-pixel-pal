@@ -1158,6 +1158,7 @@ function worldName(w: World): string {
   if (w === "pokemon2") return T.hatch.worldPokemon2;
   if (w === "pokemon3") return T.hatch.worldPokemon3;
   if (w === "pokemon4") return T.hatch.worldPokemon4;
+  if (w === "roco") return T.hatch.worldRoco;
   return T.hatch.worldPokemon;
 }
 
@@ -1451,7 +1452,7 @@ async function renderArchive() {
     if (locked) cv.classList.add("sil");
     const nm = document.createElement("span");
     nm.className = "dname";
-    nm.textContent = locked ? "？？？" : speciesName(sp, st, lang);
+    nm.textContent = locked ? T.home.unknownName : speciesName(sp, st, lang);
     const note = document.createElement("span");
     note.className = "dnote";
     note.textContent = locked ? fmt(T.hatch.stageUnlock, { lv: st === 2 ? 5 : 12 }) : T.home.stageNames[st - 1];
@@ -1533,7 +1534,7 @@ async function renderDex() {
       if (!done) cv.classList.add("sil");
       const nm = document.createElement("span");
       nm.className = "cname";
-      nm.textContent = done ? SPECIES[id].names[lang][2] : "？？？";
+      nm.textContent = done ? SPECIES[id].names[lang][2] : T.home.unknownName;
       const note = document.createElement("span");
       note.className = "cnote";
       if (done) {
