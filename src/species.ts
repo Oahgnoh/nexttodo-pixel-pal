@@ -1,10 +1,11 @@
 /** Every species: the three original starters in the first home, and the Pokémon families in their worlds. */
 import { POKEMON_FAMILIES } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES } from "./pokemon2-sprites";
+import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "pokemon" | "pokemon2";
-export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number];
+export type World = "origin" | "pokemon" | "pokemon2" | "pokemon4";
+export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
 export type Species = OriginId | PokeId;
 export type Lang = "zh" | "en";
@@ -38,21 +39,22 @@ export interface SpeciesInfo {
   lines: Record<Lang, SpeciesLines>;
 }
 
-export const WORLDS: World[] = ["origin", "pokemon", "pokemon2"];
+export const WORLDS: World[] = ["origin", "pokemon", "pokemon2", "pokemon4"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON4_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   pokemon: [...POKEMON_FAMILIES],
-  pokemon2: [...POKEMON2_FAMILIES]
+  pokemon2: [...POKEMON2_FAMILIES],
+  pokemon4: [...POKEMON4_FAMILIES]
 };
 
 export function isPokemon(sp: Species): sp is PokeId {
-  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp);
+  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp) || (POKEMON4_FAMILIES as readonly string[]).includes(sp);
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "pokemon" || v === "pokemon2";
+  return v === "origin" || v === "pokemon" || v === "pokemon2" || v === "pokemon4";
 }
 
 export function speciesIdsForWorld(world: World): Species[] {
@@ -517,6 +519,144 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         dizzy: ["Ugh... the whole world is spinning...", "Everything is going in circles..."],
         ok: ["Full of energy, feeling great!", "Feeling lively today too!"],
         max: ["Maxed out! Thanks for playing with me!", "Now I can bite anything!"]
+      }
+    }
+  },
+  turt: {
+    id: "turt",
+    world: "pokemon4",
+    color: "#62A85C",
+    tag: { zh: "草", en: "Grass" },
+    names: { zh: ["草苗龟", "树林龟", "土台龟"], en: ["Turtwig", "Grotle", "Torterra"] },
+    intro: { zh: "背上的小树苗会跟着你一起长大", en: "The little sprout on its back grows along with you" },
+    lines: {
+      zh: {
+        greet: ["草苗龟，请多指教……我先晒会儿太阳。", "你好，背上的小芽也在跟你点头。"],
+        pat: ["唔……被摸得暖洋洋的。", "轻一点，小树苗还嫩着呢。", "你来了，今天的阳光刚刚好。"],
+        dream: ["呼……梦见一片大森林……", "（背上的小芽晃了晃）再长高一点……"],
+        lift: ["哇，土要掉下来了……", "放我下来吧，背上的树苗会怕高。"],
+        drop: ["咚，稳稳落地。", "呼……根扎回土里了。"],
+        eat: ["嫩草团子，慢慢嚼……", "唔，养分都送到树苗去了。", "吃饱了，小树苗又长高了一点。"],
+        play: ["绕着树荫跑一圈！", "慢一点……我还在发芽呢。", "嘿咻，滚一圈！"],
+        clean: ["雨露淋一淋，叶子更绿了。", "洗干净了，背上的土也松松。"],
+        hungry: ["背上的小芽耷拉下来了……", "肚子空空的，养分不够啦。"],
+        bored: ["树荫下太安静了……来陪我嘛。", "小芽都等得打蔫了。"],
+        dirty: ["背上积灰了，树苗喘不过气……", "沾了一身泥点子。"],
+        evolve: ["背上的树苗长成小树了，我长大了！", "看，我的壳上长出了嫩叶！"],
+        level: ["根又扎深了一点。", "小树苗又长高了一截。"],
+        dizzy: ["唔……背上的叶子在转圈……", "眼前冒出了一片小星星……"],
+        ok: ["晒着太阳，叶子绿得发亮。", "根扎得稳稳的，状态不错。"],
+        max: ["满级啦！小树苗已经长成大树了。", "谢谢你一直陪着我，树荫都够大了！"]
+      },
+      en: {
+        greet: ["Turtwig, nice to meet you... let me bask first.", "Hello, the sprout on my back is nodding at you."],
+        pat: ["Mm... warm and cozy.", "Easy now, my sprout is still tender.", "You're here, and the sun feels just right."],
+        dream: ["Zzz... dreaming of a great forest...", "(sprout sways) Grow a little taller..."],
+        lift: ["Whoa, the soil is falling off...", "Put me down, my sprout is scared of heights."],
+        drop: ["Thud, landed safely.", "Phew... my roots are back in the soil."],
+        eat: ["Tender grass dumpling, chew slowly...", "Mm, the nutrients go to my sprout.", "Full now, my little sprout grew again."],
+        play: ["One lap around the shade!", "Slow down... I'm still sprouting.", "Heave-ho, one more roll!"],
+        clean: ["A rinse of dew makes the leaves greener.", "All clean, and the soil on my back is loose."],
+        hungry: ["The sprout on my back is drooping...", "Empty tummy, not enough nutrients..."],
+        bored: ["Too quiet in the shade... come keep me company.", "My sprout wilts waiting for you."],
+        dirty: ["Dust on my back, my sprout can't breathe...", "Muddy spots everywhere."],
+        evolve: ["The sprout grew into a little tree. I've grown up!", "Look, fresh leaves sprouted on my shell!"],
+        level: ["Roots dug a bit deeper.", "My sprout grew a notch taller."],
+        dizzy: ["Ugh... the leaves on my back are spinning...", "Little stars are popping out..."],
+        ok: ["Basking in the sun, leaves shining green.", "Roots steady, doing well."],
+        max: ["Maxed out! My sprout has become a great tree.", "Thanks for staying with me, my shade is wide now!"]
+      }
+    }
+  },
+  chimp: {
+    id: "chimp",
+    world: "pokemon4",
+    color: "#E27E3F",
+    tag: { zh: "火", en: "Fire" },
+    names: { zh: ["小火焰猴", "猛火猴", "烈焰猴"], en: ["Chimchar", "Monferno", "Infernape"] },
+    intro: { zh: "精力充沛，尾巴上的小火苗从不熄灭", en: "Full of energy, the flame on its tail never goes out" },
+    lines: {
+      zh: {
+        greet: ["小火焰猴来啦！今天也要蹦蹦跳跳！", "你好你好！看我尾巴上的火苗！"],
+        pat: ["嘿嘿，摸头最舒服了！", "再摸一下，我尾巴会摇得更起劲！", "你手一碰，火苗就跳起舞来。"],
+        dream: ["唔……梦到在树上荡秋千……", "（尾巴一甩）火苗别烧到被子……"],
+        lift: ["哇！举高高咯！", "放我下来，我要翻个跟头！"],
+        drop: ["啪！稳稳站住！", "嘿，落地姿势满分！"],
+        eat: ["烤香蕉！好烫好香！", "唔姆唔姆，火苗更旺了！", "多吃点，才有力气翻跟头。"],
+        play: ["来追我呀！", "爬树咯，看谁先到顶！", "火苗甩起来，转圈圈！"],
+        clean: ["冲个凉，尾巴的火苗滋一声……", "洗香香，毛蓬蓬的！", "擦干以后火苗又烧起来啦。"],
+        hungry: ["肚子咕噜咕噜，火苗都变小了……", "饿得翻不动跟头了……"],
+        bored: ["好无聊，陪我翻跟头嘛！", "尾巴都甩不动了……"],
+        dirty: ["毛上全是灰，火苗都没精神了……", "脏兮兮的，不想动了。"],
+        evolve: ["我变高了！能跳得更高啦！", "看我的尾巴，火苗蹿得老高！"],
+        level: ["又灵活了一点！", "力气变大，能爬更高的树！"],
+        dizzy: ["唔……尾巴在眼前转圈圈……", "天旋地转，站不稳啦……"],
+        ok: ["蹦蹦跳跳，状态满分！", "尾巴的火苗烧得正旺！"],
+        max: ["满级啦！我现在能一口气翻十个跟头！", "谢谢你陪我玩，尾巴上的火一直烧着！"]
+      },
+      en: {
+        greet: ["Chimchar's here! Let's bounce around today!", "Hi hi! Look at the flame on my tail!"],
+        pat: ["Hehe, head scratches are the best!", "One more and my tail will wag harder!", "Your hand makes my flame dance."],
+        dream: ["Mm... dreaming of swinging in a tree...", "(tail flicks) Don't burn the blanket..."],
+        lift: ["Whoa! Up high!", "Put me down, I want to do a flip!"],
+        drop: ["Pat! Landed on my feet!", "Hey, perfect landing!"],
+        eat: ["Roasted banana! Hot and tasty!", "Munch munch, my flame is burning brighter!", "Eat up, gotta have energy for flips."],
+        play: ["Catch me if you can!", "Tree climbing, race you to the top!", "Swing my flame, spin around!"],
+        clean: ["Cool rinse, my tail flame goes psssh...", "All clean and fluffy!", "Once dry, my flame burns again!"],
+        hungry: ["Tummy rumbling, my flame is shrinking...", "Too hungry to do flips..."],
+        bored: ["So bored, do flips with me!", "Even my tail won't wag..."],
+        dirty: ["Fur full of dust, my flame has no spirit...", "All dirty, I don't want to move."],
+        evolve: ["I got taller! I can jump higher now!", "Look at my tail, the flame shot up high!"],
+        level: ["A bit more nimble!", "Stronger now, I can climb higher trees!"],
+        dizzy: ["Ugh... my tail is spinning in front of me...", "Everything's spinning, I can't stand straight..."],
+        ok: ["Bouncing around, tip-top shape!", "The flame on my tail is burning bright!"],
+        max: ["Maxed out! I can do ten flips in a row now!", "Thanks for playing with me, my tail flame never goes out!"]
+      }
+    }
+  },
+  pipl: {
+    id: "pipl",
+    world: "pokemon4",
+    color: "#3E88C9",
+    tag: { zh: "水", en: "Water" },
+    names: { zh: ["波加曼", "波皇子", "帝王拿波"], en: ["Piplup", "Prinplup", "Empoleon"] },
+    intro: { zh: "自尊心很强，就算冻得发抖也要抬头挺胸", en: "Proud and dignified, it keeps its chest out even when shivering" },
+    lines: {
+      zh: {
+        greet: ["哼，波加曼在此。请多关照！", "你好，我可不是一般的企鹅哦。"],
+        pat: ["……勉强允许你摸一下。", "嗯，这样还算得体。", "别、别摸太久，会失态的。"],
+        dream: ["唔……梦里我也是最神气的……", "（昂着头）再睡一会儿，姿势不能乱……"],
+        lift: ["放我下去！这样有失体面！", "哇——不要太用力，羽毛会乱！"],
+        drop: ["稳稳落地，仪态完美。", "哼，这种高度不值一提。"],
+        eat: ["小鱼干？还算合我胃口。", "唔，吃相要优雅。", "再来一点，保持体力要紧。"],
+        play: ["看我的滑步！", "比赛？我可不会输。", "哼，这种程度的游戏难不倒我。"],
+        clean: ["羽毛要一根一根梳整齐。", "干干净净才配得上我。", "嗯，光泽回来了。"],
+        hungry: ["肚子……有点不争气地叫了。", "营养不够，胸挺不起来了……"],
+        bored: ["无事可做，实在有损威严。", "陪我走走，权当巡视。"],
+        dirty: ["羽毛乱了！这简直不可原谅！", "灰扑扑的，有失体面……"],
+        evolve: ["看清楚，我的姿态更挺拔了！", "哼，这才配得上我的身份！"],
+        level: ["又精进了一些。", "实力与仪态同步提升。"],
+        dizzy: ["唔……我的威严在打转……", "失、失态了……眼前全是星星……"],
+        ok: ["仪态端正，状态绝佳。", "精神抖擞，随时可以巡视。"],
+        max: ["满级！现在的我，堪称典范。", "谢谢你一直见证我的成长。"]
+      },
+      en: {
+        greet: ["Hmph, Piplup is here. I'm in your care!", "Hello. I'm no ordinary penguin, you know."],
+        pat: ["...I'll allow you to pet me once.", "Hmm, that's still quite dignified.", "D-don't pet too long, I'll lose my composure."],
+        dream: ["Mm... even in dreams I'm the grandest...", "(head held high) A bit longer, posture must stay neat..."],
+        lift: ["Put me down! This is undignified!", "Whoa, not so hard, my feathers will mess up!"],
+        drop: ["Landed steadily, perfect form.", "Hmph, that height is nothing."],
+        eat: ["Dried fish? Acceptable.", "Mm, one must eat with grace.", "A little more, stamina matters."],
+        play: ["Watch my slide!", "A contest? I never lose.", "Hmph, a game like this is no challenge."],
+        clean: ["Every feather must be combed straight.", "Only spotless suits me.", "Mm, the shine is back."],
+        hungry: ["My stomach... is making an undignified sound.", "Not enough nutrition, I can't puff my chest..."],
+        bored: ["Nothing to do, it really hurts my dignity.", "Walk with me, we'll call it an inspection."],
+        dirty: ["My feathers are ruffled! Unforgivable!", "All dusty, so undignified..."],
+        evolve: ["Look closely, my posture is even straighter!", "Hmph, this finally suits my status!"],
+        level: ["A bit more refined.", "Strength and poise advanced together."],
+        dizzy: ["Ugh... my dignity is spinning...", "L-losing my composure... stars everywhere..."],
+        ok: ["Posture straight, in excellent shape.", "Bright and sharp, ready for inspection."],
+        max: ["Maxed out! I am now the very model of grace.", "Thank you for witnessing my growth all along."]
       }
     }
   }
