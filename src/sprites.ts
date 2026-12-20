@@ -4,6 +4,7 @@ import type { Species } from "./species";
 import { isPokemon } from "./species";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
+import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
@@ -39,6 +40,10 @@ export const PAL: Record<Species, Pal> = {
   chiko: { base: "#7BCE7B", shade: "#5A9E5A", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   cynda: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
   toto: { base: "#6FBDEB", shade: "#4A8FC7", outline: "#1E3348", belly: "#DDF3FD", cheek: "#F2A0B4" },
+  // Gen III families from the third Pokémon world.
+  tree: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
+  torc: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
+  mudk: { base: "#6FBDEB", shade: "#4A8FC7", outline: "#1E3348", belly: "#DDF3FD", cheek: "#F2A0B4" },
   // Gen IV families from the fourth Pokémon world.
   turt: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   chimp: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
@@ -68,6 +73,9 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of POKEMON2_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, POKEMON2_SPRITES[fam][st]]);
+  }
+  for (const fam of POKEMON3_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, POKEMON3_SPRITES[fam][st]]);
   }
   for (const fam of POKEMON4_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, POKEMON4_SPRITES[fam][st]]);

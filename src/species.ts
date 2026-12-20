@@ -1,11 +1,12 @@
 /** Every species: the three original starters in the first home, and the Pokémon families in their worlds. */
 import { POKEMON_FAMILIES } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES } from "./pokemon2-sprites";
+import { POKEMON3_FAMILIES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "pokemon" | "pokemon2" | "pokemon4";
-export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
+export type World = "origin" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4";
+export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
 export type Species = OriginId | PokeId;
 export type Lang = "zh" | "en";
@@ -39,22 +40,23 @@ export interface SpeciesInfo {
   lines: Record<Lang, SpeciesLines>;
 }
 
-export const WORLDS: World[] = ["origin", "pokemon", "pokemon2", "pokemon4"];
+export const WORLDS: World[] = ["origin", "pokemon", "pokemon2", "pokemon3", "pokemon4"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON4_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   pokemon: [...POKEMON_FAMILIES],
   pokemon2: [...POKEMON2_FAMILIES],
+  pokemon3: [...POKEMON3_FAMILIES],
   pokemon4: [...POKEMON4_FAMILIES]
 };
 
 export function isPokemon(sp: Species): sp is PokeId {
-  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp) || (POKEMON4_FAMILIES as readonly string[]).includes(sp);
+  return (POKEMON_FAMILIES as readonly string[]).includes(sp) || (POKEMON2_FAMILIES as readonly string[]).includes(sp) || (POKEMON3_FAMILIES as readonly string[]).includes(sp) || (POKEMON4_FAMILIES as readonly string[]).includes(sp);
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "pokemon" || v === "pokemon2" || v === "pokemon4";
+  return v === "origin" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4";
 }
 
 export function speciesIdsForWorld(world: World): Species[] {
@@ -519,6 +521,144 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         dizzy: ["Ugh... the whole world is spinning...", "Everything is going in circles..."],
         ok: ["Full of energy, feeling great!", "Feeling lively today too!"],
         max: ["Maxed out! Thanks for playing with me!", "Now I can bite anything!"]
+      }
+    }
+  },
+  tree: {
+    id: "tree",
+    world: "pokemon3",
+    color: "#4E9F5A",
+    tag: { zh: "草", en: "Grass" },
+    names: { zh: ["木守宫", "森林蜥蜴", "蜥蜴王"], en: ["Treecko", "Grovyle", "Sceptile"] },
+    intro: { zh: "脚趾有吸盘，喜欢安静地趴在墙上", en: "Its toes have suction pads; it likes clinging quietly to walls" },
+    lines: {
+      zh: {
+        greet: ["木守宫，请多关照。我会安静地待着。", "你好。我会在墙上看着你忙。"],
+        pat: ["……嗯，摸得还挺舒服。", "尾巴别捏，那是我的平衡器。", "你今天有点累吧？我爬上墙陪你。"],
+        dream: ["……梦见高高的树梢……", "（脚趾抓了抓）……再睡一会儿……"],
+        lift: ["哇——脚滑了一下！", "放我下来，我自己能爬。"],
+        drop: ["嗒，落地。", "稳稳的，脚趾有吸盘。"],
+        eat: ["小虫子？……我还是吃果子的。", "唔，青果的味道。", "慢慢吃，别呛着。"],
+        play: ["看我的尾巴，甩起来！", "爬上去再跳下来——酷吧。", "来比赛爬墙！"],
+        clean: ["冲冲就好，很快就会干。", "身上凉凉的，清爽。", "鳞片亮了。"],
+        hungry: ["……肚子空了，连墙都爬不动。", "有吃的吗……"],
+        bored: ["无聊……我去墙上趴一会儿。", "陪我看会儿外面吧。"],
+        dirty: ["脚趾沾了灰……", "身上脏了，爬墙会打滑。"],
+        evolve: ["我长大了——尾巴更结实了！", "看，我的尾巴像两片叶子！"],
+        level: ["反应更快了。", "又利落了一点。"],
+        dizzy: ["唔……墙在晃……", "眼前一花……"],
+        ok: ["冷静，状态很好。", "尾巴有力，随时能爬。"],
+        max: ["满级了。我会一直守在你旁边。", "已经长成最帅气的样子了。"]
+      },
+      en: {
+        greet: ["Treecko. I'm in your care. I'll stay quiet.", "Hello. I'll watch you work from the wall."],
+        pat: ["...Mm, that's actually nice.", "Don't squeeze my tail, it's my balance."],
+        dream: ["...Dreaming of high treetops...", "(toes grip) ...A little longer..."],
+        lift: ["Whoa, my feet slipped!", "Put me down, I can climb by myself."],
+        drop: ["Tap, landed.", "Nice and steady, my toes have suction pads."],
+        eat: ["Bugs? ...I'd rather have fruit.", "Mm, tastes like green fruit.", "Eat slowly, don't choke."],
+        play: ["Watch my tail swing!", "Climb up and jump down — cool, right?", "Race you up the wall!"],
+        clean: ["Just a rinse, I dry fast.", "Cool and fresh.", "My scales are shining."],
+        hungry: ["...I'm empty, I can't even climb the wall.", "Got anything to eat..."],
+        bored: ["Bored... I'll go lie on the wall a while.", "Watch the outside with me."],
+        dirty: ["Dust on my toes...", "I'm dirty, I'll slip on the wall."],
+        evolve: ["I've grown — my tail is sturdier!", "Look, my tail is like two leaves!"],
+        level: ["My reflexes are quicker.", "A little sharper."],
+        dizzy: ["Ugh... the wall is spinning...", "My vision blurs..."],
+        ok: ["Calm and in great shape.", "My tail is strong, ready to climb."],
+        max: ["Maxed out. I'll always keep watch beside you.", "I've grown into my coolest self."]
+      }
+    }
+  },
+  torc: {
+    id: "torc",
+    world: "pokemon3",
+    color: "#E07A3C",
+    tag: { zh: "火", en: "Fire" },
+    names: { zh: ["火稚鸡", "力壮鸡", "火焰鸡"], en: ["Torchic", "Combusken", "Blaziken"] },
+    intro: { zh: "毛茸茸的小鸡，跑起来像一团小火苗", en: "A fluffy chick that runs like a little flame" },
+    lines: {
+      zh: {
+        greet: ["火稚鸡！请多关照！", "你好你好！以后一起跑！"],
+        pat: ["绒毛软吧？", "啾——别揉太久啦。", "你回来了！我一直等你呢。"],
+        dream: ["啾……梦见暖烘烘的稻草……", "（翅膀拍拍）……再睡五分钟……"],
+        lift: ["啾？！好高！", "放我下来，我自己能跑！"],
+        drop: ["嗒嗒，落地！", "稳稳的，一点没晃。"],
+        eat: ["种子和浆果！", "唔，热乎乎的真好吃。", "再给一颗嘛！"],
+        play: ["来比谁跑得快！", "追得上我吗？", "再跑一圈！"],
+        clean: ["洗洗绒毛，蓬蓬的。", "凉快！精神也回来了。", "冲一冲，亮闪闪。"],
+        hungry: ["肚子咕咕，跑不动了……", "饿得连啄人的力气都没了……"],
+        bored: ["好想跑一跑！", "陪我冲刺一圈吧！"],
+        dirty: ["绒毛脏兮兮的……", "身上沾了灰，扎手。"],
+        evolve: ["看！我更强壮啦！", "腿好有力气——跑得飞快！"],
+        level: ["跑得更快了！", "腿脚又灵活了一点！"],
+        dizzy: ["啾……眼前转圈圈……", "转得我晕乎乎的……"],
+        ok: ["精神十足，随时开跑！", "身子暖烘烘的。"],
+        max: ["满级啦！我现在能一口气跑到天边！", "谢谢你一直陪我奔跑。"]
+      },
+      en: {
+        greet: ["Torchic! Nice to meet you!", "Hi hi! Let's run together from now on!"],
+        pat: ["Soft fluff, right?", "Chirp — don't ruffle too long!", "You're back! I've been waiting for you."],
+        dream: ["Chirp... dreaming of warm straw...", "(flaps wings) ...Five more minutes..."],
+        lift: ["Chirp?! So high!", "Put me down, I can run on my own!"],
+        drop: ["Tap tap, landed!", "Steady, not a wobble."],
+        eat: ["Seeds and berries!", "Mm, warm and tasty.", "Give me one more!"],
+        play: ["Race you!", "Can you catch me?", "One more lap!"],
+        clean: ["A wash makes my fluff fluffy.", "Cool! My energy is back.", "A rinse and I sparkle."],
+        hungry: ["My tummy's rumbling, I can't run...", "Too hungry to even peck..."],
+        bored: ["I really want to run!", "Sprint a lap with me!"],
+        dirty: ["My fluff is grimy...", "Dusty and prickly."],
+        evolve: ["Look! I'm stronger!", "My legs are so strong — I run so fast!"],
+        level: ["I run faster now!", "My legs feel lighter!"],
+        dizzy: ["Chirp... the world is spinning...", "So dizzy..."],
+        ok: ["Full of energy, ready to run!", "Warm and toasty."],
+        max: ["Maxed out! I can now run all the way to the horizon!", "Thanks for running with me all along."]
+      }
+    }
+  },
+  mudk: {
+    id: "mudk",
+    world: "pokemon3",
+    color: "#5AA8D8",
+    tag: { zh: "水", en: "Water" },
+    names: { zh: ["水跃鱼", "沼跃鱼", "巨沼怪"], en: ["Mudkip", "Marshtomp", "Swampert"] },
+    intro: { zh: "看着温顺，其实力气大得能掀动石头", en: "Looks gentle, but strong enough to lift boulders" },
+    lines: {
+      zh: {
+        greet: ["水跃鱼，请多关照。", "你好呀，我头顶的鳍在摇呢。"],
+        pat: ["摸头可以，鳍要轻轻摸。", "唔……我力气大，但我很温柔的。", "你今天也辛苦啦。"],
+        dream: ["……梦见一片大沼泽……", "（吐了个泡泡）……睡得好香……"],
+        lift: ["哇——我沉，小心！", "放我下来，别闪了腰。"],
+        drop: ["扑通——我没事。", "稳稳落地，我力气大。"],
+        eat: ["水草团子，嚼嚼……", "咕噜咕噜，再来点水。", "吃饱才有力气搬石头。"],
+        play: ["来玩掀石头！", "水花溅起来啦——再来！", "我跳得可高了。"],
+        clean: ["泡泡浴，好舒服。", "冲干净了，鳍也亮了。", "身上滑溜溜的。"],
+        hungry: ["肚子空空，连石头都掀不动了……", "好饿……"],
+        bored: ["好无聊，想去水里游一圈。", "陪我玩会儿吧，就一会儿。"],
+        dirty: ["身上全是泥……", "鳍上糊了泥，重死了。"],
+        evolve: ["我变强了！看这身力气！", "又长高了，力气也更大了！"],
+        level: ["力气更大了！", "又结实了一点。"],
+        dizzy: ["唔……天旋地转……", "眼前冒泡泡……"],
+        ok: ["浑身是劲，状态很好。", "今天也能搬得动！"],
+        max: ["满级！我现在能掀翻一座山！", "谢谢你陪着我。"]
+      },
+      en: {
+        greet: ["Mudkip. Nice to meet you.", "Hi there, my head fin is waving."],
+        pat: ["You can pat my head, gently on the fin.", "Mm... I'm strong, but I'm gentle.", "You worked hard today too."],
+        dream: ["...Dreaming of a big marsh...", "(blows a bubble) ...Sleeping so well..."],
+        lift: ["Whoa — I'm heavy, careful!", "Put me down, don't hurt your back."],
+        drop: ["Splash — I'm fine.", "Landed steady, I'm strong."],
+        eat: ["Waterweed dumpling, chew chew...", "Glug glug, a little more water.", "Eat well to lift boulders."],
+        play: ["Let's flip some rocks!", "Water splashes — again!", "I can jump really high."],
+        clean: ["Bubble bath, so nice.", "All clean and my fin shines.", "Slippery and smooth."],
+        hungry: ["Empty tummy, I can't lift a rock...", "So hungry..."],
+        bored: ["Bored... I want to swim a lap.", "Play with me, just for a bit."],
+        dirty: ["I'm covered in mud...", "Mud on my fin, so heavy."],
+        evolve: ["I've gotten stronger! Look at this strength!", "Taller, and even stronger!"],
+        level: ["More strength!", "A little sturdier."],
+        dizzy: ["Ugh... everything is spinning...", "Bubbles in front of my eyes..."],
+        ok: ["Full of strength, feeling great.", "I can lift anything today!"],
+        max: ["Maxed out! I can flip a mountain now!", "Thank you for staying with me."]
       }
     }
   },
