@@ -116,7 +116,6 @@ const worldBtn = $<HTMLButtonElement>("#worldBtn");
 const worldBtnName = $("#worldBtnName");
 const worldOverlay = $("#worldOverlay");
 const worldModalTitle = $("#worldModalTitle");
-const worldClose = $<HTMLButtonElement>("#worldClose");
 
 const archBig = $<HTMLCanvasElement>("#archBig");
 const archName = $("#archName");
@@ -1123,12 +1122,11 @@ function refreshWorldBtn() {
 function openWorldModal() {
   if (S.hatching) return;
   worldModalTitle.textContent = T.hatch.worldLabel;
-  worldClose.textContent = T.hatch.worldClose;
   setHidden(worldOverlay, false);
   worldBtn.setAttribute("aria-expanded", "true");
   pushModalBack(closeWorldModal, T.hatch.worldLabel);
-  const on = hatchWorlds.querySelector<HTMLElement>('.hatch-pack[aria-checked="true"]');
-  (on || worldClose).focus({ preventScroll: true });
+  const on = hatchWorlds.querySelector<HTMLElement>('.hatch-pack[aria-checked="true"]') ?? hatchWorlds.querySelector<HTMLElement>(".hatch-pack");
+  on?.focus({ preventScroll: true });
 }
 
 function closeWorldModal() {
@@ -1139,7 +1137,12 @@ function closeWorldModal() {
 }
 
 function selectPack(w: World) {
-  if (S.hatching || w === S.settings.world) return;
+  if (S.hatching) return;
+  // Picking a pack is the confirmation: picking the current one simply closes the chooser.
+  if (w === S.settings.world) {
+    closeWorldModal();
+    return;
+  }
   const prev = S.settings;
   S.settings = { ...S.settings, world: w };
   S.hatchSpecies = null;
@@ -1250,7 +1253,6 @@ function renderHatch() {
   hatchTitle.textContent = T.hatch.welcome;
   refreshWorldBtn();
   worldModalTitle.textContent = T.hatch.worldLabel;
-  worldClose.textContent = T.hatch.worldClose;
   hatchWorlds.setAttribute("aria-label", T.hatch.worldLabel);
   hatchWorlds.replaceChildren(...WORLDS.map((w) => drawPack(w)));
   hatchSub.textContent = S.hatchSpecies
@@ -1855,7 +1857,6 @@ nameInput.addEventListener("keydown", (e) => {
 });
 hatchBtn.addEventListener("click", () => void onHatchClick());
 worldBtn.addEventListener("click", () => openWorldModal());
-worldClose.addEventListener("click", () => closeWorldModal());
 worldOverlay.addEventListener("click", (e) => {
   if (e.target === worldOverlay) closeWorldModal();
 });

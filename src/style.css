@@ -146,8 +146,7 @@ nt-button {
 .hatch-hero,
 .arch-hero,
 .cares,
-.cards,
-.grid2 {
+.cards {
   margin-inline: var(--nt-card-margin);
 }
 
@@ -1512,21 +1511,21 @@ nt-button {
   gap: calc(var(--pd-space) * 0.5);
 }
 
-/* A small pixel tile of our own: square corner, colour strip along the top edge. */
+/* The three figures are the same pixel tile as the stage cards above: same fill, edge, shadow
+   and height, so the two rows read as one family. Each keeps its own colour as a small mark. */
 .fact {
   --c: var(--nt-primary);
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: calc(var(--pd-space) * 0.1875);
   min-width: 0;
-  padding: calc(var(--pd-space) * 0.6875) calc(var(--pd-space) * 0.625) calc(var(--pd-space) * 0.625);
+  min-height: 104px;
+  padding: calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.25) calc(var(--pd-space) * 0.4375);
   border-radius: var(--pd-radius);
-  background: var(--nt-group);
-  box-shadow:
-    var(--nt-card-edge),
-    inset 0 2px 0 color-mix(in srgb, var(--c) 72%, transparent);
-  -webkit-backdrop-filter: var(--nt-card-backdrop);
-  backdrop-filter: var(--nt-card-backdrop);
+  background: var(--nt-surface-container);
+  text-align: center;
 }
 
 /* Each figure gets a small coloured mark beside its label. */
@@ -1548,27 +1547,30 @@ nt-button {
 
 .flabel {
   display: flex;
-  align-items: flex-start;
-  gap: calc(var(--pd-space) * 0.375);
-  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--pd-space) * 0.3125);
+  max-width: 100%;
+  font-size: calc(var(--nt-font-size, 15px) * 0.767);
+  font-weight: 600;
   line-height: 1.3;
   color: var(--nt-text-variant);
+  text-wrap: balance;
 }
 
 .flabel::before {
   content: "";
   flex: none;
-  width: 7px;
-  height: 7px;
-  margin-top: calc(var(--pd-space) * 0.1875);
+  width: 6px;
+  height: 6px;
   border-radius: 1px;
   background: var(--c);
 }
 
 .fval {
-  font-size: calc(var(--nt-font-size, 15px) * 1.333);
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: calc(var(--nt-font-size, 15px) * 1.4);
+  font-weight: 800;
+  line-height: 1.15;
   color: var(--nt-text);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -1686,10 +1688,6 @@ nt-button {
   .codexItem canvas {
     width: 26px;
     height: 26px;
-  }
-  .grid2 .fact {
-    padding-top: calc(var(--pd-space) * 0.5);
-    padding-bottom: calc(var(--pd-space) * 0.5);
   }
   .arch-hero {
     gap: calc(var(--pd-space) * 0.5);
@@ -1943,9 +1941,13 @@ nt-button {
 .history-card {
   box-shadow: var(--nt-card-edge), 3px 3px 0 color-mix(in srgb, var(--nt-text) 12%, transparent);
 }
-.fact {
-  border: 1px solid color-mix(in srgb, var(--nt-text) 16%, transparent);
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-text) 12%, transparent), inset 0 2px 0 color-mix(in srgb, var(--c) 72%, transparent);
+/* Both rows share one tile edge: the figures match the stage cards exactly. */
+.grid2 .fact {
+  border: 1px solid color-mix(in srgb, var(--nt-text) 12%, transparent);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-text) 10%, transparent);
+}
+.facts-card {
+  margin-top: calc(var(--pd-space) * 0.625);
 }
 .codex-group-title {
   font-weight: 800;
@@ -2140,7 +2142,7 @@ nt-button {
 /* ---- world modal: reuse the modal card, world packs in a two-column grid ---- */
 .world-modal .modal-title { margin-inline: 0; }
 .world-modal .hatch-packs {
-  margin: calc(var(--pd-space) * 0.875) 0 calc(var(--pd-space) * 0.75);
+  margin: calc(var(--pd-space) * 0.875) 0 0;
   text-align: left;
 }
 .world-modal .hatch-pack { min-height: 62px; }
@@ -2150,7 +2152,6 @@ nt-button {
   aspect-ratio: 1;
   line-height: 18px;
 }
-.world-modal #worldClose { width: 100%; }
 
 /* ---- current-pal portrait: nudge the sprite down to balance its top-heavy art ---- */
 #archBig.portrait.big { transform: translateY(3px); }
@@ -2271,21 +2272,46 @@ nt-button {
    This layer only carries the layout glue they need.
    ========================================================================== */
 
-/* Full-row buttons: a flex host lets the inner control stretch edge to edge. */
-#hatchBtn,
-#newPalBtn,
-#worldClose {
-  display: flex;
-}
-#hatchBtn {
-  margin-inline: var(--nt-card-margin);
-  align-self: stretch;
-}
+/* Buttons that fill their row keep the host flexible; the inner control stretches inside it. */
 #newPalBtn {
+  display: flex;
   width: 100%;
 }
-#worldClose {
-  width: 100%;
+
+/* Hatch CTA: a centred, chunky pixel button. Its width follows the label so it stays centred
+   whether or not the host's inner button stretches inside the element. */
+#hatchBtn {
+  display: flex;
+  align-self: center;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: var(--pd-radius-button);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--nt-primary) 38%, transparent);
+  transition: transform 0.08s var(--ease), box-shadow 0.12s var(--ease);
+}
+#hatchBtn:not([disabled]):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--nt-primary) 38%, transparent);
+}
+#hatchBtn[disabled] {
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--nt-text) 10%, transparent);
+}
+#hatchBtn .hatch-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 132px;
+  padding-inline: 4px;
+}
+#hatchBtn .hatch-ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+#hatchBtn #hatchLabel {
+  letter-spacing: 0.08em;
 }
 
 /* Modal action rows: two equal columns, like the old pair. */
@@ -2323,4 +2349,20 @@ nt-button {
 #nameInput {
   border-radius: var(--pd-radius-small);
   font-size: max(16px, var(--nt-font-size, 15px));
+}
+
+/* Narrow phones (320px): the figure labels are the longest strings in the grid — give them
+   a touch more room so they stay on one line beside their colour mark, like the tiles above. */
+@media (max-width: 360px) {
+  .grid2 .fact {
+    padding-inline: 2px;
+  }
+  .flabel {
+    gap: 3px;
+    font-size: calc(var(--nt-font-size, 15px) * 0.7);
+    letter-spacing: -0.01em;
+  }
+  .fval {
+    font-size: calc(var(--nt-font-size, 15px) * 1.267);
+  }
 }

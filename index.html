@@ -32,7 +32,14 @@
         </div>
         <!-- 宠物选择卡片 -->
         <div id="cards" class="cards" role="radiogroup"></div>
-        <nt-button id="hatchBtn" disabled><span id="hatchLabel"></span></nt-button>
+        <nt-button id="hatchBtn" disabled>
+          <span class="hatch-in">
+            <svg class="hatch-ico" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+              <path fill="currentColor" d="M6 1h4v1H6zM4 2h2v1H4zM10 2h2v1h-2zM3 3h2v1H3zM11 3h2v1h-2zM3 4h1v2H3zM12 4h1v2h-1zM2 6h1v5h-1zM13 6h1v5h-1zM3 11h1v2H3zM12 11h1v2h-1zM4 13h2v1H4zM10 13h2v1h-2zM6 14h4v1H6zM6 5h2v2H6zM9 5h1v1H9zM5 9h2v1H5zM9 9h2v2H9z"/>
+            </svg>
+            <span id="hatchLabel"></span>
+          </span>
+        </nt-button>
       </section>
 
       <!-- 主页面 -->
@@ -129,11 +136,15 @@
               <div id="dex" class="dex"></div>
             </div>
           </nt-card>
-          <div class="grid2">
-            <div class="fact"><span class="flabel" id="factDaysL"></span><strong id="factDays" class="fval"></strong></div>
-            <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
-            <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
-          </div>
+          <nt-card class="dex-card facts-card">
+            <div class="pad">
+              <div class="grid2">
+                <div class="fact"><span class="flabel" id="factDaysL"></span><strong id="factDays" class="fval"></strong></div>
+                <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
+                <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
+              </div>
+            </div>
+          </nt-card>
           <div class="arch-newpal">
             <nt-button id="newPalBtn" variant="tonal"></nt-button>
             <small id="newPalHint" class="newpal-hint"></small>
@@ -160,7 +171,6 @@
         <div class="modal-card world-modal" role="dialog" aria-modal="true" aria-labelledby="worldModalTitle">
           <h2 id="worldModalTitle" class="modal-title"></h2>
           <div id="hatchWorlds" class="hatch-packs" role="radiogroup"></div>
-          <nt-button id="worldClose" variant="tonal"></nt-button>
         </div>
       </div>
 
