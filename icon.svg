@@ -1,19 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
-  <!-- 口袋小屋 · 破壳伙伴：小宠物从锯齿蛋壳里探出头。宿主只取形状、按文字色单色描绘，内部镂空 -->
+  <!-- 口袋小屋 · 芽顶小屋：圆团子小屋头顶长出两片斜向嫩芽，屋脚正中留一个门洞。宿主只取形状、按文字色单色描绘 -->
   <path fill="currentColor" fill-rule="evenodd" d="
-    M6 3h2v1h-2z M16 3h2v1h-2z
-    M5 4h3v1h-3z M16 4h3v1h-3z
-    M5 5h14v1h-14z
-    M4 6h16v1h-16z M4 7h16v1h-16z M4 8h16v1h-16z M4 9h16v1h-16z M4 10h16v1h-16z M4 11h16v1h-16z
-    M5 12h14v1h-14z
-    M4 14h4v1h-4z M10 14h4v1h-4z M16 14h4v1h-4z
-    M4 15h16v1h-16z M4 16h16v1h-16z M4 17h16v1h-16z
-    M5 18h14v1h-14z
-    M6 19h12v1h-12z
-    M7 20h10v1h-10z
-    M9 21h6v1h-6z
-    M8 8h2v1h-2z M14 8h2v1h-2z
-    M8 9h2v1h-2z M14 9h2v1h-2z
-    M11 11h2v1h-2z
+    M2 2h6v2h-6z M16 2h6v2h-6z
+    M4 4h6v2h-6z M14 4h6v2h-6z
+    M8 6h8v2h-8z
+    M6 8h12v2h-12z
+    M4 10h16v2h-16z
+    M2 12h20v2h-20z
+    M2 14h20v2h-20z
+    M2 16h8v2h-8z M14 16h8v2h-8z
+    M2 18h8v2h-8z M14 18h8v2h-8z
+    M2 20h8v2h-8z M14 20h8v2h-8z
+    M4 22h16v2h-16z
   "/>
 </svg>
