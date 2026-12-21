@@ -53,6 +53,18 @@
   --pd-shadow-picked: 0 0 0 2px var(--nt-primary), 3px 3px 0 color-mix(in srgb, var(--nt-primary) 36%, transparent);
   --pd-meter-height: 9px;
   --pd-meter-gap: 2px;
+
+  /* Earned brass: ordinary lights stay green, gold graduation is a second warmer tier.
+     Mixed from the host's warning amber and paper/outline roles so light and dark follow the theme. */
+  --pd-gold-line: color-mix(in srgb, var(--nt-warn) 76%, var(--nt-surface-container-high));
+  --pd-gold: color-mix(in srgb, var(--nt-warn) 84%, var(--nt-surface-container-high));
+  --pd-gold-ink: color-mix(in srgb, var(--nt-warn) 62%, var(--nt-text));
+  --pd-gold-mark: var(--nt-warn);
+  --pd-gold-wash: color-mix(in srgb, var(--nt-warn) 16%, var(--nt-surface));
+  --pd-gold-surface: color-mix(in srgb, var(--nt-warn) 8%, var(--nt-surface));
+  --pd-gold-hover: color-mix(in srgb, var(--nt-warn) 14%, var(--nt-surface));
+  --pd-gold-on: color-mix(in srgb, var(--nt-surface) 94%, var(--nt-warn));
+  --pd-gold-shadow: color-mix(in srgb, var(--pd-gold-line) 50%, var(--nt-surface));
 }
 
 /* ---------- 1 · Type, section labels and micro tags ---------- */
@@ -822,5 +834,246 @@
 
   .care .csub {
     font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  }
+}
+
+/* ---------- 9 · Two-tier dex: green lights at Lv.5, brass frames at Lv.12 ---------- */
+
+/* Ordinary lit cards keep their existing green rim. Gold-framed graduation is a warmer tier. */
+.codexItem {
+  position: relative;
+}
+
+.codexItem.gold {
+  background: var(--pd-gold-surface);
+  box-shadow:
+    inset 0 0 0 2px var(--pd-gold-line),
+    2px 2px 0 var(--pd-gold-shadow);
+}
+
+button.codexItem.gold:hover {
+  background: var(--pd-gold-hover);
+}
+
+.codexItem.gold::after {
+  content: "★";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--pd-gold);
+  color: var(--pd-gold-on);
+  box-shadow: 1px 1px 0 var(--pd-gold-shadow);
+  font-family: var(--nt-font);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The green bar counts all ordinary lights at Lv.5; gold grads remain a second counter. */
+.dex-progress .gold-count {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--pd-gold-line);
+  border-radius: var(--pd-radius-small);
+  background: var(--pd-gold-wash);
+  box-shadow: 1px 1px 0 var(--pd-gold-shadow);
+  color: var(--pd-gold-ink);
+  font-family: var(--nt-font);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dex-progress .gold-count .gc-star {
+  color: var(--pd-gold-mark);
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* Dex Master is an in-page paper-and-brass plate, not a new full-screen page. */
+.dex-award {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px var(--nt-card-margin, 20px) 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--pd-gold-line);
+  border-radius: var(--pd-radius-button);
+  background: var(--pd-gold-wash);
+  box-shadow: 2px 2px 0 var(--pd-gold-shadow);
+  color: var(--pd-gold-ink);
+  text-align: left;
+}
+
+.dex-award[hidden] {
+  display: none;
+}
+
+.dex-award .da-seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--pd-gold);
+  color: var(--pd-gold-on);
+  box-shadow:
+    inset 0 -3px 0 color-mix(in srgb, var(--pd-gold-ink) 30%, transparent),
+    2px 2px 0 var(--pd-gold-shadow);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dex-award .da-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dex-award strong {
+  font-size: var(--pd-fs-body);
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--pd-gold-ink);
+}
+
+.dex-award small {
+  font-size: 11px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--pd-gold-ink) 82%, var(--nt-text-variant));
+}
+
+/* Lv.12 ceremony: frame the final art, add the brass badge and show both collection tiers. */
+#gradOverlay.gold-ceremony .modal-card {
+  background: color-mix(in srgb, var(--pd-gold-wash) 52%, var(--nt-surface-container-high, var(--nt-surface)));
+  box-shadow:
+    inset 0 0 0 2px var(--pd-gold-line),
+    var(--nt-card-edge),
+    3px 3px 0 color-mix(in srgb, var(--nt-inverse-surface) 24%, transparent);
+}
+
+#gradOverlay.gold-ceremony .modal-art {
+  box-sizing: content-box;
+  width: 112px;
+  height: 80px;
+  padding: 6px;
+  border: 2px solid var(--pd-gold-line);
+  border-radius: 8px;
+  background: var(--pd-gold-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--pd-gold-wash),
+    2px 2px 0 var(--pd-gold-shadow);
+}
+
+#gradOverlay.gold-ceremony .modal-title {
+  color: var(--pd-gold-ink);
+}
+
+.gold-medal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: -1px;
+  padding: 4px 9px 4px 6px;
+  border-radius: 5px;
+  background: var(--pd-gold);
+  color: var(--pd-gold-on);
+  box-shadow:
+    0 0 0 2px var(--pd-gold-wash),
+    1px 1px 0 var(--pd-gold-shadow);
+  font-family: var(--nt-font);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.gold-medal .gm-star {
+  font-size: 12px;
+  line-height: 1;
+}
+
+#gradOverlay.gold-ceremony .gdot.gold-on {
+  background: var(--pd-gold);
+  box-shadow: 1px 1px 0 var(--pd-gold-shadow);
+}
+
+#gradOverlay.gold-ceremony #gradDex {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 3px;
+}
+
+#gradOverlay.gold-ceremony .gdot {
+  width: 8px;
+  height: 8px;
+}
+
+.grad-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: -2px;
+  color: var(--pd-muted);
+  font-family: var(--nt-font);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.grad-legend .gl-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: 2px;
+  vertical-align: -0.5px;
+  background: var(--nt-primary);
+}
+
+.grad-legend .gl-dot.gold {
+  background: var(--pd-gold);
+}
+
+.grad-legend .gl-dot.empty {
+  background: color-mix(in srgb, var(--nt-outline) 55%, transparent);
+}
+
+.grad-legend b {
+  color: var(--nt-text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .dex-progress .gold-count {
+    font-size: 10px;
+    padding: 0 6px;
+  }
+
+  .dex-award {
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .dex-award small {
+    font-size: 10px;
   }
 }

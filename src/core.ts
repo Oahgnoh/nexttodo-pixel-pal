@@ -14,6 +14,8 @@ export const SETTINGS_KEY = "settings/v1";
  *  writing different records never overwrite each other's whole collection. The v1.13-and-earlier
  *  single-document keys below are read once and migrated key by key. */
 export const DEX_PREFIX = "dex/";
+/** Ordinary dex lights, recorded once when a species first reaches Lv.5. Gold graduation stays in `dex/`. */
+export const MET_PREFIX = "met/";
 export const ARCHIVE_PREFIX = "archive/";
 export const DEX_KEY = "dex/v1";
 export const ARCHIVE_KEY = "archive/v1";
@@ -32,6 +34,8 @@ export const CARE_XP = 5;
 export const TASK_XP = 10;
 export const TASK_MOOD = 3;
 export const MAX_LEVEL = 12;
+/** At this level a species is lit in the ordinary dex; Lv.12 still adds the gold frame and its memory. */
+export const MET_LEVEL = 5;
 export const CARE_ACTIONS: CareAction[] = ["feed", "play", "clean"];
 export const STAT_KEYS = ["satiety", "mood", "clean"] as const;
 export const DEFAULT_STATS = { satiety: 70, mood: 80, clean: 80 };
@@ -73,7 +77,7 @@ export interface Settings {
   world: World;
 }
 
-/** Global collection: species -> timestamp when a companion of that species first graduated (reached max level). Survives re-hatching and world switches. */
+/** Collection timestamps by species. `dex` = first gold graduation (Lv.12), `met` = first ordinary light (Lv.5). Survives re-hatching and world switches. */
 export type Dex = Partial<Record<Species, number>>;
 
 /** One graduated companion, snapshotted at max level and refreshed to its last interaction on re-hatch. One row per companion (id = hatchedAt). */
@@ -120,8 +124,10 @@ export interface Snapshot {
   pet: Pet | null;
   state: PetState;
   settings: Settings;
-  /** Global species collection; which species have ever graduated and when. */
+  /** Global gold collection; which species have ever graduated at Lv.12 and when. */
   dex: Dex;
+  /** Global ordinary collection; which species have ever reached Lv.5 and when. Old gold entries also count here. */
+  met: Dex;
   /** Per-companion history of graduated pets. */
   archive: PetArchive;
   derived: Derived;
@@ -198,9 +204,11 @@ function round1(v: number): number {
 
 /* ------------------------------------------------------------- experience */
 
-/** Cumulative experience needed to reach level `lv`: 10 × (lv − 1) × (lv + 2). */
+/** Cumulative experience needed to reach level `lv`.
+ *  Early levels keep the original curve; after Lv.5 each level costs a flat 120 XP (Lv.12 = 1120) instead of growing to 240. */
 export function threshold(lv: number): number {
-  return 10 * (lv - 1) * (lv + 2);
+  if (lv <= 5) return 10 * (lv - 1) * (lv + 2);
+  return 400 + 120 * (lv - 6);
 }
 
 export function levelFromXp(xp: number): number {
@@ -349,12 +357,28 @@ function mergeDex(perSpecies: [string, unknown][], legacyRaw: unknown): { dex: D
   return { dex, corrupt };
 }
 
-/** Reads the global collection: one key per species, plus the legacy single document if still around. */
-export async function readDex(): Promise<{ dex: Dex; corrupt: boolean }> {
+/** Reads the global collection: one key per species for each tier, plus the legacy gold document if still around.
+ *  A legacy gold graduation also proves its species was met, so ordinary lights only ever need their own new keys. */
+export async function readDex(): Promise<{ dex: Dex; met: Dex; corrupt: boolean }> {
   const keys = await safeKeys();
   const speciesKeys = keys.filter((k) => k.startsWith(DEX_PREFIX) && isSpeciesKey(k.slice(DEX_PREFIX.length)));
-  const [legacyRaw, vals] = await Promise.all([safeGet(DEX_KEY), Promise.all(speciesKeys.map((k) => safeGet(k)))]);
-  return mergeDex(speciesKeys.map((k, i) => [k, vals[i]] as [string, unknown]), legacyRaw);
+  const metKeys = keys.filter((k) => k.startsWith(MET_PREFIX) && isSpeciesKey(k.slice(MET_PREFIX.length)));
+  const [legacyRaw, vals, metVals] = await Promise.all([
+    safeGet(DEX_KEY),
+    Promise.all(speciesKeys.map((k) => safeGet(k))),
+    Promise.all(metKeys.map((k) => safeGet(k)))
+  ]);
+  const gold = mergeDex(speciesKeys.map((k, i) => [k, vals[i]] as [string, unknown]), legacyRaw);
+  const met: Dex = {};
+  metKeys.forEach((k, i) => {
+    const sp = k.slice(MET_PREFIX.length);
+    if (validTs(metVals[i]) && isSpeciesKey(sp)) met[sp] = metVals[i] as number;
+  });
+  for (const sp of SPECIES_IDS) {
+    const goldAt = gold.dex[sp];
+    if (isGraduated(gold.dex, sp)) met[sp] = met[sp] === undefined ? goldAt : Math.min(met[sp] as number, goldAt as number);
+  }
+  return { dex: gold.dex, met, corrupt: gold.corrupt };
 }
 
 function parseArchiveEntry(raw: unknown, fallbackId: number): ArchiveEntry | null {
@@ -556,6 +580,7 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     state,
     settings: settingsParsed.settings,
     dex: dexParsed.dex,
+    met: dexParsed.met,
     archive: archiveParsed.archive,
     derived,
     corrupt: { pet: petParsed.corrupt, state: stateParsed.corrupt, care: careCorrupt, settings: settingsParsed.corrupt, dex: dexParsed.corrupt, archive: archiveParsed.corrupt },
@@ -606,17 +631,38 @@ export function graduatedCount(dex: Dex): number {
   return SPECIES_IDS.reduce((n, sp) => n + (isGraduated(dex, sp) ? 1 : 0), 0);
 }
 
-/**
- * Lights up a species in the global collection. Keeps the earliest timestamp (idempotent).
- * Returns the fresh dex and whether this call was the first graduation of that species.
- */
-export async function markGraduated(species: Species, now = Date.now()): Promise<{ dex: Dex; newly: boolean }> {
+/** True when this species has reached Lv.5 at least once (a gold graduation counts too). */
+export function isMet(met: Dex, species: Species): boolean {
+  return typeof met[species] === "number" && (met[species] as number) > 0;
+}
+
+/** Count of ordinary-lit species across all worlds; this is the dex-completion count. */
+export function litCount(met: Dex): number {
+  return SPECIES_IDS.reduce((n, sp) => n + (isMet(met, sp) ? 1 : 0), 0);
+}
+
+/** Lights the ordinary dex entry once at Lv.5. Keeps the earliest timestamp and never clears a gold frame. */
+export async function markMet(species: Species, now = Date.now()): Promise<{ met: Dex; newly: boolean }> {
   return serial(async () => {
-    const { dex } = await readDex();
-    if (isGraduated(dex, species)) return { dex, newly: false };
+    const { met } = await readDex();
+    if (isMet(met, species)) return { met, newly: false };
+    await nt.storage.set(MET_PREFIX + species, now);
+    return { met: { ...met, [species]: now }, newly: true };
+  });
+}
+
+/**
+ * Adds a gold frame in the global collection. Keeps the earliest timestamp (idempotent).
+ * Returns the fresh collection and whether this call was the first gold graduation of that species.
+ */
+export async function markGraduated(species: Species, now = Date.now()): Promise<{ dex: Dex; met: Dex; newly: boolean }> {
+  return serial(async () => {
+    const { dex, met } = await readDex();
+    if (isGraduated(dex, species)) return { dex, met, newly: false };
     const next: Dex = { ...dex, [species]: now };
     await nt.storage.set(DEX_PREFIX + species, now);
-    return { dex: next, newly: true };
+    if (!isMet(met, species)) await nt.storage.set(MET_PREFIX + species, now);
+    return { dex: next, met: isMet(met, species) ? met : { ...met, [species]: now }, newly: true };
   });
 }
 
@@ -734,7 +780,7 @@ export interface OpenResult {
   missedDone: number;
   /** Species of a companion that newly graduated on this open, if any. */
   graduatedNow: Species | null;
-  /** True when that graduation also completed the whole dex for the first time. */
+  /** Retained for callers: the Dex Master celebration now belongs to ordinary completion at Lv.5. */
   graduatedAll: boolean;
 }
 
@@ -750,6 +796,13 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
   const d = snap.derived;
   const missedDone = d.pendingTasks;
 
+  // Reaching the growth stage at Lv.5 lights the ordinary dex entry. This also backfills any
+  // in-progress pet from an older version; a legacy gold key already counts as met via readDex.
+  if (d.level >= MET_LEVEL && !isMet(snap.met, snap.pet.species)) {
+    const m = await markMet(snap.pet.species, now);
+    snap.met = m.met;
+  }
+
   // A pet at max level lights up its species in the global collection. Idempotent, and keeps
   // legacy saves that are already past the new cap consistent without resetting their experience.
   let graduatedNow: Species | null = null;
@@ -757,6 +810,7 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
   if (d.level >= MAX_LEVEL && !isGraduated(snap.dex, snap.pet.species)) {
     const g = await markGraduated(snap.pet.species, now);
     snap.dex = g.dex;
+    snap.met = g.met;
     dexNewly = g.newly;
   }
 
@@ -768,7 +822,10 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
     // Celebrate each companion's first graduation, not only the first time its species is lit.
     if (a.newly || dexNewly) graduatedNow = snap.pet.species;
   }
-  const graduatedAll = !!graduatedNow && dexNewly && graduatedCount(snap.dex) >= SPECIES_IDS.length;
+  // Ordinary completion is no longer tied to this graduation: the last new species may have
+  // been met at Lv.5 long before its gold frame arrives. The gold ceremony therefore never
+  // doubles as the old "all graduated" popup.
+  const graduatedAll = false;
 
   // pet/v1: xpFloor only ever goes up (except the one-time legacy reset); a repaired species or missing
   // baseline is written back.

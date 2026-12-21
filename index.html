@@ -159,7 +159,15 @@
         </div>
         <div id="paneDex" class="arch-pane" role="tabpanel" hidden>
           <div class="section-head"><h2 id="codexLabel" class="sec-title"></h2><span class="sec-num">DEX</span></div>
-          <div class="dex-progress"><span class="track"><i id="dexProgressFill"></i></span><span class="pct" id="dexProgressPct">0%</span></div>
+          <div class="dex-progress">
+            <span class="track"><i id="dexProgressFill"></i></span>
+            <span class="pct" id="dexProgressPct">0%</span>
+            <span class="gold-count"><span class="gc-star" aria-hidden="true">★</span><span id="dexGoldLabel"></span></span>
+          </div>
+          <div id="dexAward" class="dex-award" hidden>
+            <span class="da-seal" aria-hidden="true">★</span>
+            <div class="da-copy"><strong id="dexAwardTitle"></strong><small id="dexAwardNote"></small></div>
+          </div>
           <div class="card-slot">
             <nt-card class="dex-card codex-card">
               <div class="pad">
@@ -215,12 +223,18 @@
       </div>
 
       <!-- 毕业弹层 -->
-      <div id="gradOverlay" class="modal-overlay" hidden>
+      <div id="gradOverlay" class="modal-overlay gold-ceremony" hidden>
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gradTitle">
           <canvas id="gradArt" class="modal-art" width="112" height="80" aria-hidden="true"></canvas>
+          <div class="gold-medal"><span class="gm-star" aria-hidden="true">★</span><span id="gradMedalText"></span></div>
           <h2 id="gradTitle" class="modal-title"></h2>
           <p id="gradDesc" class="modal-desc"></p>
           <div id="gradDex" class="modal-dex" aria-hidden="true"></div>
+          <div class="grad-legend">
+            <span><i class="gl-dot" aria-hidden="true"></i><span id="gradLitLabel"></span> <b id="gradLitCount"></b></span>
+            <span><i class="gl-dot gold" aria-hidden="true"></i><span id="gradGoldLabel"></span> <b id="gradGoldCount"></b></span>
+            <span><i class="gl-dot empty" aria-hidden="true"></i><span id="gradUnmetLabel"></span> <b id="gradUnmetCount"></b></span>
+          </div>
           <div class="modal-actions">
             <nt-button id="gradNext"></nt-button>
             <nt-button id="gradStay" variant="tonal"></nt-button>

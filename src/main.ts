@@ -5,6 +5,7 @@ import {
   CARE_ACTIONS,
   DEFAULT_SETTINGS,
   MAX_LEVEL,
+  MET_LEVEL,
   STAT_KEYS,
   claimTaskMood,
   archiveGraduation,
@@ -20,8 +21,11 @@ import {
   graduatedCount,
   hatchPet,
   isGraduated,
+  isMet,
   isNight,
+  litCount,
   markGraduated,
+  markMet,
   performCare,
   readSnapshot,
   saveSettings,
@@ -115,6 +119,10 @@ const hatchBrandTag = $("#hatchBrandTag");
 const statusTitle = $("#statusTitle");
 const dexProgressFill = $("#dexProgressFill");
 const dexProgressPct = $("#dexProgressPct");
+const dexGoldLabel = $("#dexGoldLabel");
+const dexAward = $("#dexAward");
+const dexAwardTitle = $("#dexAwardTitle");
+const dexAwardNote = $("#dexAwardNote");
 
 // World switcher: a button that opens a modal with world cards.
 const worldBtn = $<HTMLButtonElement>("#worldBtn");
@@ -134,6 +142,13 @@ const gradArt = $<HTMLCanvasElement>("#gradArt");
 const gradTitle = $("#gradTitle");
 const gradDesc = $("#gradDesc");
 const gradDex = $("#gradDex");
+const gradMedalText = $("#gradMedalText");
+const gradLitLabel = $("#gradLitLabel");
+const gradGoldLabel = $("#gradGoldLabel");
+const gradUnmetLabel = $("#gradUnmetLabel");
+const gradLitCount = $("#gradLitCount");
+const gradGoldCount = $("#gradGoldCount");
+const gradUnmetCount = $("#gradUnmetCount");
 const gradNext = $<HTMLButtonElement>("#gradNext");
 const gradStay = $<HTMLButtonElement>("#gradStay");
 const factEls = {
@@ -199,6 +214,7 @@ const S = {
   pet: null as Pet | null,
   settings: { ...DEFAULT_SETTINGS } as Settings,
   dex: {} as Record<string, number>,
+  met: {} as Record<string, number>,
   archive: [] as PetArchive,
   totalXp: 0,
   level: 1,
@@ -245,9 +261,7 @@ const S = {
   caring: false,
   finishing: false,
   gradSpecies: null as Species | null,
-  gradAll: false,
   pendingGrad: null as Species | null,
-  pendingGradAll: false,
   dexModalSpecies: null as Species | null,
   dexModalDay: "",
   dexModalDate: "",
@@ -279,6 +293,7 @@ function applySnapshot(snap: Snapshot, now: number) {
   S.pet = snap.pet;
   S.settings = snap.settings;
   S.dex = { ...snap.dex };
+  S.met = { ...snap.met };
   S.archive = [...snap.archive];
   const d = snap.derived;
   S.totalXp = d.totalXp;
@@ -297,6 +312,16 @@ function applySnapshot(snap: Snapshot, now: number) {
   S.today = { ...d.today };
   S.todayStr = dayStr(now);
   setSoundEnabled(snap.settings.soundOn);
+  // Any snapshot can be the first one to see Lv.5 (live care, task completion, an external
+  // change or an old save). Record the ordinary light once, without waiting for graduation.
+  if (snap.pet && d.level >= MET_LEVEL && !isMet(S.met, snap.pet.species)) {
+    const hatchedAt = snap.pet.hatchedAt;
+    void markMet(snap.pet.species).then((m) => {
+      if (S.pet?.hatchedAt !== hatchedAt) return;
+      S.met = m.met;
+      if (S.view === "archive") void renderArchive();
+    }).catch(() => undefined);
+  }
 }
 
 function resetToHatch(snap: Snapshot | null, now: number) {
@@ -327,9 +352,7 @@ function resetToHatch(snap: Snapshot | null, now: number) {
   S.pendingDone = 0;
   S.pendingOffline = false;
   S.pendingGrad = null;
-  S.pendingGradAll = false;
   S.gradSpecies = null;
-  S.gradAll = false;
   S.expr = "normal";
   S.exprUntil = 0;
   S.hopUntil = 0;
@@ -1514,14 +1537,19 @@ let dexRenderSeq = 0;
 async function renderDex() {
   const seq = ++dexRenderSeq;
   T = ui(lang);
+  const mCount = litCount(S.met);
   const gCount = graduatedCount(S.dex);
   const gTotal = SPECIES_IDS.length;
-  codexLabel.textContent = gCount >= gTotal
-    ? `${T.home.master} · ${fmt(T.home.codex, { n: gCount, total: gTotal })}`
-    : fmt(T.home.codex, { n: gCount, total: gTotal });
-  const pct = gTotal > 0 ? Math.round((gCount / gTotal) * 100) : 0;
+  codexLabel.textContent = mCount >= gTotal
+    ? `${T.home.master} · ${mCount}/${gTotal}`
+    : fmt(T.home.codex, { n: mCount, total: gTotal });
+  const pct = gTotal > 0 ? Math.round((mCount / gTotal) * 100) : 0;
   dexProgressFill.style.width = `${pct}%`;
   dexProgressPct.textContent = `${pct}%`;
+  setText(dexGoldLabel, fmt(T.home.codexGold, { n: gCount, total: gTotal }));
+  dexAward.hidden = mCount < gTotal;
+  setText(dexAwardTitle, T.home.awardTitle);
+  setText(dexAwardNote, T.home.awardNote);
 
   const groups: HTMLElement[] = [];
   for (const w of WORLDS) {
@@ -1536,11 +1564,13 @@ async function renderDex() {
 
     const items: HTMLElement[] = [];
     for (const id of ids) {
-      const done = isGraduated(S.dex, id);
+      const gold = isGraduated(S.dex, id);
+      const seen = isMet(S.met, id);
+      const done = seen || gold;
       // Unlocked entries are real buttons that open the species' full evolution line.
       const item = document.createElement(done ? "button" : "div");
-      item.className = "codexItem" + (done ? " done" : " locked");
-      item.title = (done ? SPECIES[id].names[lang][2] + " · " : "") + (done ? T.home.codexGrad : T.home.codexLocked);
+      item.className = "codexItem" + (done ? " done" : " locked") + (gold ? " gold" : "");
+      item.title = (done ? SPECIES[id].names[lang][2] + " · " : "") + (done ? (gold ? T.home.codexGrad : T.home.codexMet) : T.home.codexLocked);
       const cv = document.createElement("canvas");
       cv.setAttribute("aria-hidden", "true");
       drawPortrait(cv, id, 3, done ? { expr: "happy" } : { sil: true, expr: "happy" });
@@ -1551,14 +1581,14 @@ async function renderDex() {
       const note = document.createElement("span");
       note.className = "cnote";
       if (done) {
-        const raw = dayStr(S.dex[id] as number);
+        const raw = dayStr((gold ? S.dex[id] : S.met[id]) as number);
         let shown = raw;
         try {
           shown = await nt.format.date(raw);
         } catch {
           /* keep raw */
         }
-        note.textContent = fmt(T.home.codexDate, { d: shown });
+        note.textContent = fmt(gold ? T.home.codexDate : T.home.codexMetDate, { d: shown });
         item.title += " · " + note.textContent + " · " + T.home.codexOpen;
         item.dataset.species = id;
         item.setAttribute("aria-haspopup", "dialog");
@@ -1582,7 +1612,8 @@ async function renderDex() {
 function fillDexModal(species: Species, shownDate: string) {
   T = ui(lang);
   setText(dexModalTitle, speciesName(species, 3, lang));
-  setText(dexModalDesc, `${SPECIES[species].tag[lang]} · ${fmt(T.home.codexDate, { d: shownDate })}`);
+  const dateLine = fmt(isGraduated(S.dex, species) ? T.home.codexDate : T.home.codexMetDate, { d: shownDate });
+  setText(dexModalDesc, `${SPECIES[species].tag[lang]} · ${dateLine}`);
   setText(dexClose, T.home.codexClose);
   const cells: HTMLElement[] = [];
   ([1, 2, 3] as Stage[]).forEach((st, i) => {
@@ -1770,26 +1801,38 @@ function showArchive() {
 
 /* -------------------------------------------------------------- graduation */
 
-function showGraduationModal(species: Species, all = false) {
+function showGraduationModal(species: Species) {
   const pet = S.pet;
   if (!pet) return;
   T = ui(lang);
   S.gradSpecies = species;
-  S.gradAll = all;
-  setText(gradTitle, all ? T.grad.allTitle : fmt(T.grad.title, { name: pet.name }));
-  setText(gradDesc, all ? T.grad.allDesc : fmt(T.grad.desc, { name: pet.name }));
-  setText(gradNext, all ? T.grad.nextAll : T.grad.next);
+  setText(gradTitle, fmt(T.grad.title, { name: pet.name }));
+  setText(gradDesc, fmt(T.grad.desc, { name: pet.name }));
+  setText(gradMedalText, T.grad.badge);
+  setText(gradNext, T.grad.next);
   setText(gradStay, T.grad.stay);
   drawPortrait(gradArt, species, 3, { expr: "happy" });
 
   const dots: HTMLElement[] = [];
+  let lit = 0;
+  let gold = 0;
   for (const id of SPECIES_IDS) {
+    const graduated = isGraduated(S.dex, id);
+    const seen = isMet(S.met, id) || graduated;
+    if (seen) lit++;
+    if (graduated) gold++;
     const d = document.createElement("span");
-    d.className = "gdot" + (isGraduated(S.dex, id) ? " on" : "");
+    d.className = "gdot" + (seen ? " on" : "") + (graduated ? " gold-on" : "");
     d.setAttribute("aria-hidden", "true");
     dots.push(d);
   }
   gradDex.replaceChildren(...dots);
+  setText(gradLitLabel, T.grad.lit);
+  setText(gradGoldLabel, T.grad.gold);
+  setText(gradUnmetLabel, T.grad.unmet);
+  setText(gradLitCount, String(lit));
+  setText(gradGoldCount, String(gold));
+  setText(gradUnmetCount, String(SPECIES_IDS.length - lit));
   gradOverlay.hidden = false;
   pushModalBack(() => hideGraduationModal(true), T.grad.title);
   gradNext.focus();
@@ -1799,7 +1842,6 @@ function hideGraduationModal(restoreFocus = false) {
   dropModalBack();
   gradOverlay.hidden = true;
   S.gradSpecies = null;
-  S.gradAll = false;
   if (restoreFocus && S.view === "home") stage.focus({ preventScroll: true });
 }
 
@@ -1815,6 +1857,7 @@ async function onGraduated(species: Species) {
     const now = Date.now();
     const g = await markGraduated(species, now);
     S.dex = g.dex;
+    S.met = g.met;
     // Snapshot this companion into the archive (idempotent on hatchedAt). This is the live
     // graduation path; the offline path is handled in settleOnOpen.
     let archivedNewly = false;
@@ -1831,7 +1874,6 @@ async function onGraduated(species: Species) {
     // hatchedAt, so reopening an already-graduated pal never repeats the celebration.
     if ((g.newly || archivedNewly) && S.pet?.hatchedAt === pet.hatchedAt) {
       S.pendingGrad = species;
-      S.pendingGradAll = g.newly && graduatedCount(S.dex) >= SPECIES_IDS.length;
       tryShowGraduation();
     }
   } finally {
@@ -1851,10 +1893,8 @@ function tryShowGraduation() {
   if (!S.pendingGrad || S.view !== "home") return;
   if (S.anim || S.evolveQueue.length || S.caring || S.finishing) return;
   const species = S.pendingGrad;
-  const allNow = S.pendingGradAll;
   S.pendingGrad = null;
-  S.pendingGradAll = false;
-  showGraduationModal(species, allNow);
+  showGraduationModal(species);
 }
 
 /** Archive the outgoing companion to its last interaction (graduates only) and clear its live data.
@@ -2171,7 +2211,7 @@ async function boot() {
     const snap = await readSnapshot(now, lang);
     result = { snap, missedDone: 0, graduatedNow: null, graduatedAll: false };
   }
-  const { snap, missedDone, graduatedNow, graduatedAll } = result;
+  const { snap, missedDone, graduatedNow } = result;
   if (snap.corrupt.state || snap.corrupt.care || snap.corrupt.settings) toast(T.notice.stateCorrupt);
   if (snap.corrupt.pet) toast(T.notice.petCorrupt);
   if (!snap.pet) {
@@ -2194,7 +2234,6 @@ async function boot() {
   queueUnseenEvolutions();
   if (graduatedNow) {
     S.pendingGrad = graduatedNow;
-    S.pendingGradAll = graduatedAll;
   }
   if (missedDone > 0) {
     S.pendingDone = missedDone;
@@ -2278,7 +2317,7 @@ function redrawForLanguage() {
     fillNewPalConfirm();
     pushModalBack(closeNewPalConfirm, T.home.confirm.title);
   }
-  if (!gradOverlay.hidden && S.gradSpecies) showGraduationModal(S.gradSpecies, S.gradAll);
+  if (!gradOverlay.hidden && S.gradSpecies) showGraduationModal(S.gradSpecies);
   if (!dexOverlay.hidden && S.dexModalSpecies) {
     const species = S.dexModalSpecies;
     const day = S.dexModalDay;
