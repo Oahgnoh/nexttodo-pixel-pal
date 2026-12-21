@@ -9,8 +9,6 @@ import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { STARREST_FAMILIES, STARREST_SPRITES } from "./starrest-sprites";
-import { SUGARJAR_FAMILIES, SUGARJAR_SPRITES } from "./sugarjar-sprites";
-import { SHANHAI_FAMILIES, SHANHAI_SPRITES } from "./shanhai-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
 export type Stage = 1 | 2 | 3;
@@ -60,15 +58,7 @@ export const PAL: Record<Species, Pal> = {
   // Starrest world: star, moon and cloud families.
   star: { base: "#F6C445", shade: "#E0A22E", outline: "#23245C", belly: "#FCEFC0", cheek: "#F08C9A" },
   luna: { base: "#F7E8B5", shade: "#DCC78C", outline: "#2A2A5E", belly: "#FFF7E0", cheek: "#F2A0B4" },
-  cloud: { base: "#B7ADE8", shade: "#9086CF", outline: "#26265A", belly: "#EFEAFF", cheek: "#F2A0B4" },
-  // Sugar Jar world: cream, berry and cocoa families.
-  cream: { base: "#F6E7C1", shade: "#E0C892", outline: "#3A2418", belly: "#FFF8E8", cheek: "#F09A9A" },
-  berry: { base: "#F2839D", shade: "#D65C7E", outline: "#3E1E2A", belly: "#FFE0E4", cheek: "#E85C7A" },
-  cocoa: { base: "#9B6440", shade: "#7A4B30", outline: "#2C1810", belly: "#D9A87A", cheek: "#E0697A" },
-  // Shanhai Yard world: koi, deer and swallow families.
-  koi: { base: "#F07840", shade: "#D4532A", outline: "#3B1B14", belly: "#FBE7C4", cheek: "#F28B80" },
-  deer: { base: "#6FC28F", shade: "#4B9E72", outline: "#1C3A2A", belly: "#E7F6D8", cheek: "#F2A0A0" },
-  swift: { base: "#2F418E", shade: "#1F2C6B", outline: "#101436", belly: "#F3E6C8", cheek: "#E87088" }
+  cloud: { base: "#B7ADE8", shade: "#9086CF", outline: "#26265A", belly: "#EFEAFF", cheek: "#F2A0B4" }
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -106,12 +96,6 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of STARREST_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, STARREST_SPRITES[fam][st]]);
-  }
-  for (const fam of SUGARJAR_FAMILIES) {
-    for (const st of ["1", "2", "3"] as const) list.push([fam, st, SUGARJAR_SPRITES[fam][st]]);
-  }
-  for (const fam of SHANHAI_FAMILIES) {
-    for (const st of ["1", "2", "3"] as const) list.push([fam, st, SHANHAI_SPRITES[fam][st]]);
   }
   return list;
 }

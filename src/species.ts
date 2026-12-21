@@ -1,23 +1,19 @@
-/** Every species: the three original starters in the first home, three more original worlds, and the Pokémon families in their worlds. */
+/** Every species: the three original starters in the first home, two more original worlds, and the Pokémon families in their worlds. */
 import { POKEMON_FAMILIES } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES } from "./roco-sprites";
 import { STARREST_FAMILIES } from "./starrest-sprites";
-import { SUGARJAR_FAMILIES } from "./sugarjar-sprites";
-import { SHANHAI_FAMILIES } from "./shanhai-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "starrest" | "sugarjar" | "shanhai" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
+export type World = "origin" | "starrest" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type StarId = (typeof STARREST_FAMILIES)[number];
-export type SugarId = (typeof SUGARJAR_FAMILIES)[number];
-export type ShanId = (typeof SHANHAI_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = PokeId | RocoId | StarId | SugarId | ShanId;
+export type EmbeddedId = PokeId | RocoId | StarId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -52,14 +48,12 @@ export interface SpeciesInfo {
   lines: Record<Lang, SpeciesLines>;
 }
 
-export const WORLDS: World[] = ["origin", "starrest", "sugarjar", "shanhai", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
+export const WORLDS: World[] = ["origin", "starrest", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...STARREST_FAMILIES, ...SUGARJAR_FAMILIES, ...SHANHAI_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...STARREST_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   starrest: [...STARREST_FAMILIES],
-  sugarjar: [...SUGARJAR_FAMILIES],
-  shanhai: [...SHANHAI_FAMILIES],
   pokemon: [...POKEMON_FAMILIES],
   pokemon2: [...POKEMON2_FAMILIES],
   pokemon3: [...POKEMON3_FAMILIES],
@@ -75,15 +69,13 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (POKEMON3_FAMILIES as readonly string[]).includes(sp) ||
     (POKEMON4_FAMILIES as readonly string[]).includes(sp) ||
     (ROCO_FAMILIES as readonly string[]).includes(sp) ||
-    (STARREST_FAMILIES as readonly string[]).includes(sp) ||
-    (SUGARJAR_FAMILIES as readonly string[]).includes(sp) ||
-    (SHANHAI_FAMILIES as readonly string[]).includes(sp)
+    (STARREST_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
   return (
-    v === "origin" || v === "starrest" || v === "sugarjar" || v === "shanhai" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco"
+    v === "origin" || v === "starrest" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco"
   );
 }
 
@@ -1103,283 +1095,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         max: ["Maxed out! I'm a whole sea of clouds now; I'll shade you from the sun and drop a little rain for you.", "Thank you for floating along with me. Let's stroll across the sky together."]
       }
     }
-  },
-  cream: {
-    id: "cream",
-    world: "sugarjar",
-    color: "#D9B96A",
-    tag: { zh: "奶", en: "Cream" },
-    names: { zh: ["奶团", "奶旋兽", "奶油王"], en: ["Creamlet", "Creamwhirl", "Buttercrest"] },
-    intro: { zh: "奶香奶香的，头顶总顶着一朵小奶油；成体顶着布丁杯和一颗樱桃。", en: "Smells of cream; always balancing a dollop of whipped cream on its head." },
-    lines: {
-      zh: {
-        greet: ["奶香奶香的奶团报到！", "你好呀，我刚从奶油罐里探出头来。"],
-        pat: ["摸头可以，别把奶油蹭掉哦。", "轻轻的，奶油会晃的～", "你回来啦！我头顶的奶油等你很久了。"],
-        dream: ["呼……梦里有好多好多奶油……", "（头顶的奶油歪了一点）……嗯，再睡一下。"],
-        lift: ["哇！奶油要掉啦！", "举高可以，稳一点、稳一点！"],
-        drop: ["安全落地，奶油没歪！", "完美！奶油还稳稳顶着呢。"],
-        eat: ["甜甜的糖霜！我最爱了！", "嗯……奶味浓浓的，好幸福。", "再来一口，奶油会更蓬松的。"],
-        play: ["来玩奶油大战吧！……开玩笑的。", "转圈圈！看我的奶油会不会晃。", "陪我玩嘛，我分你一口奶油。"],
-        clean: ["洗得干干净净，更香了。", "洗好啦，奶油又要重新打发了。", "清爽多了，奶油更白了。"],
-        hungry: ["饿得头顶的奶油都塌了……", "肚子好空，奶油旋都打不起来……"],
-        bored: ["好无聊，奶油都要化掉了。", "陪我玩一会儿嘛，或者给我加点糖。"],
-        dirty: ["奶油沾灰了……不好看了。", "身上脏脏的，快帮我洗洗嘛。"],
-        evolve: ["看！我的奶油旋变大了！", "我好像越来越像甜点店的主角了！"],
-        level: ["奶味更浓了一点！", "奶油更蓬松啦。"],
-        dizzy: ["晕乎乎的……奶油旋出来了……", "转得我奶油都分家了……"],
-        ok: ["香香甜甜，状态满分！", "蓬松柔软，刚刚好。"],
-        max: ["满级啦！我现在是奶油王，头顶布丁杯和一颗红樱桃！", "谢谢你把我养得这么甜，以后每天都给你加点甜。"]
-      },
-      en: {
-        greet: ["Creamlet, smelling sweet, reporting in!", "Hello! I just poked my head out of the cream jar."],
-        pat: ["You can pat my head, just don't knock the cream off.", "Gently, the cream will wobble~", "You're back! The cream on my head has been waiting for you."],
-        dream: ["Zzz... so much cream in my dream...", "(the cream tilts a bit) ...mm, a little longer."],
-        lift: ["Whoa! The cream is going to fall!", "You can lift me, just go steady!"],
-        drop: ["Safe landing, the cream didn't tilt!", "Perfect! The cream is still balanced."],
-        eat: ["Sweet icing! My favorite!", "Mm... rich and creamy, so happy.", "One more bite and my cream will be fluffier."],
-        play: ["Cream fight! ...Just kidding.", "Spin around! Watch my cream wobble.", "Play with me, I'll share a bite of cream."],
-        clean: ["All clean and even sweeter.", "All washed, time to whip the cream again.", "So refreshed, my cream is whiter now."],
-        hungry: ["So hungry the cream on my head collapsed...", "Tummy's empty, I can't even whip a swirl..."],
-        bored: ["So bored, my cream is about to melt.", "Play with me a while, or add some sugar."],
-        dirty: ["Dust got on my cream... it looks bad.", "All dirty, please wash me."],
-        evolve: ["Look! My cream swirl got bigger!", "I think I'm becoming the star of the dessert shop!"],
-        level: ["The cream tastes richer!", "My cream is fluffier now."],
-        dizzy: ["Dizzy... my cream swirl is flying off...", "Spinning so much my cream split apart..."],
-        ok: ["Sweet and fragrant, in top shape!", "Fluffy and soft, just right."],
-        max: ["Maxed out! I'm the Buttercrest now, with a pudding cup and a red cherry on top!", "Thank you for raising me so sweet. I'll add a little sweetness to your every day."]
-      }
-    }
-  },
-  berry: {
-    id: "berry",
-    world: "sugarjar",
-    color: "#E26A86",
-    tag: { zh: "莓", en: "Berry" },
-    names: { zh: ["莓团", "莓叶兽", "莓果王"], en: ["Berrybun", "Berryleaf", "Berrycrest"] },
-    intro: { zh: "酸甜可口，一害羞就脸红；成体戴上草莓叶冠和奶油花边。", en: "Sweet and tangy, blushes at the slightest shyness." },
-    lines: {
-      zh: {
-        greet: ["我、我是莓团……请多关照。", "你好呀……别、别一直盯着我看啦。"],
-        pat: ["唔……脸要红了。", "摸吧摸吧……其实我很喜欢。", "你回来啦……我等你好久了。"],
-        dream: ["呼……梦见自己泡在糖水里……", "（缩成一小团）……甜甜的梦。"],
-        lift: ["哇！我、我会不会掉下去……", "举高高……有点害羞。"],
-        drop: ["落地啦……还好没摔到。", "嗯！稳稳的。"],
-        eat: ["酸酸甜甜的！好喜欢！", "唔，是糖霜的味道！", "再吃一颗……就一颗。"],
-        play: ["来玩捉迷藏吧！", "一起晒太阳吧，甜甜的最配太阳了。", "别、别追我啦……哈哈哈。"],
-        clean: ["洗得红扑扑的，亮晶晶！", "洗好啦，叶子上还挂着水珠呢。", "干净了……闻起来酸酸甜甜的。"],
-        hungry: ["饿得都要瘪掉了……", "肚子咕咕叫……好丢脸。"],
-        bored: ["好无聊……能陪我晒晒太阳吗？", "没人理我，我要变酸了。"],
-        dirty: ["身上沾了泥点子……", "脏兮兮的，叶子都蔫了。"],
-        evolve: ["看！我头上的叶子长大了！", "我是不是变得更甜、更可爱了？"],
-        level: ["糖分又多了一点点！", "我变得更饱满啦。"],
-        dizzy: ["晕……眼前全是小草莓……", "转得我叶子都打卷了……"],
-        ok: ["红扑扑，甜滋滋，状态满分！", "精神好极了，酸酸甜甜就是我！"],
-        max: ["满级啦！我戴上了草莓叶冠和奶油花边！", "谢谢你一直照顾我，我会一直甜甜地陪着你。"]
-      },
-      en: {
-        greet: ["I-I'm Berrybun... nice to meet you.", "Hello... d-don't stare at me like that."],
-        pat: ["Mm... my face is turning red.", "Go ahead... I actually like it.", "You're back... I waited so long."],
-        dream: ["Zzz... I dreamt I was soaking in syrup...", "(curls into a tiny ball) ...sweet dreams."],
-        lift: ["Whoa! W-will I fall?", "Lifted high... a little shy."],
-        drop: ["Landed... good thing I didn't fall.", "Mm! Steady."],
-        eat: ["Sweet and tangy! I love it!", "Mm, it tastes like icing sugar!", "One more... just one."],
-        play: ["Let's play hide and seek!", "Let's sunbathe, sweet things go best with the sun.", "D-don't chase me... haha."],
-        clean: ["All rosy and shiny!", "All washed, there are still dewdrops on my leaves.", "Clean now... smells sweet and sour."],
-        hungry: ["So hungry I'm shriveling...", "My tummy is rumbling... how embarrassing."],
-        bored: ["So bored... will you bask in the sun with me?", "Nobody's here... I'm turning sour."],
-        dirty: ["Mud spots on me...", "So dirty, my leaves are drooping."],
-        evolve: ["Look! The leaves on my head grew!", "Am I sweeter and cuter now?"],
-        level: ["A little more sugar!", "I'm getting rounder and fuller."],
-        dizzy: ["Dizzy... little strawberries everywhere...", "Spinning so much my leaves curled up..."],
-        ok: ["Rosy and sweet, in top shape!", "Feeling great - sweet and tangy, that's me!"],
-        max: ["Maxed out! I'm wearing a strawberry leaf crown and a cream frill!", "Thank you for taking care of me. I'll stay sweetly by your side."]
-      }
-    }
-  },
-  cocoa: {
-    id: "cocoa",
-    world: "sugarjar",
-    color: "#7A4E31",
-    tag: { zh: "巧", en: "Cocoa" },
-    names: { zh: ["巧团", "巧卷兽", "可可王"], en: ["Cocoa", "Cocoacurl", "Cocoacrest"] },
-    intro: { zh: "浓浓郁郁，开心就撒一把彩色糖粒；成体戴着巧克力酱王冠和威化棒。", en: "Rich and mellow; sprinkles rainbow sprinkles when happy." },
-    lines: {
-      zh: {
-        greet: ["巧团，浓浓郁郁，请多指教！", "你好，说来你可能不信，我闻起来是甜的。"],
-        pat: ["轻点摸，别把我蹭化了。", "唔，舒服……像在可可里打了个滚。", "你回来啦，我等得都快融化了。"],
-        dream: ["呼……梦里有一条巧克力河……", "（翻了个身）……嗯，浓浓的。"],
-        lift: ["哇，别、别松手，我有点紧张。", "举高！我好像闻到云的味道了。"],
-        drop: ["稳稳落地，一点没磕着。", "落地漂亮！"],
-        eat: ["苦甜苦甜的！真好吃！", "唔，有脆脆的饼干粒！", "再来一块，我还没尝够呢。"],
-        play: ["来撒糖粒玩吧！", "看我能滚多远！", "一起玩吧，我心情好就给你撒一把糖。"],
-        clean: ["洗得亮亮的，像巧克力酱一样有光泽。", "洗干净了，香得我自己都想咬一口。", "清爽！可可味更纯了。"],
-        hungry: ["饿得都要凝固了……", "肚子空空的，苦味都变重了……"],
-        bored: ["有点无聊……能陪我待会儿吗？", "再没人理我，我就要苦着脸了。"],
-        dirty: ["身上灰灰的，可可都不亮了。", "脏了……快帮我洗洗吧。"],
-        evolve: ["看！我头上的卷卷变大了！", "我好像变得更沉稳、更浓郁了！"],
-        level: ["可可味更浓了一点！", "我变结实了一点。"],
-        dizzy: ["唔……眼前一片褐色漩涡……", "转得我都要化开了……"],
-        ok: ["浓郁顺滑，状态极佳！", "心情好，来撒一把糖粒！"],
-        max: ["满级啦！我戴上了巧克力酱王冠和威化棒！", "谢谢你把我养成这样浓郁的样子，以后的日子也要甜甜的。"]
-      },
-      en: {
-        greet: ["Cocoa, rich and mellow, nice to meet you!", "Hello - you may not believe it, but I smell sweet."],
-        pat: ["Pat gently, don't rub me into melting.", "Mm, nice... like rolling in cocoa.", "You're back, I waited so long I almost melted."],
-        dream: ["Zzz... a river of chocolate in my dream...", "(turns over) ...mm, so rich."],
-        lift: ["Whoa, d-don't let go, I'm a bit nervous.", "Higher! I think I can smell the clouds."],
-        drop: ["Landed steady, not a single bruise.", "What a landing!"],
-        eat: ["Bittersweet! Delicious!", "Mm, crunchy cookie bits!", "One more piece, I'm not done tasting."],
-        play: ["Let's sprinkle some rainbow sugar!", "Look how far I can roll!", "Play with me, when I'm happy I'll sprinkle sugar for you."],
-        clean: ["Washed shiny, glossy like chocolate sauce.", "Cleaned up - smells so good I could bite myself.", "So fresh! The cocoa flavour is purer."],
-        hungry: ["So hungry I'm about to set solid...", "Empty tummy makes the bitter taste stronger..."],
-        bored: ["A bit bored... will you stay with me?", "If nobody comes, I'll turn bitter."],
-        dirty: ["All grey, even my cocoa lost its shine.", "So dirty... please wash me."],
-        evolve: ["Look! The curl on my head grew!", "I think I've become deeper and richer!"],
-        level: ["The cocoa flavour got richer!", "I got a little sturdier."],
-        dizzy: ["Ugh... a brown swirl in front of my eyes...", "Spinning so much I'm about to melt..."],
-        ok: ["Rich and smooth, in top shape!", "Feeling good - time to sprinkle some sugar!"],
-        max: ["Maxed out! I'm wearing a chocolate sauce crown and a wafer stick!", "Thank you for raising me so rich. Here's to sweet days ahead."]
-      }
-    }
-  },
-  koi: {
-    id: "koi",
-    world: "shanhai",
-    color: "#E0603C",
-    tag: { zh: "鲤", en: "Koi" },
-    names: { zh: ["鲤团", "锦鳞兽", "龙门兽"], en: ["Koipup", "Scalefin", "Dragoncrest"] },
-    intro: { zh: "爱在小水洼里打转，梦想跳过龙门；成体生出金角和鳞片。", en: "Spins in little puddles, dreaming of the dragon gate." },
-    lines: {
-      zh: {
-        greet: ["扑通！我是鲤团，请多关照！", "你好呀！我刚在小水洼里转了三圈。"],
-        pat: ["摸摸头……鳞片还没长齐呢。", "凉丝丝的吧？我刚从水里出来。", "你回来啦！我等你等得水花都静了。"],
-        dream: ["呼……梦见我跳过龙门了……", "（尾巴轻轻摆了一下）……再游一会儿。"],
-        lift: ["哇！我、我离开水了！", "举高一点！我想看看龙门在哪儿！"],
-        drop: ["扑通！……嘿，稳稳落地。", "落地满分，水花都没溅起来！"],
-        eat: ["红红的小果子！我最爱吃了！", "唔，甜甜的，吃完想再游两圈。", "再来一口，我要攒力气跳龙门！"],
-        play: ["来玩水吧！", "看我的神龙摆尾！", "陪我转圈圈，我能转一整天！"],
-        clean: ["洗得鳞片都发亮了。", "洗好啦，滑溜溜的真舒服。", "干干净净，水里最自在。"],
-        hungry: ["饿得尾巴都摆不动了……", "肚子空空的，连水花都打不起来……"],
-        bored: ["好无聊，能陪我去水边吗？", "没人陪我游，我要发呆吐泡泡了。"],
-        dirty: ["身上灰扑扑的，鳞片都不亮了。", "脏了……快帮我洗洗吧。"],
-        evolve: ["看！我长出金角了！", "我好像离龙门更近了一步！"],
-        level: ["尾巴更有力气了！", "我游得更快了！"],
-        dizzy: ["咕噜咕噜……眼前全是泡泡……", "转得我分不清东南西北了……"],
-        ok: ["神清气爽，随时准备跃龙门！", "鳞片发亮，状态极佳！"],
-        max: ["满级啦！我生出了金角和鳞片，终于跃过了龙门！", "谢谢你一直给我加水打气，以后我化作龙来守护你。"]
-      },
-      en: {
-        greet: ["Splash! I'm Koipup, nice to meet you!", "Hello! I just swam three laps in the puddle."],
-        pat: ["Pat my head... my scales aren't all grown yet.", "Cool, right? I just came out of the water.", "You're back! I waited so long the water went still."],
-        dream: ["Zzz... I dreamed I jumped over the dragon gate...", "(tail flicks) ...swim a little longer."],
-        lift: ["Whoa! I-I'm out of the water!", "Higher! I want to see where the dragon gate is!"],
-        drop: ["Splash! ...Hey, landed steady.", "Perfect landing, not even a splash!"],
-        eat: ["Little red berries! My favorite!", "Mm, sweet. Makes me want to swim two more laps.", "One more bite, I need strength to jump the gate!"],
-        play: ["Let's play with water!", "Watch my dragon tail sweep!", "Spin with me, I can spin all day!"],
-        clean: ["Washed until my scales shine.", "All clean, so smooth and nice.", "Fresh and clean, water is where I belong."],
-        hungry: ["So hungry my tail can't wag...", "Empty tummy, I can't even splash..."],
-        bored: ["So bored, will you take me to the water?", "Nobody to swim with, I'll just blow bubbles."],
-        dirty: ["All dusty, my scales lost their shine.", "So dirty... please wash me."],
-        evolve: ["Look! I grew golden horns!", "I feel one step closer to the dragon gate!"],
-        level: ["My tail is stronger!", "I swim faster now!"],
-        dizzy: ["Glub glub... bubbles everywhere...", "Spinning so much I can't tell up from down..."],
-        ok: ["Fresh and clear, ready to leap the dragon gate!", "Scales shining, in top shape!"],
-        max: ["Maxed out! I grew golden horns and scales, and I finally leapt the dragon gate!", "Thank you for cheering me on. Now I'll guard you as a dragon."]
-      }
-    }
-  },
-  deer: {
-    id: "deer",
-    world: "shanhai",
-    color: "#4EA276",
-    tag: { zh: "鹿", en: "Deer" },
-    names: { zh: ["鹿团", "茸角兽", "麒麟兽"], en: ["Fawnlet", "Antlerhorn", "Qilincrest"] },
-    intro: { zh: "角还没长齐，走路就爱昂着头；成体角上绕着祥云，像只小麒麟。", en: "Antlers are barely grown, yet holds its head high." },
-    lines: {
-      zh: {
-        greet: ["你好，我是鹿团，请多指教。", "初次见面，我头上的角还小小的呢。"],
-        pat: ["嗯……摸头可以，别碰我的角哦。", "轻一些，角还在长呢。", "你回来啦，我一直在这儿等你。"],
-        dream: ["呼……梦见我在云上散步……", "（竖起耳朵）……嗯，再睡一会儿。"],
-        lift: ["哇，我、我恐高！", "举高高……好吧，其实有点喜欢。"],
-        drop: ["稳稳落地，姿态好看吧？", "落地也昂着头。"],
-        eat: ["嫩嫩的小草叶！", "唔，清甜清甜的。", "再来一口，我要长角呢。"],
-        play: ["来比谁跳得高！", "看我的小跳跃！", "陪我跑一跑，风很好闻。"],
-        clean: ["洗得清清爽爽，毛都顺了。", "洗好啦，身上有青草的味道。", "干干净净，走路都带风。"],
-        hungry: ["饿得连角都软了……", "肚子空空的，草叶在哪儿……"],
-        bored: ["有点无聊，能陪我散散步吗？", "没事做……我去数数云吧。"],
-        dirty: ["身上脏脏的，毛都打结了。", "沾了泥点，角也灰灰的。"],
-        evolve: ["看！我的角长出来了！", "我好像有了瑞兽的气度！"],
-        level: ["角又长了一点点。", "我站得更稳了。"],
-        dizzy: ["晕……眼前有好多小星星……", "转得我耳朵都耷拉了……"],
-        ok: ["神清气爽，抬头挺胸！", "状态极佳，像只小麒麟。"],
-        max: ["满级啦！我的角上绕着祥云，像不像一只小麒麟？", "谢谢你一路照顾我，以后换我为你带来好运。"]
-      },
-      en: {
-        greet: ["Hello, I'm Fawnlet, nice to meet you.", "Nice to meet you. My antlers are still tiny."],
-        pat: ["Mm... you can pat my head, just not my antlers.", "Gently, my antlers are still growing.", "You're back, I've been waiting right here."],
-        dream: ["Zzz... I dreamed I was walking on clouds...", "(ears perk up) ...mm, a little longer."],
-        lift: ["Whoa, I-I'm afraid of heights!", "Lifted high... okay, I actually kind of like it."],
-        drop: ["Landed steady. Graceful, right?", "Even my landing holds its head high."],
-        eat: ["Tender little grass leaves!", "Mm, fresh and sweet.", "One more bite, I need it for my antlers."],
-        play: ["Who can jump higher!", "Watch my little hop!", "Run with me, the wind smells nice."],
-        clean: ["All clean and fresh, my fur is smooth.", "All washed, I smell like green grass.", "Clean and tidy, walking with the breeze."],
-        hungry: ["So hungry even my antlers feel soft...", "Empty tummy... where are the leaves..."],
-        bored: ["A bit bored, will you take a walk with me?", "Nothing to do... I'll go count the clouds."],
-        dirty: ["All dirty, my fur is tangled.", "Mud spots on me, even my antlers look grey."],
-        evolve: ["Look! My antlers grew!", "I think I have the air of an auspicious beast!"],
-        level: ["My antlers grew a little.", "I stand steadier now."],
-        dizzy: ["Dizzy... lots of little stars in front of my eyes...", "Spinning so much my ears drooped..."],
-        ok: ["Fresh and clear, head held high!", "In top shape, like a little qilin."],
-        max: ["Maxed out! Auspicious clouds curl around my antlers - do I look like a little qilin?", "Thank you for caring for me all along. From now on, I'll bring you good luck."]
-      }
-    }
-  },
-  swift: {
-    id: "swift",
-    world: "shanhai",
-    color: "#2C3E8B",
-    tag: { zh: "燕", en: "Swallow" },
-    names: { zh: ["燕团", "剪尾兽", "玄鸟兽"], en: ["Swiftlet", "Forktail", "Xuanbird"] },
-    intro: { zh: "尾巴像把小剪刀，飞起来像一阵风；成体冠羽金黄，化作玄鸟。", en: "A tail like tiny scissors, flies like a gust of wind." },
-    lines: {
-      zh: {
-        greet: ["啾！我是燕团，请多关照！", "你好！我刚绕着小院飞了一圈。"],
-        pat: ["啾……再摸摸嘛。", "摸轻一点，羽毛才理好呢。", "你回来啦！我第一时间就飞过来了。"],
-        dream: ["呼……梦见我飞得好高好高……", "（把小脑袋埋进翅膀）……再睡一会儿。"],
-        lift: ["哇！飞、飞起来了！", "举高一点！我要试试风！"],
-        drop: ["啾，落地稳稳的。", "安全着陆，翅膀没乱！"],
-        eat: ["小果子！我最喜欢了！", "唔，甜甜的，吃完有力气飞啦。", "再来一口，我要快点长大。"],
-        play: ["来追我呀！", "看我的小剪刀尾！", "一起在院子里转圈飞吧！"],
-        clean: ["羽毛梳得整整齐齐。", "洗好啦，羽毛亮亮的。", "干干净净，飞起来更轻了。"],
-        hungry: ["饿得翅膀都抬不起来了……", "肚子空空，飞不动了……"],
-        bored: ["有点无聊，能陪我飞一会儿吗？", "没事做，我数数屋檐上的瓦片吧。"],
-        dirty: ["羽毛乱糟糟的……", "身上脏脏的，飞起来都沉了。"],
-        evolve: ["看！我的尾巴分叉了！", "我好像飞得更快了！"],
-        level: ["翅膀更有力了！", "我飞得更稳啦。"],
-        dizzy: ["啾……眼前天旋地转的……", "转得我羽毛都炸起来了……"],
-        ok: ["精神抖擞，随时可以起飞！", "羽毛顺滑，状态超好！"],
-        max: ["满级啦！我的冠羽变成金黄色，终于化作玄鸟了！", "谢谢你一直看着我飞，以后我会一直为你带来好消息。"]
-      },
-      en: {
-        greet: ["Chirp! I'm Swiftlet, nice to meet you!", "Hello! I just flew a lap around the yard."],
-        pat: ["Chirp... one more pat.", "Pat gently, I just preened my feathers.", "You're back! I flew over the moment I saw you."],
-        dream: ["Zzz... I dreamed I flew so high...", "(tucks its head under a wing) ...a little longer."],
-        lift: ["Whoa! I-I'm flying!", "Higher! Let me test the wind!"],
-        drop: ["Chirp, landed steady.", "Safe landing, feathers still neat!"],
-        eat: ["Little berries! My favorite!", "Mm, sweet. Now I have strength to fly.", "One more bite, I want to grow fast."],
-        play: ["Catch me if you can!", "Watch my little scissor tail!", "Let's loop around the yard together!"],
-        clean: ["Feathers combed neat and tidy.", "All washed, my feathers are shiny.", "Clean and light, I fly even easier."],
-        hungry: ["So hungry I can't lift my wings...", "Empty tummy, I can't fly..."],
-        bored: ["A bit bored, will you fly with me a while?", "Nothing to do, I'll count the roof tiles."],
-        dirty: ["My feathers are a mess...", "So dirty, flying feels heavy."],
-        evolve: ["Look! My tail forked!", "I think I fly faster now!"],
-        level: ["My wings are stronger!", "I fly steadier now."],
-        dizzy: ["Chirp... everything is spinning...", "Spinning so much my feathers puffed up..."],
-        ok: ["Bright and perky, ready to take off!", "Feathers sleek, in top shape!"],
-        max: ["Maxed out! My crest turned golden - I've become a Xuanbird!", "Thank you for watching me fly all this time. I'll bring you good news always."]
-      }
-    }
-  },
+  }
 };
 
 export function speciesName(sp: Species, stage: 1 | 2 | 3, lang: Lang): string {
