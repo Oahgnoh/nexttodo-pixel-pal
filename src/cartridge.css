@@ -545,7 +545,7 @@
   color: var(--nt-warn, var(--nt-error));
 }
 
-/* ---------- 6 · Panels: cartridge header strips + paper data decks ---------- */
+/* ---------- 6 · Panels: paper cards; the tray utility window stays compact ---------- */
 
 .pn nt-card,
 .pt nt-card {
@@ -570,15 +570,8 @@
   gap: var(--pd-s3);
 }
 
+.pn-pet,
 .pt-top .pt-pet {
-  border-radius: var(--pd-radius-button);
-  background:
-    repeating-conic-gradient(color-mix(in srgb, var(--nt-on-inverse-surface) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 6px 6px,
-    color-mix(in srgb, var(--nt-on-inverse-surface) 12%, var(--pd-console-bg));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-on-inverse-surface) 24%, transparent);
-}
-
-.pn-pet {
   border-radius: var(--pd-radius-button);
   background:
     repeating-conic-gradient(color-mix(in srgb, var(--nt-primary) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 6px 6px,
@@ -609,7 +602,7 @@
   color: var(--pd-muted);
 }
 
-/* The desktop tray keeps its stats on a readable paper deck under a console strip. */
+/* The tray popup is a quiet paper card end to end — no inverse title strip. */
 .pt-in {
   padding: 0;
   background: var(--pd-paper);
@@ -617,10 +610,10 @@
 
 .pt-top {
   gap: var(--pd-s3);
-  padding: var(--pd-s3) var(--pd-s4);
-  background: var(--pd-console-bg);
-  color: var(--pd-console-ink);
-  box-shadow: inset 0 -3px 0 var(--pd-console-accent);
+  padding: var(--pd-s2) var(--pd-s4);
+  background: var(--pd-paper);
+  color: var(--pd-ink);
+  box-shadow: inset 0 -1px 0 var(--pd-line);
 }
 
 .pt-top .pt-pet {
@@ -638,13 +631,13 @@
   font-size: var(--pd-fs-section);
   font-weight: 700;
   line-height: 1.3;
-  color: var(--pd-console-ink);
+  color: var(--pd-ink);
 }
 
+/* The compact tray keeps name, level, stats and the action; the long second
+   sentence (and temporary pet chatter) is intentionally hidden in this window. */
 .pt-line {
-  font-size: var(--pd-fs-meta);
-  line-height: 1.45;
-  color: var(--pd-console-muted);
+  display: none;
 }
 
 .pt-stats {
