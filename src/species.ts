@@ -15,7 +15,7 @@ export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type StarId = (typeof STARREST_FAMILIES)[number];
 export type RainId = (typeof RAINLAMP_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = PokeId | RocoId | StarId | RainId;
+export type EmbeddedId = OriginId | PokeId | RocoId | StarId | RainId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -64,9 +64,10 @@ export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   rainlamp: [...RAINLAMP_FAMILIES]
 };
 
-/** True for species backed by embedded sprite frames (every world except the original home). */
+/** True for species backed by embedded sprite frames (all worlds, including the original home since v2.11.0). */
 export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
   return (
+    (ORIGIN_IDS as readonly string[]).includes(sp) ||
     (POKEMON_FAMILIES as readonly string[]).includes(sp) ||
     (POKEMON2_FAMILIES as readonly string[]).includes(sp) ||
     (POKEMON3_FAMILIES as readonly string[]).includes(sp) ||
@@ -1105,7 +1106,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     world: "rainlamp",
     color: "#45A99E",
     tag: { zh: "雨", en: "Rain" },
-    names: { zh: ["露滴", "雨铃蛙", "虹桥蛙"], en: ["Dewdrop", "Rainbell", "Rainbowback"] },
+    names: { zh: ["露滴", "雨铃蛙", "虹桥蛙"], en: ["Rainlet", "Rainbell", "Rainbowback"] },
     intro: {
       zh: "把每一滴雨都当成朋友。长大以后，它会背起一座小小的彩虹桥。",
       en: "A friend to every raindrop; grown ones carry a little rainbow bridge."
@@ -1138,7 +1139,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         }
       },
       en: {
-        greet: ["Drip, drop... I'm Dewdrop. I'm in your care now.", "The rain just stopped. I was waiting for you!"],
+        greet: ["Drip, drop... I'm Rainlet. I'm in your care now.", "The rain just stopped. I was waiting for you!"],
         pat: ["Mm, that's as warm as a raindrop that just caught the sun.", "One more, and I'll jump even higher!", "You're back! I thought I heard your footsteps by the eaves."],
         dream: ["Zzz... I dreamed I hopped into a fluffy cloud.", "(rolls over) Just one more raindrop's worth of sleep..."],
         lift: ["Whoa! Am I closer to the rainbow now?", "Easy, easy! My little bell is going to ring!"],

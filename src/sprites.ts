@@ -11,6 +11,7 @@ import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { STARREST_FAMILIES, STARREST_SPRITES } from "./starrest-sprites";
+import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
 export type Stage = 1 | 2 | 3;
@@ -69,8 +70,16 @@ export const PAL: Record<Species, Pal> = {
 
 /* ------------------------------------------------- embedded Pokémon frames */
 
+type LoadedFrame = {
+  normal: HTMLImageElement;
+  sil: HTMLImageElement;
+  /** Origin only: repainted faces and state+expression combinations. */
+  state?: HTMLImageElement;
+  expr?: Record<OriginExpression, HTMLImageElement>;
+  stateExpr?: Record<OriginExpression, HTMLImageElement>;
+};
 /** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
-const POKE_IMGS: Record<string, { normal: HTMLImageElement; sil: HTMLImageElement }> = {};
+const POKE_IMGS: Record<string, LoadedFrame> = {};
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -109,6 +118,21 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   return list;
 }
 
+/** The First Home trio now ships embedded frames too: normal, silhouette, expressions and state variants. */
+function allOriginFrames(): [OriginSpecies, "1" | "2" | "3", OriginFrame][] {
+  const list: [OriginSpecies, "1" | "2" | "3", OriginFrame][] = [];
+  for (const fam of ORIGIN_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, ORIGIN_SPRITES[fam][st]]);
+  }
+  return list;
+}
+
+function loadExprImages(src: Record<OriginExpression, string>): Promise<Record<OriginExpression, HTMLImageElement>> {
+  return Promise.all(
+    ORIGIN_EXPRESSIONS.map(async (expr) => [expr, await loadImage(src[expr])] as const)
+  ).then((pairs) => Object.fromEntries(pairs) as Record<OriginExpression, HTMLImageElement>);
+}
+
 /** Loads every Pokémon frame image once; pages await this before their first paint. */
 export function preloadSprites(): Promise<void> {
   if (pokeReady) return pokeReady;
@@ -119,6 +143,21 @@ export function preloadSprites(): Promise<void> {
       Promise.all([loadImage(frame.normal), loadImage(frame.sil)]).then(([normal, sil]) => {
         POKE_IMGS[key] = { normal, sil };
       })
+    );
+  }
+  for (const [fam, st, frame] of allOriginFrames()) {
+    const key = `${fam}-${st}`;
+    jobs.push(
+      (async () => {
+        const [normal, sil, expr, stateExpr, state] = await Promise.all([
+          loadImage(frame.normal),
+          loadImage(frame.sil),
+          loadExprImages(frame.expr),
+          loadExprImages(frame.stateExpr),
+          loadImage(frame.state)
+        ]);
+        POKE_IMGS[key] = { normal, sil, state, expr, stateExpr };
+      })()
     );
   }
   pokeReady = Promise.all(jobs).then(() => undefined);
@@ -170,20 +209,52 @@ function drawPokeCreature(ctx: Ctx, ox: number, oy: number, sp: Species, stage: 
   if (!sil) drawPokeMarks(ctx, ox, oy, N, opt.expr);
 }
 
-/** True once every Pokémon frame is decoded (always true after preloadSprites()). */
+function isOriginSpecies(sp: Species): sp is OriginSpecies {
+  return (ORIGIN_FAMILIES as readonly string[]).includes(sp);
+}
+
+/**
+ * Draw the redrawn First Home trio when its embedded frames are ready.
+ * Returns false so an unusually early paint can fall back to the old procedural look.
+ * Expressions and low-care states are baked into the frame variants; `frame` no longer
+ * needs to shift tiny flame pixels because the new fire already has its own spark details.
+ */
+function drawOriginCreature(ctx: Ctx, ox: number, oy: number, sp: OriginSpecies, stage: Stage, opt: CreatureOpt): boolean {
+  const slot = POKE_IMGS[`${sp}-${stage}`];
+  if (!slot) return false;
+  const sil = !!opt.sil;
+  const expr = opt.expr || "normal";
+  const lowCare = (sp === "sprout" && !!opt.droop) || (sp === "ember" && !!opt.lowMood) || (sp === "aqua" && !!opt.dirty);
+  let img: HTMLImageElement | undefined;
+  if (sil) img = slot.sil;
+  else if (expr === "normal") img = lowCare ? slot.state : slot.normal;
+  else img = lowCare ? slot.stateExpr?.[expr] : slot.expr?.[expr];
+  if (!img || !img.complete || !img.naturalWidth) return false;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, ox, oy, STAGE_N[stage], STAGE_N[stage]);
+  return true;
+}
+
+/** True once every embedded frame is decoded (always true after preloadSprites()). */
 export function spritesReady(): boolean {
-  return allPokeFrames().every(([fam, st]) => !!POKE_IMGS[`${fam}-${st}`]);
+  return (
+    allPokeFrames().every(([fam, st]) => !!POKE_IMGS[`${fam}-${st}`]) &&
+    allOriginFrames().every(([fam, st]) => {
+      const slot = POKE_IMGS[`${fam}-${st}`];
+      return !!slot && !!slot.state && ORIGIN_EXPRESSIONS.every((expr) => !!slot.expr?.[expr] && !!slot.stateExpr?.[expr]);
+    })
+  );
 }
 
 export interface CreatureOpt {
   expr?: Expr;
   frame?: number;
   sil?: boolean;
-  /** Sprout: leaves droop when hungry. */
+  /** Sprout: leaves lose their brightness when hungry. */
   droop?: boolean;
-  /** Ember: tail flame shrinks when mood is low. */
+  /** Ember: flames dim when mood is low. */
   lowMood?: boolean;
-  /** Aqua: head bubble goes grey when dirty. */
+  /** Aqua: bubbles turn grey when dirty. */
   dirty?: boolean;
 }
 
@@ -394,7 +465,10 @@ function drawFace(p: Pen, cx: number, cy: number, rx: number, ry: number, expr: 
 }
 
 export function drawCreature(ctx: Ctx, ox: number, oy: number, sp: Species, stage: Stage, opt: CreatureOpt = {}) {
-  if (hasSpriteFrames(sp)) {
+  if (isOriginSpecies(sp)) {
+    if (drawOriginCreature(ctx, ox, oy, sp, stage, opt)) return;
+    // If a frame is somehow not decoded yet, keep the old procedural origin look as a safe fallback.
+  } else if (hasSpriteFrames(sp)) {
     drawPokeCreature(ctx, ox, oy, sp, stage, opt);
     return;
   }

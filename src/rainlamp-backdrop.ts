@@ -421,7 +421,7 @@ function clouds(ctx: Ctx, p: TownPalette, t: number) {
   }
 }
 
-/** Fully-grown Dewdrop: a small rainbow forms over the roof gap behind the lantern string. */
+/** Fully-grown Rainlet: a small rainbow forms over the roof gap behind the lantern string. */
 function unlockRainbow(ctx: Ctx, p: TownPalette) {
   for (let y = 32; y <= 43; y++) {
     for (let x = 52; x <= 108; x++) {
