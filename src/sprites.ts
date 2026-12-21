@@ -1,13 +1,15 @@
 // Pixel art drawn on canvases: original creatures, the egg, the stage backdrop, plus the embedded Pokémon frames.
 // Fixed palettes, never themed.
-import type { Species } from "./species";
+import type { Species, World } from "./species";
 import { hasSpriteFrames } from "./species";
 import type { DayPart } from "./core";
+import { drawRainlampBackdrop } from "./rainlamp-backdrop";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
+import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { STARREST_FAMILIES, STARREST_SPRITES } from "./starrest-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
@@ -58,7 +60,11 @@ export const PAL: Record<Species, Pal> = {
   // Starrest world: star, moon and cloud families.
   star: { base: "#F6C445", shade: "#E0A22E", outline: "#23245C", belly: "#FCEFC0", cheek: "#F08C9A" },
   luna: { base: "#F7E8B5", shade: "#DCC78C", outline: "#2A2A5E", belly: "#FFF7E0", cheek: "#F2A0B4" },
-  cloud: { base: "#B7ADE8", shade: "#9086CF", outline: "#26265A", belly: "#EFEAFF", cheek: "#F2A0B4" }
+  cloud: { base: "#B7ADE8", shade: "#9086CF", outline: "#26265A", belly: "#EFEAFF", cheek: "#F2A0B4" },
+  // Rainlamp world: rain-drop frog, roof-lantern firefly and paper-parasol spirit.
+  dew: { base: "#57BFAF", shade: "#38959A", outline: "#20323F", belly: "#FFF0C9", cheek: "#F3928D" },
+  lamp: { base: "#FFD05C", shade: "#F1A345", outline: "#20323F", belly: "#FFF2BF", cheek: "#F18A80" },
+  parasol: { base: "#F49497", shade: "#DB7184", outline: "#20323F", belly: "#FFF0CD", cheek: "#FFD16B" }
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -96,6 +102,9 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of STARREST_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, STARREST_SPRITES[fam][st]]);
+  }
+  for (const fam of RAINLAMP_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, RAINLAMP_SPRITES[fam][st]]);
   }
   return list;
 }
@@ -688,7 +697,13 @@ function drawMoon(ctx: Ctx, col: string) {
 }
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
-export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null) {
+export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
+  // Rainlamp companions bring their own rainy-town yard (with all six local day parts);
+  // every other world keeps the familiar meadow below.
+  if (world === "rainlamp") {
+    drawRainlampBackdrop(ctx, part, t, unlock);
+    return;
+  }
   const c = PART_SKY[part];
   const night = part === "night";
 
@@ -920,4 +935,3 @@ export function drawShadow(ctx: Ctx, petX: number, lift: number, N: number) {
     ctx.fillRect(Math.round(petX - half / 2), 81 + (r === 0 ? 1 : r === 2 ? -1 : 0), half, 1);
   }
 }
-

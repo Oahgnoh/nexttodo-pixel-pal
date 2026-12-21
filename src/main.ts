@@ -554,7 +554,7 @@ function drawStage(c: CanvasRenderingContext2D, now: number) {
     if (Math.abs(S.petX - 80) < 0.4) S.petX = 80;
   }
 
-  drawBackdrop(c, part, reduceMotion ? 0 : now, S.stage === 3 && pet ? pet.species : null);
+  drawBackdrop(c, part, reduceMotion ? 0 : now, S.stage === 3 && pet ? pet.species : null, pet ? SPECIES[pet.species].world : null);
 
   const a = S.anim;
   const e = a ? now - a.t0 : 0;
@@ -1168,6 +1168,7 @@ function worldName(w: World): string {
   if (w === "pokemon3") return T.hatch.worldPokemon3;
   if (w === "pokemon4") return T.hatch.worldPokemon4;
   if (w === "roco") return T.hatch.worldRoco;
+  if (w === "rainlamp") return T.hatch.worldRainlamp;
   return T.hatch.worldPokemon;
 }
 
