@@ -170,9 +170,22 @@ export function nightOverlapMs(from: number, to: number): number {
   return total;
 }
 
-export function isNight(now: number): boolean {
+/** Six local day parts; `night` matches the 23:00–07:00 sleep window exactly. Presentation only — never used by decay, XP or care rules. */
+export type DayPart = "dawn" | "morning" | "afternoon" | "dusk" | "twilight" | "night";
+
+/** The single source of the day part: local clock hours, derived fresh from `now` on every call. */
+export function dayPart(now: number): DayPart {
   const h = new Date(now).getHours();
-  return h >= 23 || h < 7;
+  if (h >= 23 || h < 7) return "night";
+  if (h < 10) return "dawn";
+  if (h < 13) return "morning";
+  if (h < 17) return "afternoon";
+  if (h < 20) return "dusk";
+  return "twilight";
+}
+
+export function isNight(now: number): boolean {
+  return dayPart(now) === "night";
 }
 
 export function clamp(v: number, a: number, b: number): number {

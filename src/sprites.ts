@@ -2,6 +2,7 @@
 // Fixed palettes, never themed.
 import type { Species } from "./species";
 import { hasSpriteFrames } from "./species";
+import type { DayPart } from "./core";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
@@ -462,7 +463,23 @@ export function drawPortrait(canvas: HTMLCanvasElement, sp: Species, stage: Stag
 
 /* ------------------------------------------------------------------ stage */
 
-const SKY = {
+interface SkyPalette {
+  top: string;
+  bot: string;
+  hill: string;
+  ground: string;
+  gdark: string;
+  mat: string;
+  matEdge: string;
+  cloud: string;
+  sun: string;
+  tuft: string;
+  f1: string;
+  f2: string;
+  moon: string;
+}
+
+const SKY: Record<"day" | "night", SkyPalette> = {
   day: {
     top: "#B9E3F1",
     bot: "#E6F5F4",
@@ -493,7 +510,99 @@ const SKY = {
     f1: "#8A5A78",
     f2: "#B59B52"
   }
-} as const;
+};
+
+/** Six day parts drawn on the 160×100 stage. Morning and night reuse the SKY baselines; the rest are fixed light grades. */
+const PART_SKY: Record<DayPart, SkyPalette> = {
+  dawn: {
+    top: "#C8DEEC",
+    bot: "#F5EAD6",
+    hill: "#B4D8B0",
+    ground: "#A1D18B",
+    gdark: "#87BC76",
+    mat: "#F3E0B4",
+    matEdge: "#D8BA82",
+    cloud: "#FFF4E4",
+    sun: "#FAD98A",
+    tuft: "#7DB36E",
+    f1: "#F4A7B8",
+    f2: "#F8D968",
+    moon: "#F4E9B8"
+  },
+  morning: SKY.day,
+  afternoon: {
+    top: "#AFE0F0",
+    bot: "#EAF5E7",
+    hill: "#A6D8AE",
+    ground: "#92CC82",
+    gdark: "#7CB770",
+    mat: "#F2DEA8",
+    matEdge: "#D5B577",
+    cloud: "#FFFFFF",
+    sun: "#FFE07A",
+    tuft: "#78B46C",
+    f1: "#F29BB0",
+    f2: "#F7D154",
+    moon: "#F4E9B8"
+  },
+  dusk: {
+    top: "#D9A98E",
+    bot: "#F2D3A8",
+    hill: "#B7A87E",
+    ground: "#9CB478",
+    gdark: "#80996A",
+    mat: "#EAC998",
+    matEdge: "#C9A26E",
+    cloud: "#FBE2C4",
+    sun: "#F5944E",
+    tuft: "#7E9B64",
+    f1: "#E88A86",
+    f2: "#F6BE5A",
+    moon: "#F4E9B8"
+  },
+  twilight: {
+    top: "#6E7FA8",
+    bot: "#B9A7A8",
+    hill: "#6C8490",
+    ground: "#66827A",
+    gdark: "#506964",
+    mat: "#AF9880",
+    matEdge: "#87705C",
+    cloud: "#9AA5BE",
+    sun: "#E8935C",
+    tuft: "#4E6B5E",
+    f1: "#B57E8E",
+    f2: "#C9A96E",
+    moon: "#F4E9B8"
+  },
+  night: SKY.night
+};
+
+/** Sun position per day part (top-left of its 11×11 disc), shared with the previewed layout. */
+const SUN_AT: Record<Exclude<DayPart, "night">, [number, number]> = {
+  dawn: [118, 20],
+  morning: [128, 4],
+  afternoon: [132, 4],
+  dusk: [126, 26],
+  twilight: [126, 47]
+};
+
+/** Three clouds per part: [start x, y, big flag]; they drift right at the original speed. */
+const CLOUDS: Record<DayPart, [number, number, number][]> = {
+  dawn: [[18, 14, 0], [88, 22, 1], [150, 10, 0]],
+  morning: [[18, 14, 0], [88, 22, 1], [150, 9, 0]],
+  afternoon: [[18, 12, 0], [88, 20, 0], [150, 8, 0]],
+  dusk: [[10, 11, 0], [74, 19, 1], [140, 12, 0]],
+  twilight: [[16, 13, 0], [86, 21, 0], [148, 10, 0]],
+  night: [[18, 14, 0], [88, 22, 0], [150, 9, 0]]
+};
+
+/** Fixed palettes, never themed. Mixes two #rrggbb colours into another #rrggbb (deterministic, no alpha). */
+function mixColor(a: string, b: string, t: number): string {
+  const ca = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const cb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return "#" + ca.map((v, i) => Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
 
 const STARS: [number, number][] = [
   [12, 8],
@@ -527,66 +636,94 @@ const FLOWERS: [number, number, number][] = [
   [118, 62, 0]
 ];
 
-function drawCloud(ctx: Ctx, x: number, y: number, col: string) {
+function drawCloud(ctx: Ctx, x: number, y: number, col: string, night: boolean) {
+  const shade = night ? "#32425E" : "#D8E4EC";
+  const bx = Math.round(x);
   ctx.fillStyle = col;
-  const rows: [number, number][] = [
-    [4, 10],
-    [2, 14],
-    [0, 18],
-    [1, 16]
-  ];
-  for (let i = 0; i < rows.length; i++) ctx.fillRect(Math.round(x) + rows[i][0], y + i, rows[i][1], 1);
-  ctx.fillRect(Math.round(x) + 3, y - 2, 6, 2);
-  ctx.fillRect(Math.round(x) + 5, y - 3, 3, 1);
+  ctx.fillRect(bx + 4, y - 2, 6, 1);
+  ctx.fillRect(bx + 2, y - 1, 11, 2);
+  ctx.fillRect(bx, y + 1, 16, 1);
+  ctx.fillStyle = shade;
+  ctx.fillRect(bx + 2, y + 2, 13, 1);
+  ctx.fillRect(bx + 5, y + 3, 7, 1);
 }
 
-/** Draws the 160×100 backdrop. `unlock` adds the fully-grown scene detail of that species. */
-export function drawBackdrop(ctx: Ctx, night: boolean, t: number, unlock: Species | null) {
-  const c = night ? SKY.night : SKY.day;
-  ctx.fillStyle = c.top;
-  ctx.fillRect(0, 0, 160, 100);
-  ctx.fillStyle = c.bot;
-  ctx.fillRect(0, 32, 160, 32);
+function drawSun(ctx: Ctx, cx: number, cy: number, col: string, low: boolean) {
+  ctx.fillStyle = col;
+  for (let sy = 0; sy < 11; sy++)
+    for (let sx = 0; sx < 11; sx++) {
+      const a = sx - 5;
+      const b = sy - 5;
+      if (a * a + b * b <= 20) ctx.fillRect(cx + sx, cy + sy, 1, 1);
+    }
+  // Rays follow the disc; low suns (dusk / twilight) skip protruding rays so nothing floats above.
+  if (!low) {
+    ctx.fillRect(cx + 5, Math.max(0, cy - 4), 1, 2);
+    ctx.fillRect(cx + 5, cy + 13, 1, 2);
+    ctx.fillRect(cx - 4, cy + 5, 2, 1);
+    ctx.fillRect(cx + 13, cy + 5, 2, 1);
+  }
+  ctx.fillStyle = low ? "#FFD3A0" : "#FFF3BE";
+  ctx.fillRect(cx + 2, cy + 2, 2, 1);
+}
 
-  if (night) {
-    ctx.fillStyle = c.moon;
-    for (let y = 0; y < 13; y++)
-      for (let x = 0; x < 13; x++) {
-        const dx = x - 6;
-        const dy = y - 6;
-        const dx2 = x - 4;
-        const dy2 = y - 5;
-        if (dx * dx + dy * dy <= 36 && dx2 * dx2 + dy2 * dy2 > 22) ctx.fillRect(128 + x, 4 + y, 1, 1);
-      }
+function drawMoon(ctx: Ctx, col: string) {
+  ctx.fillStyle = col;
+  for (let y = 0; y < 13; y++)
+    for (let x = 0; x < 13; x++) {
+      const dx = x - 6;
+      const dy = y - 6;
+      const dx2 = x - 4;
+      const dy2 = y - 5;
+      if (dx * dx + dy * dy <= 36 && dx2 * dx2 + dy2 * dy2 > 22) ctx.fillRect(128 + x, 4 + y, 1, 1);
+    }
+}
+
+/** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
+export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null) {
+  const c = PART_SKY[part];
+  const night = part === "night";
+
+  // Sky bands with a 3-row stair transition instead of a hard line at y = 32.
+  ctx.fillStyle = c.top;
+  ctx.fillRect(0, 0, 160, 30);
+  ctx.fillStyle = mixColor(c.top, c.bot, 0.25);
+  ctx.fillRect(0, 30, 160, 1);
+  ctx.fillStyle = mixColor(c.top, c.bot, 0.5);
+  ctx.fillRect(0, 31, 160, 1);
+  ctx.fillStyle = mixColor(c.top, c.bot, 0.75);
+  ctx.fillRect(0, 32, 160, 1);
+  ctx.fillStyle = c.bot;
+  ctx.fillRect(0, 33, 160, 31);
+
+  if (part === "night") {
+    drawMoon(ctx, c.moon);
     for (let i = 0; i < STARS.length; i++) {
-      const tw = (Math.floor(t / 900) + i * 3) % 7;
-      if (tw === 0) continue;
-      ctx.fillStyle = tw < 3 ? "#9FB0D8" : "#F4E9B8";
+      const tw = (Math.floor(t / 950) + i * 3) % 7;
+      ctx.fillStyle = tw === 0 ? "#7C8EB8" : tw < 3 ? "#9FB0D8" : "#F4E9B8";
       ctx.fillRect(STARS[i][0], STARS[i][1], 1, 1);
     }
   } else {
-    ctx.fillStyle = c.sun;
-    for (let sy = 0; sy < 11; sy++)
-      for (let sx = 0; sx < 11; sx++) {
-        const ddx = sx - 5;
-        const ddy = sy - 5;
-        if (ddx * ddx + ddy * ddy <= 20) ctx.fillRect(128 + sx, 4 + sy, 1, 1);
+    const [sx, sy] = SUN_AT[part];
+    drawSun(ctx, sx, sy, c.sun, part === "dusk" || part === "twilight");
+    if (part === "twilight") {
+      for (let i = 0; i < STARS.length; i += 2) {
+        ctx.fillStyle = i % 4 === 0 ? "#DCE4F2" : "#A9B6D0";
+        ctx.fillRect(STARS[i][0], STARS[i][1], 1, 1);
       }
-    ctx.fillStyle = c.sun;
-    ctx.fillRect(133, 0, 1, 2);
-    ctx.fillRect(133, 17, 1, 2);
-    ctx.fillRect(124, 9, 2, 1);
-    ctx.fillRect(141, 9, 2, 1);
+    }
   }
 
+  // Drifting clouds are drawn after the sun / moon so they can overlap it naturally.
   const drift = (t * 0.002) % 200;
-  drawCloud(ctx, ((18 + drift) % 200) - 24, 14, c.cloud);
-  drawCloud(ctx, ((88 + drift) % 200) - 24, 22, c.cloud);
-  drawCloud(ctx, ((150 + drift) % 200) - 24, 9, c.cloud);
+  for (const [x0, y0] of CLOUDS[part]) drawCloud(ctx, ((x0 + drift) % 200) - 24, y0, c.cloud, night);
 
+  // Hills, ground and meadow: same heights as the original daily backdrop.
+  const hillH: number[] = [];
   ctx.fillStyle = c.hill;
   for (let hx = 0; hx < 160; hx++) {
     const h = Math.round(52 + 4 * Math.sin(hx / 17) + 2 * Math.sin(hx / 6 + 1));
+    hillH.push(h);
     ctx.fillRect(hx, h, 1, 62 - h);
   }
   ctx.fillStyle = c.gdark;
@@ -610,10 +747,13 @@ export function drawBackdrop(ctx: Ctx, night: boolean, t: number, unlock: Specie
     ctx.fillRect(fx + 1, fy, 1, 1);
   }
 
-  // Fully-grown detail, one per species.
+  // Fully-grown detail, one per species. Bushes dim with the evening light so they stay in the palette.
   if (unlock === "sprout") {
-    drawBush(ctx, 24, 72, c.tuft, "#5E9B4A", "#8ACB74", c.f1);
-    drawBush(ctx, 136, 88, c.tuft, "#5E9B4A", "#8ACB74", c.f2);
+    const dim = part === "dusk" ? 0.26 : part === "twilight" ? 0.42 : part === "night" ? 0.5 : 0;
+    const bushDark = mixColor("#5E9B4A", c.hill, dim);
+    const bushLight = mixColor("#8ACB74", c.hill, dim);
+    drawBush(ctx, 24, 72, c.tuft, bushDark, bushLight, c.f1);
+    drawBush(ctx, 136, 88, c.tuft, bushDark, bushLight, c.f2);
   } else if (unlock === "ember") {
     drawRock(ctx, 22, 84, c.gdark, "#8C8378", "#B5AB9C");
     drawRock(ctx, 138, 76, c.gdark, "#7E756B", "#A69C8D");
@@ -634,6 +774,106 @@ export function drawBackdrop(ctx: Ctx, night: boolean, t: number, unlock: Specie
   ctx.fillStyle = c.matEdge;
   ctx.fillRect(56, 80, 10, 1);
   ctx.fillRect(94, 80, 10, 1);
+
+  // Per-day-part ambient detail: fixed pixels, deterministic from `t`; none of it is gameplay state.
+  if (part === "dawn") {
+    // Two narrow slanted dawn shafts, low warm cloud streaks, dew tips and two twinkling drops.
+    for (let k = 0; k < 2; k++) {
+      ctx.fillStyle = k ? "rgba(255,243,199,.11)" : "rgba(255,243,199,.16)";
+      const x0 = 96 + k * 28;
+      for (let d = 0; d < 56; d += 2) {
+        const bx = Math.round(x0 - d * 0.8);
+        const by = Math.round(10 + d * 1.05);
+        if (by < 88 && bx > 0) ctx.fillRect(bx, by, 3, 1);
+      }
+    }
+    ctx.fillStyle = "rgba(255,176,132,.36)";
+    ctx.fillRect(22, 36, 18, 1);
+    ctx.fillRect(46, 39, 26, 1);
+    ctx.fillRect(78, 35, 14, 1);
+    ctx.fillRect(98, 41, 22, 1);
+    ctx.fillRect(126, 37, 16, 1);
+    ctx.fillStyle = "#FFFDF0";
+    for (const [tx, ty] of TUFTS) if (tx % 2 === 0) ctx.fillRect(tx + 1, ty - 2, 1, 1);
+    for (const [fx, fy] of FLOWERS) ctx.fillRect(fx + 1, fy, 1, 1);
+    const g = Math.round(Math.sin(t / 900));
+    ctx.fillStyle = "#FFFBE8";
+    ctx.fillRect(44 + g, 52, 1, 1);
+    ctx.fillRect(116 - g, 56, 1, 1);
+  } else if (part === "morning") {
+    // Two wispy cirrus streaks and a faint mat highlight.
+    ctx.fillStyle = "rgba(255,255,255,.42)";
+    ctx.fillRect(28, 10, 26, 1);
+    ctx.fillRect(38, 12, 12, 1);
+    ctx.fillRect(102, 19, 28, 1);
+    ctx.fillRect(112, 21, 12, 1);
+    ctx.fillStyle = "rgba(255,248,214,.16)";
+    ctx.fillRect(56, 79, 20, 3);
+  } else if (part === "afternoon") {
+    // Warm staggered light patches, flower glints and two drifting dust motes.
+    ctx.fillStyle = "rgba(255,244,186,.32)";
+    ctx.fillRect(54, 79, 26, 3);
+    ctx.fillStyle = "rgba(255,244,186,.20)";
+    ctx.fillRect(60, 82, 16, 2);
+    ctx.fillRect(84, 79, 12, 2);
+    ctx.fillStyle = "#FFFBE8";
+    for (const [fx, fy] of FLOWERS) ctx.fillRect(fx + 1, fy, 1, 1);
+    const d1 = Math.round(34 + Math.sin(t / 900) * 8);
+    const d2 = Math.round(112 + Math.cos(t / 1100) * 8);
+    ctx.fillStyle = "#FFF6D8";
+    ctx.fillRect(d1, 38 + Math.round(Math.sin(t / 700) * 2), 1, 1);
+    ctx.fillRect(d2, 46 + Math.round(Math.cos(t / 850) * 2), 1, 1);
+  } else if (part === "dusk") {
+    // Sunset streaks, a warm ridge line and a stepped mat shadow fading to the right.
+    ctx.fillStyle = "rgba(255,176,124,.30)";
+    ctx.fillRect(8, 35, 46, 2);
+    ctx.fillRect(64, 38, 32, 1);
+    ctx.fillRect(104, 36, 42, 2);
+    ctx.fillStyle = "rgba(242,201,140,.55)";
+    for (let hx = 0; hx < 160; hx++) {
+      const h = hillH[hx];
+      if (h <= 56 && hx % 4 !== 0) ctx.fillRect(hx, h, 1, 1);
+    }
+    ctx.fillStyle = "rgba(84,58,38,.20)";
+    ctx.fillRect(112, 78, 6, 2);
+    ctx.fillStyle = "rgba(84,58,38,.14)";
+    ctx.fillRect(118, 80, 5, 3);
+    ctx.fillStyle = "rgba(84,58,38,.09)";
+    ctx.fillRect(123, 83, 4, 2);
+    ctx.fillStyle = "rgba(84,58,38,.12)";
+    for (const [tx, ty] of TUFTS) if (tx > 90) ctx.fillRect(tx + 3, ty + 1, 2, 1);
+  } else if (part === "twilight") {
+    // A 1px glow along the ridge near the half-sunk sun, staggered warm mat patches and two fireflies.
+    ctx.fillStyle = mixColor(c.hill, "#F0A264", 0.5);
+    for (let hx = 116; hx <= 142; hx++) {
+      const h = hillH[hx];
+      if (h <= 57) ctx.fillRect(hx, h, 1, 1);
+    }
+    ctx.fillStyle = "rgba(255,214,138,.30)";
+    ctx.fillRect(54, 79, 22, 2);
+    ctx.fillStyle = "rgba(255,214,138,.18)";
+    ctx.fillRect(62, 82, 12, 1);
+    ctx.fillRect(86, 80, 10, 1);
+    const f1 = Math.round(36 + Math.sin(t / 1000) * 6);
+    const f2 = Math.round(120 + Math.cos(t / 1200) * 6);
+    const fy1 = 58 + Math.round(Math.sin(t / 780) * 2);
+    const fy2 = 66 + Math.round(Math.cos(t / 920) * 2);
+    ctx.fillStyle = "#FFE08A";
+    ctx.fillRect(f1, fy1, 1, 1);
+    ctx.fillRect(f2, fy2, 1, 1);
+    ctx.fillStyle = "rgba(255,224,138,.40)";
+    ctx.fillRect(f1 + 1, fy1 + 1, 1, 1);
+    ctx.fillRect(f2 - 1, fy2 + 1, 1, 1);
+  } else {
+    // Night: a faint cool rim on the mat, a few moonlit grass tips and a soft halo around the moon.
+    ctx.fillStyle = "rgba(150,170,208,.15)";
+    ctx.fillRect(49, 77, 62, 1);
+    ctx.fillStyle = "rgba(190,206,236,.50)";
+    for (const [tx, ty] of TUFTS) if (tx % 3 === 0) ctx.fillRect(tx + 1, ty - 2, 1, 1);
+    ctx.fillStyle = "rgba(244,233,184,.16)";
+    ctx.fillRect(124, 4, 2, 2);
+    ctx.fillRect(139, 12, 2, 2);
+  }
 }
 
 function drawBush(ctx: Ctx, x: number, y: number, ground: string, dark: string, light: string, blossom: string) {

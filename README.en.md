@@ -13,6 +13,7 @@ Nothing bad happens if you forget it, its stats never drop below 20, and its nam
 - **Collection dex**: each time a companion graduates, its species is lit once in the dex; raising a new pal never clears it. The dex groups species by world (The First Home / Pokémon Gen I / Pokémon Gen II / Pokémon Gen III / Pokémon Gen IV / Roco World), and any unlocked entry opens that species' full three-stage evolution line. Graduate all 19 species to become a Dex Master.
 - **Care**: Feed +30 satiety (3 h cooldown, 4 a day), Play +25 mood (1 h cooldown, 4 a day), Clean +40 clean (6 h cooldown, 2 a day). Each care action also gives +5 XP.
 - **Play**: tap, pat, or pick it up and drop it back on its mat — it reacts to all of it, and naps at night.
+- **Time of day**: the scene follows your local clock through six day parts — dawn (07–10), morning (10–13), afternoon (13–17), dusk (17–20), twilight (20–23) and night (23–07) — each with its own sky palette, sun position, cloud layer and small ground details. When a new daytime part arrives it says one fitting line. Night is still sleep time (it sleeps and nothing decays); day parts only change the view and lines, never stats, cooldowns or care rules.
 - **Nearby**: see and care for it from the Up Next card, the tray panel and the task detail line; your agent can also check on it and care for it.
 - **Archive**: three tabs — "Current pal", "Dex" and "Memories". Current pal shows growth stages (the current species' three forms), plus three figures — days together, tasks done together and care actions — with the evolution date as a small line under the level; the "Raise a new pal" button lives only on this tab. Dex shows each world's species collection progress. Memories keeps a separate memory for every **graduated** companion — portrait, name, species and world, graduation date, plus the tasks it helped you finish, days together and care actions. Raising the same species twice leaves two records, newest first. A memory's tasks/days/care are frozen to the last interaction the moment you confirm raising the next pal.
 
@@ -20,6 +21,7 @@ Nothing bad happens if you forget it, its stats never drop below 20, and its nam
 
 - The daily reminder is off by default. When on, it sends at most one a day at 20:00, and only on days you haven't opened Pixel Pal.
 - The plugin only reads your tasks and completion records. It never goes online, changes your tasks, or collects any analytics.
+- Day/night and the six day parts are computed from the local clock only — no location access, no network.
 
 ## Install
 

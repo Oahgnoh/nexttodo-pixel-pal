@@ -4,6 +4,7 @@ import { POKEMON2_FAMILIES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES } from "./roco-sprites";
+import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
 export type World = "origin" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
@@ -31,6 +32,8 @@ export interface SpeciesLines {
   dizzy: string[];
   ok: string[];
   max: string[];
+  /** Optional per-day-part lines; when a part is omitted the shared `timeLines` in i18n are used. */
+  time?: Partial<Record<DayPart, string[]>>;
 }
 
 export interface SpeciesInfo {

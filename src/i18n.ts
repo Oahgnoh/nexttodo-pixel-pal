@@ -30,6 +30,14 @@ const ZH = {
     errBad: "名字里有不能用的字符",
     hatching: "孵化中…"
   },
+  timeLines: {
+    dawn: ["早安～露水亮晶晶的，今天也一起加油吧。", "天刚亮，草尖还挂着露水呢。"],
+    morning: ["上午好呀，精神满满地开始吧～", "阳光刚刚好，一起把今天的事做完吧。"],
+    afternoon: ["午后暖洋洋的，陪我晒会儿太阳吧。", "午后有点犯困……不过有你在就好。"],
+    dusk: ["太阳慢慢落下去了，今天辛苦啦。", "天边染成橙色了，歇一歇吧。"],
+    twilight: ["天色暗下来咯，灯亮起来，歇一歇吧。", "星星要出来了，今天也快结束啦。"],
+    night: ["月亮挂上来了……呼呼，我准备睡啦，晚安。", "夜深了，做个好梦……"]
+  },
   home: {
     level: "Lv.{lv}",
     statusTitle: "状态",
@@ -181,6 +189,14 @@ const EN: typeof ZH = {
     errLong: "At most 12 characters",
     errBad: "The name has characters that can't be used",
     hatching: "Hatching…"
+  },
+  timeLines: {
+    dawn: ["Good morning! The dew is sparkling. Let's do our best today.", "The sky is just lightening, and there's dew on the grass."],
+    morning: ["Morning! Let's start the day full of energy.", "The sunshine is just right. Let's finish today's tasks together."],
+    afternoon: ["Warm afternoon... bask in the sun with me a while.", "A little sleepy this afternoon... glad you're here."],
+    dusk: ["The sun is going down. You did well today.", "The sky's turning orange. Time to take a break."],
+    twilight: ["It's getting dark; the lights are on. Let's rest a while.", "The stars are coming out. Almost done for today."],
+    night: ["The moon is up... yawn, I'm going to sleep. Good night.", "It's late. Sweet dreams..."]
   },
   home: {
     level: "Lv.{lv}",

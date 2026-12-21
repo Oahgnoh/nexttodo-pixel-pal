@@ -11,6 +11,7 @@ import {
   careAvailability,
   cleanName,
   clamp,
+  dayPart,
   dayStr,
   CARE_PREFIX,
   PET_KEY,
@@ -30,6 +31,7 @@ import {
   type CareAction,
   type CareOutcome,
   type DayCare,
+  type DayPart,
   type Pet,
   type PetArchive,
   type Settings,
@@ -224,6 +226,8 @@ const S = {
   parts: [] as Part[],
   bubbleUntil: 0,
   lastLine: "",
+  /** In-memory only: the day part whose ambient line has already been said this session (never saved). */
+  timeGreetedPart: "" as DayPart | "",
   nextIdleAt: 0,
   idle: null as null | { type: IdleType; t0: number },
   evolveQueue: [] as Stage[],
@@ -339,6 +343,7 @@ function resetToHatch(snap: Snapshot | null, now: number) {
   if (snap) applySnapshot(snap, now);
   S.lastLevel = 1;
   S.lastLine = "";
+  S.timeGreetedPart = "";
   S.hatchSpecies = null;
   S.nameTouched = false;
   showHatch();
@@ -533,7 +538,8 @@ function currentNight(): boolean {
 }
 
 function drawStage(c: CanvasRenderingContext2D, now: number) {
-  const night = currentNight();
+  const part = dayPart(Date.now());
+  const night = part === "night";
   const pet = S.pet;
   const stageNo: Stage = S.stage;
   const N = STAGE_N[stageNo];
@@ -546,7 +552,7 @@ function drawStage(c: CanvasRenderingContext2D, now: number) {
     if (Math.abs(S.petX - 80) < 0.4) S.petX = 80;
   }
 
-  drawBackdrop(c, night, now, S.stage === 3 && pet ? pet.species : null);
+  drawBackdrop(c, part, reduceMotion ? 0 : now, S.stage === 3 && pet ? pet.species : null);
 
   const a = S.anim;
   const e = a ? now - a.t0 : 0;
@@ -2101,12 +2107,36 @@ async function flushDone() {
 
 let rafId = 0;
 
+/* ------------------------------------------------------- day-part lines */
+
+/** Picks the line for a day part: the species' own `time` lines first, then the shared i18n ones. */
+function timeLineFor(part: DayPart): string {
+  const pet = S.pet;
+  if (!pet) return "";
+  const own = SPECIES[pet.species].lines[lang].time?.[part];
+  const list = own && own.length ? own : T.timeLines[part];
+  return list && list.length ? pick(list, S.lastLine) : "";
+}
+
+/** Says the ambient line once when the stage enters a new daytime part. In-memory only; night keeps sleeping. */
+function maybeTimeLine(now: number) {
+  if (!S.pet || S.view !== "home" || document.hidden) return;
+  const part = dayPart(Date.now());
+  if (part === "night" || S.timeGreetedPart === part) return;
+  if (S.anim || S.dragging || S.hatching || S.evolveQueue.length || S.pendingGrad) return;
+  if (now < S.bubbleUntil || now < S.dizzyUntil) return;
+  S.timeGreetedPart = part;
+  const text = timeLineFor(part);
+  if (text) say(text, 2400);
+}
+
 function frame(now: number) {
   rafId = requestAnimationFrame(frame);
   if (S.view !== "home") return;
   tick(now);
   drawStage(ctx, now);
   updateHUD(now);
+  maybeTimeLine(now);
   tryShowGraduation();
   if (S.bubbleUntil && now > S.bubbleUntil) {
     setHidden(bubbleEl, true);
