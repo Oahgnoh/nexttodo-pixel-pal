@@ -2289,8 +2289,7 @@ function redrawForLanguage() {
   floatsEl.replaceChildren();
 
   if (!S.ready) {
-    // Still booting: refresh the static first paint; boot() continues with the new language.
-    renderHatch();
+    // Still booting: keep the view hidden until boot() has chosen home or hatch.
     return;
   }
 
@@ -2455,8 +2454,6 @@ for (const action of CARE_ACTIONS) {
   drawCareIcon($(`#care-${action} canvas`), action);
 }
 
-// Static text before the first async read, so the first paint is never blank.
-T = ui(lang);
-renderHatch();
-
+// Wait for the opened state before choosing a view: rendering hatch first paints
+// the hatch page for a frame or two before a returning owner's home is ready.
 void boot();
