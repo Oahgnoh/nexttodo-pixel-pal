@@ -40,7 +40,6 @@
   --pd-console-ink: var(--nt-on-inverse-surface);
   --pd-console-accent: var(--nt-inverse-primary);
   --pd-console-muted: color-mix(in srgb, var(--nt-on-inverse-surface) 68%, transparent);
-  --pd-console-line: color-mix(in srgb, var(--nt-on-inverse-surface) 18%, transparent);
   --pd-shadow-console: 0 3px 0 var(--nt-primary);
 
   /* Three state hues, one meaning everywhere. */
@@ -195,19 +194,15 @@
   line-height: 1.6;
 }
 
-/* ---------- 3 · Console bars: the original CFG frame, shared ---------- */
+/* ---------- 3 · CFG console bars stay on settings/hatch; the home head returns to paper ---------- */
 
-.brandbar,
-#viewHome .head {
+.brandbar {
   margin-inline: var(--nt-card-margin);
   padding: var(--pd-s3) var(--pd-s4);
   border-radius: var(--pd-radius);
   background: var(--pd-console-bg);
   color: var(--pd-console-ink);
   box-shadow: var(--pd-shadow-console);
-}
-
-.brandbar {
   gap: var(--pd-s2);
 }
 
@@ -276,13 +271,23 @@
   align-items: center;
 }
 
+/* Home's experience block is the same quiet paper as the status and action cards. */
+#viewHome .head {
+  margin-inline: var(--nt-card-margin);
+  padding: var(--pd-s2) var(--pd-s4);
+  border-radius: var(--pd-radius);
+  background: var(--pd-paper);
+  color: var(--pd-ink);
+  box-shadow: var(--pd-shadow-card);
+}
+
 #viewHome .head-row .title {
   font-size: var(--pd-fs-display);
-  color: var(--pd-console-ink);
+  color: var(--pd-ink);
 }
 
 #openArchive {
-  min-height: 36px;
+  min-height: 32px;
   padding-inline: var(--pd-s3);
   font-size: var(--pd-fs-meta);
   white-space: nowrap;
@@ -290,48 +295,50 @@
 
 #viewHome .head-foot {
   gap: var(--pd-s3);
-  margin-top: var(--pd-s2);
+  margin-top: var(--pd-s1);
 }
 
 #viewHome .head .hint {
-  color: var(--pd-console-muted);
+  color: var(--pd-muted);
 }
 
 #xpValue {
-  color: var(--pd-console-accent);
+  color: var(--nt-primary);
   font-size: var(--pd-fs-meta);
   font-weight: 700;
 }
 
 #viewHome .xpbar {
   gap: var(--pd-meter-gap);
-  margin-top: var(--pd-s3);
+  margin-top: var(--pd-s2);
   padding: 3px;
   border-radius: var(--pd-radius-small);
-  background: color-mix(in srgb, var(--nt-on-inverse-surface) 13%, transparent);
-  box-shadow: inset 0 0 0 1px var(--pd-console-line);
+  background: var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px var(--pd-line);
 }
 
 #viewHome .xpbar i {
-  height: 8px;
+  height: var(--pd-meter-height);
   border-radius: 1px;
-  background: color-mix(in srgb, var(--nt-on-inverse-surface) 18%, transparent);
+  background: color-mix(in srgb, var(--nt-primary) 13%, var(--nt-surface-container));
   box-shadow: none;
 }
 
 #viewHome .xpbar i.on {
-  background: var(--pd-console-accent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--nt-on-inverse-surface) 27%, transparent);
+  background: var(--nt-primary);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--nt-surface) 34%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--nt-text) 16%, transparent);
 }
 
-@keyframes pdConsoleBlink {
+@keyframes pdMeterBlink {
   50% {
-    background: color-mix(in srgb, var(--pd-console-accent) 55%, transparent);
+    background: color-mix(in srgb, var(--nt-primary) 58%, var(--nt-surface-container));
   }
 }
 
 #viewHome .xpbar i.on.tip {
-  animation-name: pdConsoleBlink;
+  animation-name: pdMeterBlink;
 }
 
 /* The stage gets the same dark bezel + primary pixel shadow as the console cards. */
@@ -411,31 +418,33 @@
   color: var(--pd-ink);
 }
 
-/* Care actions are the three big keycaps on the console: same inverse surface,
-   primary foot, and one small status-coloured badge for identity. */
+/* Care actions are compact paper keys: same surface as the cards, a small
+   status-coloured badge, and a lighter pixel foot so they occupy less height. */
 .care {
   gap: var(--pd-s1);
-  min-height: 76px;
-  padding: var(--pd-s3) var(--pd-s2) var(--pd-s2);
+  min-height: 64px;
+  padding: var(--pd-s2) var(--pd-s2) var(--pd-s1);
   border-radius: var(--pd-radius-button);
-  background: var(--pd-console-bg);
-  color: var(--pd-console-ink);
-  box-shadow: var(--pd-shadow-console);
+  background: var(--pd-paper);
+  color: var(--pd-ink);
+  box-shadow: var(--pd-shadow-tile);
 }
 
 .care:not(:disabled):hover {
-  background: var(--nt-primary);
-  color: var(--nt-on-primary);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--nt-primary) 55%, var(--pd-console-bg));
+  background: color-mix(in srgb, var(--c) 8%, var(--nt-group));
+  color: var(--pd-ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c) 52%, var(--nt-primary)),
+    3px 3px 0 color-mix(in srgb, var(--c) 24%, transparent);
 }
 
 .care:not(:disabled):hover .csub {
-  color: color-mix(in srgb, var(--nt-on-primary) 78%, transparent);
+  color: var(--pd-muted);
 }
 
 .care:not(:disabled):active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--nt-primary);
+  transform: translateY(1px);
+  box-shadow: var(--pd-shadow-tile);
 }
 
 .care:disabled {
@@ -445,27 +454,27 @@
 }
 
 .care .cico {
-  width: 26px;
-  height: 26px;
-  padding: var(--pd-s1);
-  margin-bottom: 1px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  margin-bottom: 0;
   border-radius: var(--pd-radius-small);
-  background: color-mix(in srgb, var(--c) 14%, var(--nt-surface-container));
+  background: color-mix(in srgb, var(--c) 14%, var(--nt-group));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent);
 }
 
 .care .clabel {
   font-size: var(--pd-fs-body);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
   color: inherit;
 }
 
 .care .csub {
-  min-height: 1.4em;
+  min-height: 1.2em;
   font-size: var(--pd-fs-meta);
-  line-height: 1.4;
-  color: var(--pd-console-muted);
+  line-height: 1.35;
+  color: var(--pd-muted);
 }
 
 .care:disabled .cico {
@@ -545,30 +554,36 @@
   box-shadow: var(--pd-shadow-card);
 }
 
-/* "Up next" is a single-row console strip, so it inherits the bar itself. */
+/* "Up next" stays on the same quiet paper as the other cards — no inverse block. */
 .pn nt-card {
-  background: var(--pd-console-bg);
-  color: var(--pd-console-ink);
-  box-shadow: var(--pd-shadow-console);
+  background: var(--pd-paper);
+  color: var(--pd-ink);
 }
 
 .pn-in {
   padding: var(--pd-s3) var(--pd-s4);
-  background: var(--pd-console-bg);
-  color: var(--pd-console-ink);
+  background: var(--pd-paper);
+  color: var(--pd-ink);
 }
 
 .pn-row {
   gap: var(--pd-s3);
 }
 
-.pn-pet,
 .pt-top .pt-pet {
   border-radius: var(--pd-radius-button);
   background:
     repeating-conic-gradient(color-mix(in srgb, var(--nt-on-inverse-surface) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 6px 6px,
     color-mix(in srgb, var(--nt-on-inverse-surface) 12%, var(--pd-console-bg));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-on-inverse-surface) 24%, transparent);
+}
+
+.pn-pet {
+  border-radius: var(--pd-radius-button);
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--nt-primary) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 6px 6px,
+    var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 30%, transparent);
 }
 
 .pn-pet:active,
@@ -585,19 +600,13 @@
   font-size: var(--pd-fs-section);
   font-weight: 700;
   line-height: 1.3;
-  color: var(--pd-console-ink);
+  color: var(--pd-ink);
 }
 
 .pn-line {
   font-size: var(--pd-fs-meta);
   line-height: 1.45;
-  color: var(--pd-console-muted);
-}
-
-/* The CTA on the dark strip uses the inverse accent, like key labels on a cartridge. */
-.pn nt-button#quick {
-  --nt-primary: var(--nt-inverse-primary);
-  --nt-on-primary: var(--nt-on-inverse-surface);
+  color: var(--pd-muted);
 }
 
 /* The desktop tray keeps its stats on a readable paper deck under a console strip. */
