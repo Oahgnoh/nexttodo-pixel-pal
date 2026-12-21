@@ -10,7 +10,7 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.16.0",
+  "version": "2.17.0",
   "api": "1.2",
   "categories": [
     "tool"
@@ -23,7 +23,7 @@
   "screenshots": [
     "screenshots/home.png",
     "screenshots/hatch.png",
-    "screenshots/home-tidelume.png",
+    "screenshots/home-rainlamp.png",
     "screenshots/archive.png",
     "screenshots/home-cooldown.png"
   ],
@@ -63,8 +63,8 @@
   "background": "background.html",
   "agent": {
     "about": {
-      "zh": "一只陪你完成事项的像素伙伴：完成得经验，喂食、玩耍、清洁陪它长大；四个原创世界、28 种伙伴，Lv.5 点亮图鉴，Lv.12 金框毕业。",
-      "en": "A pixel pal that grows as you finish tasks: feed, play and clean, meet 28 companions across four original worlds, light the dex at Lv.5 and graduate in gold at Lv.12."
+      "zh": "一只陪你完成事项的像素伙伴：完成得经验，喂食、玩耍、清洁陪它长大；两个原创世界、22 种伙伴，Lv.5 点亮图鉴，Lv.12 金框毕业。",
+      "en": "A pixel pal that grows as you finish tasks: feed, play and clean, meet 22 companions across two original worlds, light the dex at Lv.5 and graduate in gold at Lv.12."
     },
     "actions": [
       {
