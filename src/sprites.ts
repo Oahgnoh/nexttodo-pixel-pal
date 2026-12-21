@@ -17,15 +17,6 @@ export type Stage = 1 | 2 | 3;
 
 export const STAGE_N: Record<Stage, number> = { 1: 24, 2: 28, 3: 32 };
 
-/** The three original worlds carry higher-detail artwork; give them a roomier hard-edge pixel frame so no detail is lost. All other species keep 24/28/32. */
-const HI_RES_IDS: ReadonlySet<Species> = new Set<Species>([
-  "star", "luna", "cloud", "cream", "berry", "cocoa", "koi", "deer", "swift"
-]);
-const HI_RES_N: Record<Stage, number> = { 1: 44, 2: 48, 3: 52 };
-export function stageSize(sp: Species, stage: Stage): number {
-  return HI_RES_IDS.has(sp) ? HI_RES_N[stage] : STAGE_N[stage];
-}
-
 interface Pal {
   base: string;
   shade: string;
@@ -176,7 +167,7 @@ function drawPokeMarks(ctx: Ctx, ox: number, oy: number, N: number, expr: Expr |
 }
 
 function drawPokeCreature(ctx: Ctx, ox: number, oy: number, sp: Species, stage: Stage, opt: CreatureOpt) {
-  const N = stageSize(sp, stage);
+  const N = STAGE_N[stage];
   const sil = !!opt.sil;
   const img = pokeImg(sp, stage, sil);
   if (img) {
@@ -483,7 +474,7 @@ export function drawCreatureSil(ctx: Ctx, ox: number, oy: number, sp: Species, s
 
 /** Draws a static creature on a small canvas (portraits, panels, dex) at 1:1 logical pixels; CSS scales it, pixelated. */
 export function drawPortrait(canvas: HTMLCanvasElement, sp: Species, stage: Stage, opt: CreatureOpt = {}) {
-  const N = stageSize(sp, stage);
+  const N = STAGE_N[stage];
   const size = N + 2;
   canvas.width = size;
   canvas.height = size;

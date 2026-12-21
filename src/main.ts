@@ -42,7 +42,7 @@ import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
 import { SPECIES, SPECIES_IDS, WORLDS, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
 import {
-  stageSize,
+  STAGE_N,
   drawBackdrop,
   drawCreature,
   drawCreatureSil,
@@ -544,9 +544,9 @@ function drawStage(c: CanvasRenderingContext2D, now: number) {
   const night = part === "night";
   const pet = S.pet;
   const stageNo: Stage = S.stage;
-  const sp: Species = pet ? pet.species : "sprout";
-  const N = stageSize(sp, stageNo);
+  const N = STAGE_N[stageNo];
   const frame = Math.floor(now / 420) % 2;
+  const sp: Species = pet ? pet.species : "sprout";
 
   // Walking back to the mat after being put down.
   if (!S.dragging && S.petX !== 80 && now > S.dropAt + 260) {
@@ -665,15 +665,14 @@ function drawStage(c: CanvasRenderingContext2D, now: number) {
         c.fillRect(0, 0, 160, 100);
       }
       const old = Math.max(1, st - 1) as Stage;
-      const NOld = stageSize(sp, old);
-      drawCreature(c, Math.round(S.petX - NOld / 2), Math.round(80 - NOld), sp, old, { ...opts, expr: "surprised" });
+      drawCreature(c, Math.round(S.petX - STAGE_N[old] / 2), Math.round(80 - STAGE_N[old]), sp, old, { ...opts, expr: "surprised" });
     } else if (e < newFrom) {
       c.fillStyle = `rgba(18,24,44,${reduceMotion ? 0.32 : 0.42})`;
       c.fillRect(0, 0, 160, 100);
-      const NN = stageSize(sp, st);
+      const NN = STAGE_N[st];
       drawCreatureSil(c, Math.round(S.petX - NN / 2), Math.round(80 - NN), sp, st);
     } else {
-      const NN = stageSize(sp, st);
+      const NN = STAGE_N[st];
       const jump2 = reduceMotion ? 0 : e < 2500 ? (Math.floor(e / 140) % 2 ? 4 : 0) : 0;
       drawCreature(c, Math.round(S.petX - NN / 2), Math.round(80 - NN - jump2), sp, st, { ...opts, expr: "happy" });
       if (!reduceMotion && e < 2700 && Math.floor(e / 60) % 3 === 0) addParts(S.petX, 56, "confetti", 1);
@@ -942,7 +941,7 @@ function canvasPos(e: PointerEvent): { x: number; y: number } {
 
 function hitPet(pt: { x: number; y: number }): boolean {
   if (!S.pet) return false;
-  const N = stageSize(S.pet.species, S.stage);
+  const N = STAGE_N[S.stage];
   const half = N * 0.6; // bounding box widened by 20%
   const top = 80 - N * 1.06 - S.lift;
   const bottom = 84;
