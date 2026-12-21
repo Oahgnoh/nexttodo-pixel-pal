@@ -5,6 +5,7 @@ import { hasSpriteFrames } from "./species";
 import type { DayPart } from "./core";
 import { drawRainlampBackdrop } from "./rainlamp-backdrop";
 import { LUMEN_HOLLOW_BACKDROPS } from "./lumen-hollow-backdrop";
+import { TIDELUME_BACKDROPS } from "./tidelume-backdrop";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
@@ -12,6 +13,7 @@ import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { LUMEN_HOLLOW_FAMILIES, LUMEN_HOLLOW_SPRITES } from "./lumen-hollow-sprites";
+import { TIDELUME_FAMILIES, TIDELUME_SPRITES } from "./tidelume-sprites";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
@@ -66,7 +68,11 @@ export const PAL: Record<Species, Pal> = {
   // Lumen Hollow world: wick-tailed fawn, moss-shell turtle and lantern moth.
   wickfawn: { base: "#F4A65E", shade: "#D8764F", outline: "#2B2238", belly: "#FFF1CF", cheek: "#F58A8B" },
   mosshell: { base: "#65B878", shade: "#3F8B6B", outline: "#25283D", belly: "#FFF0C9", cheek: "#F58B93" },
-  glowmoth: { base: "#9A7ED0", shade: "#6F58AC", outline: "#25223D", belly: "#FFF2D8", cheek: "#F68B98" }
+  glowmoth: { base: "#9A7ED0", shade: "#6F58AC", outline: "#25223D", belly: "#FFF2D8", cheek: "#F68B98" },
+  // Tidelume Cove: pearl-finned puff, blooming pincer crab and kelp-crested sea dragon.
+  bubble: { base: "#58d2ca", shade: "#2cb6c2", outline: "#14283b", belly: "#fff4d6", cheek: "#ff8e82" },
+  pinch: { base: "#ff9f7f", shade: "#eb706b", outline: "#14283b", belly: "#fff3d4", cheek: "#ffa0b3" },
+  kelp: { base: "#ffc85c", shade: "#e99945", outline: "#14283b", belly: "#fff0c2", cheek: "#ffa0b3" }
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -82,6 +88,7 @@ type LoadedFrame = {
 /** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
 const POKE_IMGS: Record<string, LoadedFrame> = {};
 const LUMEN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
+const TIDELUME_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -116,6 +123,9 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of LUMEN_HOLLOW_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, LUMEN_HOLLOW_SPRITES[fam][st]]);
+  }
+  for (const fam of TIDELUME_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, TIDELUME_SPRITES[fam][st]]);
   }
   return list;
 }
@@ -165,6 +175,11 @@ export function preloadSprites(): Promise<void> {
   for (const part of Object.keys(LUMEN_HOLLOW_BACKDROPS) as DayPart[]) {
     jobs.push(loadImage(LUMEN_HOLLOW_BACKDROPS[part]).then((img) => {
       LUMEN_BACKDROP_IMGS[part] = img;
+    }));
+  }
+  for (const part of Object.keys(TIDELUME_BACKDROPS) as DayPart[]) {
+    jobs.push(loadImage(TIDELUME_BACKDROPS[part]).then((img) => {
+      TIDELUME_BACKDROP_IMGS[part] = img;
     }));
   }
   pokeReady = Promise.all(jobs).then(() => undefined);
@@ -782,6 +797,15 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   // Lumen Hollow ships six approved 160×100 static backdrops and swaps them by local day part.
   if (world === "lumen-hollow") {
     const bg = LUMEN_BACKDROP_IMGS[part];
+    if (bg && bg.complete && bg.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bg, 0, 0, 160, 100);
+      return;
+    }
+  }
+  // Tidelume Cove uses its own six approved static backdrops for the current companion's local day part.
+  if (world === "tidelume") {
+    const bg = TIDELUME_BACKDROP_IMGS[part];
     if (bg && bg.complete && bg.naturalWidth) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(bg, 0, 0, 160, 100);

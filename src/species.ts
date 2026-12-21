@@ -6,16 +6,18 @@ import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES } from "./rainlamp-sprites";
 import { LUMEN_HOLLOW_FAMILIES } from "./lumen-hollow-sprites";
+import { TIDELUME_FAMILIES } from "./tidelume-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "rainlamp" | "lumen-hollow" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
+export type World = "origin" | "rainlamp" | "lumen-hollow" | "tidelume" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type RainId = (typeof RAINLAMP_FAMILIES)[number];
 export type LumenHollowId = (typeof LUMEN_HOLLOW_FAMILIES)[number];
+export type TidelumeId = (typeof TIDELUME_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = OriginId | PokeId | RocoId | RainId | LumenHollowId;
+export type EmbeddedId = OriginId | PokeId | RocoId | RainId | LumenHollowId | TidelumeId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -51,13 +53,14 @@ export interface SpeciesInfo {
 }
 
 // Original world packs always come before third-party packs.
-export const WORLDS: World[] = ["origin", "rainlamp", "lumen-hollow", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
+export const WORLDS: World[] = ["origin", "rainlamp", "lumen-hollow", "tidelume", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...LUMEN_HOLLOW_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...LUMEN_HOLLOW_FAMILIES, ...TIDELUME_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
   "lumen-hollow": [...LUMEN_HOLLOW_FAMILIES],
+  tidelume: [...TIDELUME_FAMILIES],
   pokemon: [...POKEMON_FAMILIES],
   pokemon2: [...POKEMON2_FAMILIES],
   pokemon3: [...POKEMON3_FAMILIES],
@@ -75,13 +78,14 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (POKEMON4_FAMILIES as readonly string[]).includes(sp) ||
     (ROCO_FAMILIES as readonly string[]).includes(sp) ||
     (RAINLAMP_FAMILIES as readonly string[]).includes(sp) ||
-    (LUMEN_HOLLOW_FAMILIES as readonly string[]).includes(sp)
+    (LUMEN_HOLLOW_FAMILIES as readonly string[]).includes(sp) ||
+    (TIDELUME_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
   return (
-    v === "origin" || v === "rainlamp" || v === "lumen-hollow" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco"
+    v === "origin" || v === "rainlamp" || v === "lumen-hollow" || v === "tidelume" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco"
   );
 }
 
@@ -1350,6 +1354,201 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
           dusk: ["Dusk is here! My wing-spots are starting to glow—the first one is for you!", "The sun's clocking out, so it's my turn on night watch."],
           twilight: ["The twilight breeze is cool and perfect for a test flight. Keep close to my lamp!", "Look, look, every wing-spot is lit—like two little lanterns, right?"],
           night: ["Night is my time to shine! Come on, I'll light the way.", "Shh—the valley is asleep. My lamp only shines for you. Good night, and sweet glowing dreams."]
+        }
+      }
+    }
+  },
+  bubble: {
+    id: "bubble",
+    world: "tidelume",
+    color: "#58d2ca",
+    tag: { zh: "潮汐 · 泡珠", en: "tide · pearl" },
+    names: { zh: ["泡珠仔", "双珠泡仔", "扇鳍珠王"], en: ["Bubble Pip", "Twinpearl Puff", "Pearlfan Sovereign"] },
+    intro: {
+      zh: "它把小小一口潮气吹成圆泡，开心时连耳鳍也会一起发亮。",
+      en: "It blows a mouthful of sea air into round pearls—when happy, even its ear-fins sparkle."
+    },
+    lines: {
+      zh: {
+        greet: ["咕噜——你好呀！我是泡珠仔，头上顶着一颗会发亮的小珍珠！", "你来啦！快听，我的耳鳍一开心就会啵啵地响。"],
+        pat: ["嘿嘿，摸这里会冒小泡泡……再摸一下嘛。", "轻一点轻一点，我的珍珠泡要弹走啦！", "你的手暖乎乎的，像上午的潮水轻轻涌过来。"],
+        dream: ["咕噜……梦里有一条用珍珠铺成的小路……", "（鼻尖冒出一个泡）别走远……我快追上你了……"],
+        lift: ["哇！我飘起来啦！是不是像一颗飞起来的泡泡？", "再高一点也不怕——我会朝你在的方向吐泡泡！"],
+        drop: ["啵的一声，稳稳落地！小珍珠也没跑掉。", "软软的垫子，像潮池里的海苔床一样舒服！"],
+        eat: ["海苔小团子！啊呜——好吃得冒了三颗泡泡！", "嚼嚼嚼……攒够力气，耳鳍就能长得更宽啦。"],
+        play: ["来追泡泡！它们跳得比浪花还高，碰一下就亮晶晶。", "我吹一个大大的、圆滚滚的泡泡给你看——啵！"],
+        clean: ["洗白白喽！耳鳍拍一拍，水珠全变成小珍珠啦。", "刷啦刷啦，身上的沙粒洗掉了，亮得像刚出水的月亮。"],
+        hungry: ["咕噜……肚子瘪了，冒出来的泡都没力气圆圆的了。", "好饿呀……连小珍珠的光都暗下去了。"],
+        bored: ["潮水怎么还没带来新朋友呀……陪我玩一会儿嘛！", "我的泡泡都等得快睡着了，你看它们一个接一个往下掉。"],
+        dirty: ["哎呀，身上黏黏的……泡泡都变成灰的了。", "沙粒全卡在耳鳍里，啵不出来了啦。"],
+        evolve: ["咕噜噜！我长大了，头上现在顶着两颗珍珠泡！", "你看你看，耳鳍是不是更像一把小扇子啦？"],
+        level: ["力气多了一点点，我的泡泡也飞得更高啦！", "咕噜！小珍珠刚刚亮了一下，是升级的意思吗？"],
+        dizzy: ["咕噜咕噜……我怎么吹出了好多圈圈泡泡……", "哎呀，眼前的小珍珠都在绕着我转……"],
+        ok: ["泡泡圆圆的，耳鳍亮亮的，今天状态超好！", "潮气足足的，我随时都能吹出一个大珍珠泡！"],
+        max: ["咕噜——满级啦！我长成了扇鳍珠王，三颗大珍珠都在发光！", "谢谢你一直陪着我。以后不管潮起潮落，我都会把最漂亮的那颗珍珠泡送给你！"],
+        time: {
+          dawn: ["早安！海面刚亮，我的珍珠泡里映着一小团粉色的朝霞。", "朝雾还没散呢，我把耳鳍竖起来，替你接第一缕潮光。"],
+          morning: ["上午好呀！阳光照进海湾，每朵小浪花都甜丝丝的。", "你看你看，珊瑚树枝旁那道光，像不像我刚刚吹出的泡泡？"],
+          afternoon: ["午后的潮池暖洋洋的，我差点抱着泡泡睡着啦。", "太阳高高的，水面亮晶晶的，我们一起去追浪吧！"],
+          dusk: ["黄昏到喽！晚霞把海水染成了橘子色，连泡泡都像小太阳。", "你看珊瑚拱门上的珍珠灯，它们一盏一盏亮起来了，好暖呀。"],
+          twilight: ["天色变成薄荷一样的蓝啦，我的珍珠泡自己会发光呢。", "薄暮的潮池很安静，只听得见我的小泡泡啵啵地唱歌。"],
+          night: ["晚安……我把珍珠泡的光调得柔柔的，陪你一起做个好梦。", "星星落在潮池里了，我小声吐泡泡，不会吵醒它们的。"]
+        }
+      },
+      en: {
+        greet: ["Glub—hello! I'm a Bubble Pip, with a little shining pearl right on my head!", "You're here! Listen—my ear-fins chime with tiny bubbles when I'm happy."],
+        pat: ["Hehe, a pat here makes little bubbles pop out... one more, please?", "Easy, easy—you'll bounce my pearl right off!", "Your hand is warm, like the morning tide rolling in."],
+        dream: ["Glub... I'm dreaming of a little path paved with pearls...", "(a bubble floats from its nose) Don't go far... I'm almost catching up..."],
+        lift: ["Whoa! I'm floating! Aren't I just like a bubble taking flight?", "Higher is fine—I'll blow bubbles toward you so you know where I am!"],
+        drop: ["Pop—safe landing! And my little pearl stayed put.", "This mat is so soft, like a bed of sea moss in a tidal pool!"],
+        eat: ["Sea-moss dumplings! Nom—so good I blew three bubbles at once!", "Munch, munch... I'm saving up strength to grow my ear-fins wider!"],
+        play: ["Chase the bubbles! They hop higher than waves and sparkle when you tap them.", "Watch me blow a big, round bubble for you—pop!"],
+        clean: ["Bubble bath time! A flick of my fins and every drop turns into a little pearl.", "Scrub, scrub—all the sand is gone, and I shine like a moon just risen from the sea."],
+        hungry: ["Glub... my tummy's flat, and my bubbles can hardly stay round.", "I'm so hungry... even my little pearls have gone dim."],
+        bored: ["Why hasn't the tide brought a new friend yet... play with me a while?", "My bubbles are dozing off waiting. Look, they keep sinking one by one."],
+        dirty: ["Oh no, I feel sticky... my bubbles have all turned grey.", "Sand is stuck in my ear-fins, and nothing will pop out!"],
+        evolve: ["Glubble! I've grown up—now I carry two pearl bubbles on my head!", "Look, look! My ear-fins are spreading out like a little fan!"],
+        level: ["A tiny bit stronger, and my bubbles fly a little higher!", "Glub! My pearl just winked—does that mean I leveled up?"],
+        dizzy: ["Glub, glub... why am I blowing rings instead of bubbles...", "Oh my, all the little pearls are spinning around my head..."],
+        ok: ["Round bubbles, bright fins—I'm in tip-top shape today!", "Filled up with sea air, ready to blow the biggest pearl bubble for you!"],
+        max: ["Glub—max level! I'm a Pearlfan Sovereign now, and all three grand pearls are shining!", "Thank you for staying with me. Through every tide, high or low, I'll give you the loveliest pearl bubble I have!"],
+        time: {
+          dawn: ["Morning! The sea has just brightened, and my pearl holds a little patch of pink dawn sky.", "The dawn mist is still hanging around. I'll hold my fins up and catch the first tide-light for you."],
+          morning: ["Good morning! The sun is pouring into the cove, and every little wave tastes sweet.", "Look, that gleam beside the coral tree—doesn't it look just like a bubble I blew?"],
+          afternoon: ["The afternoon tidal pool is so warm... I nearly fell asleep hugging a bubble.", "The sun is high and the water is all sparkles. Let's go chase the waves!"],
+          dusk: ["Dusk is here! The sunset turned the sea orange, and even my bubbles look like tiny suns.", "Look at the pearl lanterns on the coral arch—they're lighting up one by one. So cozy!"],
+          twilight: ["The sky has turned a minty blue, and my pearl bubbles are glowing all by themselves.", "The twilight pool is so quiet. All you can hear is my little bubbles going pop, pop."],
+          night: ["Good night... I've turned my pearl's glow down soft, so we can share sweet dreams.", "The stars have settled in the tidal pool. I'll blow my bubbles very quietly so they don't wake them."]
+        }
+      }
+    }
+  },
+  pinch: {
+    id: "pinch",
+    world: "tidelume",
+    color: "#ff9a73",
+    tag: { zh: "珊瑚 · 钳花", en: "coral · blossom claw" },
+    names: { zh: ["苞芽蟹", "初花钳", "花冠蟹"], en: ["Budsprout Crab", "Blossom Pincer", "Crownbloom Crab"] },
+    intro: {
+      zh: "它把潮湾最甜的阳光酿成花，举着两只钳子把花冠一点点戴高。",
+      en: "It brews the cove's sweetest sunlight into blossoms, lifting its claws to wear a taller crown."
+    },
+    lines: {
+      zh: {
+        greet: ["咔嗒咔嗒！你好，我是苞芽蟹。我的两把小钳子，会种出潮湾最甜的花哦。", "你回来啦？我刚给头顶的花苞浇了一点晨露，它又鼓了一点。"],
+        pat: ["嘿嘿，壳上暖乎乎的……你的手像上午的潮水。", "摸摸壳就好，别碰歪我辛苦戴好的小花苞呀。", "你在的时候，花瓣都好像开得更用力了一点。"],
+        dream: ["咔嗒……梦里有一整座开满珊瑚花的小岛……", "（钳子轻轻夹了夹垫子）……我的花苞……再晒一会儿太阳……"],
+        lift: ["哇——我举着花苞飞起来啦！像一盆被端起来的小盆栽。", "举高一点吧，让潮湾的风先替我梳一梳花瓣。"],
+        drop: ["咔嗒，稳稳落地！两只钳子和花苞都好好的。", "谢谢接住我，珊瑚色的脚脚踩得可牢了。"],
+        eat: ["蜜金阳光团子！咔嗒咔嗒，还有一股潮柚子的甜味。", "多吃一点，花冠才能一层一层开得更高呀。", "这是用退潮后的海盐和日光烤的，对不对？太好吃啦！"],
+        play: ["看我的钳花礼炮——咔嗒一下，就炸出一圈小花瓣！", "来玩接花瓣吧！我用两只钳子抛给你，可要接稳哦。", "我要横着走出一朵花的形状给你看！……哎呀，左脚绊右脚了。"],
+        clean: ["拿小刷子刷一刷蟹壳，亮得能照出珊瑚树啦！", "花苞也洗得粉粉的，水珠正沿着花瓣打滚呢。", "洗得干干净净，连钳子都香香的，像沾了花蜜。"],
+        hungry: ["咔嗒……没力气举钳子了，头顶的小花苞也蔫蔫的。", "好饿哦……花瓣都没颜色了，哪里还能开得出来呀。"],
+        bored: ["潮湾里的小鱼都游远了……你来陪我夹花瓣好不好？", "我的两只钳子闲得直咔嗒响，你听见了吗？"],
+        dirty: ["呜哇，壳缝里全是沙子和泥，刷起来也不方便……", "我的花苞脏了，这样怎么见珊瑚树呀……"],
+        evolve: ["咔嗒！花开啦！我的头顶现在有一整圈花瓣，像戴着一顶小皇冠！", "你看你看，两只钳子也更大更有力了，可以为你举起阳光啦！"],
+        level: ["我的钳子更稳了，花苞也悄悄抬高了！", "咔嗒，刚刚有一片新花瓣冒了个尖，是在为我庆祝吗？"],
+        dizzy: ["咔嗒咔嗒……两只钳子怎么一直在绕圈，分不清哪只是哪只了……", "转得我眼花，头顶的花瓣变成好多好多片了……"],
+        ok: ["壳亮钳利，花苞饱饱的，今天也是神气的小花蟹！", "潮湾的阳光刚刚好，我的花瓣正晒得暖烘烘的。"],
+        max: ["花开满冠啦！我是花冠蟹，这顶珊瑚色的花冠，是我把潮湾最甜的日光一朵朵酿出来的。", "谢谢你陪我从小小的苞芽蟹长成现在的样子。这顶花冠，我想一直为你戴着。"],
+        time: {
+          dawn: ["早安！粉色的晨雾正绕着珊瑚拱门打转，像一朵朵会走路的小花。", "朝光刚刚照到我的花瓣，一片一片亮起来啦。咦，潮池上还有露珠呢。"],
+          morning: ["上午的水好清呀！我能从里面看见每一盏珍珠灯的倒影。", "蜜金色的潮线亮晶晶的，今天好想把一篮子阳光都酿成花。"],
+          afternoon: ["午后的太阳把珊瑚树照得红彤彤的。我最想在这儿一边晒壳一边打盹。", "潮池边的石头被晒暖了，来坐一会儿吧，风里都是盐和花的香味。"],
+          dusk: ["橘子色的晚霞把我的花瓣和海水一起烘暖了，该亮出我的花冠啦！", "瞧，珊瑚拱门上的珍珠灯亮起来了，我举起钳子跟它们打招呼。"],
+          twilight: ["薄暮里，海藻变成了温柔的青绿色，我的粉色花瓣还是很显眼吧？", "潮水染上淡紫色了，跟紧我，花心里的金光会替我们照路。"],
+          night: ["晚安……珊瑚树和我都歇下了，花瓣也悄悄合拢了。", "只有珍珠灯和月亮还醒着。我的壳里暖烘烘的，你也要睡个好觉哦。"]
+        }
+      },
+      en: {
+        greet: ["Click-click! Hello, I'm a Budsprout Crab. These two little claws grow the sweetest flowers in the cove.", "You're back? I just gave the bud on my head a sip of morning dew—it's a little rounder now."],
+        pat: ["Hehe, my shell feels all warm... your hand is like the morning tide.", "Just pat my shell, please—don't tip the little bud I grew so carefully!", "When you're here, even my petals seem to bloom a little harder."],
+        dream: ["Click... I'm dreaming of an island covered in coral blossoms...", "(claws gently pinch the mat) ...my bud... just a little more sun..."],
+        lift: ["Whoa—I'm holding my blossom up in the air! Like a little potted plant being lifted!", "Lift me higher—let the cove breeze comb my petals first."],
+        drop: ["Click, a steady landing! Both claws and my blossom are in one piece.", "Thanks for catching me. My coral-colored feet are planted nice and firm."],
+        eat: ["Honey-gold sunshine dumplings! Click-click, with a sweet little tide-citrus zing.", "One more bite, so my flower crown can unfold taller, layer by layer!", "Did you bake these with low-tide sea salt and daylight? They're delicious!"],
+        play: ["Watch my blossom-claw salute—click, and out pops a ring of petals!", "Let's play catch the petals! I'll toss them with both claws, so catch them carefully.", "I'm going to walk sideways in the shape of a flower! ...Oops, left foot tripped over right."],
+        clean: ["Give my shell a little scrub—it's so bright I can see the coral tree in it!", "My bud is all pink and clean, and drops are rolling down its petals.", "Squeaky clean, and even my claws smell sweet, like nectar."],
+        hungry: ["Click... I can't lift my claws anymore, and the bud on my head is drooping.", "I'm so hungry... my petals have lost their color. How can I bloom like this?"],
+        bored: ["All the little fish have swum away... will you play petals with me?", "My claws are so bored they keep clicking. Can you hear them?"],
+        dirty: ["Oh no, there's sand and mud in every crack of my shell...", "My blossom got dirty. I can't let the coral tree see me like this..."],
+        evolve: ["Click! It's blooming! I have a whole ring of petals now, like a little crown!", "Look, look—my claws are bigger and stronger too. I can hold up the sunshine for you!"],
+        level: ["My claws feel steadier, and my bud has crept up a little higher!", "Click—a new petal just peeked out. Is it celebrating for me?"],
+        dizzy: ["Click-click... my two claws keep going in circles. I can't tell which one is which...", "Everything is spinning, and my petals have turned into so many, many petals..."],
+        ok: ["Bright shell, sharp claws, full bud—I'm a very dashing little crab today!", "The cove sunshine is just right, and my petals are toasty warm."],
+        max: ["My flower crown is full at last! I'm a Crownbloom Crab, and every petal in this coral-pink crown was brewed from the cove's sweetest sunlight.", "Thank you for staying with me from a tiny Budsprout Crab to who I am now. I want to keep wearing this crown for you."],
+        time: {
+          dawn: ["Good morning! Ribbons of pink mist are curling around the coral arch like little walking flowers.", "The dawn light has just reached my petals, brightening them one by one. Oh, and there's dew on the tidal pool!"],
+          morning: ["Such clear water this morning! I can see every pearl lantern reflected in it.", "The honey-gold tide line is sparkling. I'd love to brew a whole basket of sunlight into blossoms today."],
+          afternoon: ["The afternoon sun makes the coral tree glow red. I'd love to bask my shell and nap right here.", "The rocks beside the pool are toasty warm. Come sit—the breeze smells of salt and flowers."],
+          dusk: ["The orange sunset has warmed both my petals and the sea. Time to show off my crown!", "Look, the pearl lanterns on the coral arch are lighting up. I'll raise my claws to say hello."],
+          twilight: ["The kelp has gone a gentle teal in the dusk, and my pink petals still stand out, don't they?", "The tide is turning violet. Stay close—the golden heart of my flower will light our way."],
+          night: ["Good night... the coral tree and I are both resting now, and my petals have folded softly shut.", "Only the pearl lanterns and the moon are still awake. My shell is warm and cozy—sleep well."]
+        }
+      }
+    }
+  },
+  kelp: {
+    id: "kelp",
+    world: "tidelume",
+    color: "#ffc85c",
+    tag: { zh: "潮光 · 穗冠", en: "tideglow · frond crest" },
+    names: { zh: ["潮芽穗", "流金穗", "珠焰冠龙"], en: ["Tide Sprout", "Gilded Frond", "Pearlflame Crown Dragon"] },
+    intro: {
+      zh: "它沿着潮线收集细碎的金光，把每一缕都养成头上会发亮的穗。",
+      en: "It gathers glints of gold along the tideline and grows them into the luminous fronds on its crown."
+    },
+    lines: {
+      zh: {
+        greet: ["你好呀，我是潮芽穗。退潮的时候，我最喜欢沿着金色的潮线捡小小的光。", "你来啦！看，我头顶的嫩芽刚刚接住了一滴会发亮的潮露。"],
+        pat: ["唔……像海风轻轻拂过，头顶的小芽都要跟着晃起来了。", "顺着鳞片摸好吗？那里藏着潮线送我的第一点金光。", "你回来啦。我刚刚许了个愿，希望今天的潮水把好消息带给你。"],
+        dream: ["呼……梦里有一整片金色的潮线，一直通到月亮下面……", "（顶芽轻轻一颤）……那点光……我还要捡回来……"],
+        lift: ["哇，我离海面好远！原来潮湾从高处看，像一枚亮晶晶的贝壳。", "举高吧，也许我能看见更远的地方有没有新的金光。"],
+        drop: ["咚——我稳稳落在潮池的石垫上了，顶芽还在！", "谢谢你接住我，尾巴绕好了，金光也没撒。"],
+        eat: ["海苔金粉团！嚼起来沙沙的，像吃掉了一小口晚霞。", "这枚亮亮的小果子，是潮湾晒过的糖吗？我想留一颗给顶芽当礼物。", "再吃一口，我攒的光就够让头上的穗再长高一截啦！"],
+        play: ["来追我的尾巴尖！它转起来，会画出一圈金色的潮线哦。", "接住啦——我把一枚亮晶晶的小贝壳轻轻抛给你，可不要让它掉进水里。", "我们在沙地上踩一串小脚印吧，退潮时它们会盛满亮亮的阳光。"],
+        clean: ["冲一冲，薄荷色的叶子和金色的鳞片都亮起来啦！", "洗去细细的沙，顶芽终于可以好好呼吸潮水的味道了。", "擦干净啦，你看我的尾巴尖，像不像刚被浪花擦过的星星？"],
+        hungry: ["唔……肚子空空的，顶芽都没力气接住金光了。", "好饿……鳞片的光都暗下去，尾巴也卷得松松的。"],
+        bored: ["潮水一波一波数了好多遍……你能陪我坐一会儿吗？", "沙粒在爪边滚来滚去，好像都在等你说一个故事。"],
+        dirty: ["沙子黏在鳞片上，连我的金光都灰扑扑的了……", "脏兮兮的尾尖卷不动了，这样怎么沿着潮线去找光呀……"],
+        evolve: ["看呀！我的顶芽长成一片弯弯的叶子，像把海风梳成了一道浪！", "我长大一些了，头顶的穗收到了好多金色的光，整片都在发亮呢。"],
+        level: ["我的叶子更厚实了，能藏住更多亮晶晶的小光点。", "尾巴尖暖了一下，我又长高了一点点！"],
+        dizzy: ["呜……潮水怎么在转圈，头顶的叶子也像风车一样转起来了……", "眼前有好多小光点在飞，我分不清哪一颗才是我的了……"],
+        ok: ["鳞片亮亮的，叶子舒展着，潮光正好落在我的头顶。", "今天攒了满满一身金光，感觉自己从尾巴尖到顶芽都暖洋洋的。"],
+        max: ["满级啦！我的叶扇全展开了，像一顶会发光的小王冠，中间那颗珠焰是我最宝贝的光。", "谢谢你把小小的我养成珠焰冠龙。从今以后，我会把这顶冠上的金光照得更远，陪你走过每一个退潮和归来。"],
+        time: {
+          dawn: ["早安……退潮后的沙滩湿湿的，晨雾把每一颗小石子都洗得很亮。", "天边红红的，我把叶子伸展开一点，接了一捧第一缕光——分你一半。"],
+          morning: ["上午好！珊瑚拱门上的珍珠灯还没完全熄灭，水面就已经蓝得像宝石了。", "潮水清清的，能看见小珊瑚花在礁石边轻轻摇。今天的潮线一定藏着好多金子一样的颜色。"],
+          afternoon: ["午后好安静呀，太阳把潮池晒成了蜜糖色。我的叶子都快像小猫一样眯眼了。", "午后暖风里有薄荷海藻的清香，我们在珊瑚树影里歇歇脚吧。"],
+          dusk: ["黄昏啦！快看珊瑚树后的太阳，像一颗正慢慢沉进海里的金色泡珠。", "退潮把天空的橘色都收进了水里，一道道潮线都是甜的。我得多看一会儿，把它记下来。"],
+          twilight: ["薄暮的风凉丝丝的，海水变成了温柔的紫色，礁洞里的珍珠灯像小星星一样亮。", "别怕天色暗，你看我的顶芽，它正在替你把最后一点光留到夜里。"],
+          night: ["晚安……月亮挂在拱门上，影子和波光都轻轻的。我把金光收好了，你也睡吧。", "嘘——潮池里星星在洗澡，我卷起尾巴，悄悄替它们守着这片安静。"]
+        }
+      },
+      en: {
+        greet: ["Hello there, I'm a Tide Sprout. At low tide I love following the golden line of foam and picking up little gleams of light.", "You're here! Look—the little sprout on my head just caught a glowing drop of tide-dew."],
+        pat: ["Mm... like a gentle sea breeze. Even the little sprout on my head sways along.", "Would you stroke along my scales? That's where I keep the first gold gleam the tide ever gave me.", "Welcome back. I just made a wish that today's tide would bring you good news."],
+        dream: ["Zzz... I'm dreaming of a golden tideline that leads all the way under the moon...", "(the crown sprout twitches) ...that gleam... I still have to catch it..."],
+        lift: ["Whoa, I'm so far above the sea! So the cove looks like a sparkling shell from up here.", "Lift me high—maybe I can see farther and spot new gold gleams on the horizon."],
+        drop: ["Thump—I landed safely on the tide-pool stone, and my sprout is still here!", "Thanks for catching me. My tail is curled neatly, and not a drop of gold spilled."],
+        eat: ["Sea-moss gold-dust dumplings! They crunch like a tiny mouthful of sunset.", "This little shiny berry—did the cove sweeten it with sunshine? I want to save one for my sprout.", "One more bite, and I'll have gathered enough light to grow my crest a little taller!"],
+        play: ["Chase the tip of my tail! When it spins, it draws a golden tideline in the air!", "Catch—I'm tossing you a tiny bright shell. Mind that it doesn't splash into the water!", "Let's leave a trail of little prints in the sand. When the tide goes out, they fill up with sparkling sunlight."],
+        clean: ["A quick rinse, and my mint leaves and gold scales are both shining!", "All the fine sand is washed away, and my crown sprout can finally breathe in the sea air again.", "All dry! Does my tail tip look like a little star just wiped clean by a wave?"],
+        hungry: ["Mm... my tummy's empty, and my sprout hasn't the strength to catch any gold light.", "So hungry... my scales have lost their shine, and my tail hangs loose."],
+        bored: ["I've counted the waves over and over... will you sit with me for a while?", "The grains of sand keep tumbling past my feet, as if they're all waiting for you to tell a story."],
+        dirty: ["Sand is sticking to my scales, and even my gold gleams look grey...", "My grubby tail tip won't curl properly. How can I go looking for light along the tideline like this?"],
+        evolve: ["Look! My sprout has become a long curved leaf, like a wave the sea breeze combed into shape!", "I've grown a little, and my crest has gathered lots of gold light. The whole thing is glowing!"],
+        level: ["My leaves are thicker now, and they can hold more tiny bright gleams.", "A little warmth at my tail tip—and I grew a tiny bit taller!"],
+        dizzy: ["Oh... why is the tide spinning in circles, and why are my leaves turning like a windmill...", "So many little sparkles are flying around. I can't tell which one is mine anymore..."],
+        ok: ["Bright scales, relaxed leaves, and the tide-light is resting right on my head.", "I've gathered a whole body of gold light today. From my tail tip to my sprout, I feel warm all over."],
+        max: ["Max level! My leaf fan is open wide like a glowing little crown, and the pearl flame in its center is my most treasured light.", "Thank you for raising tiny little me into a Pearlflame Crown Dragon. From now on I'll send the golden light of this crown even farther, with you through every ebb and return of the tide."],
+        time: {
+          dawn: ["Good morning... the low-tide sand is damp, and the dawn mist has washed every pebble bright.", "The horizon is pink. I've spread my leaves a little to catch the very first light—here, half is for you."],
+          morning: ["Good morning! The pearl lanterns on the coral arch haven't quite gone out, and already the water is blue as a jewel.", "The tide is so clear you can see little coral blossoms swaying beside the rocks. Today's tideline must be hiding lots of gold-colored light."],
+          afternoon: ["The afternoon is so quiet, and the sun has warmed the pool to the color of honey. My leaves are nearly squinting like a sleepy cat.", "The warm breeze carries the scent of mint kelp. Let's rest a while in the coral tree's shade."],
+          dusk: ["Dusk already! Look at the sun behind the coral tree—it's like a golden bubble pearl sinking slowly into the sea.", "The ebb tide has collected all the orange of the sky. Every little line of surf tastes sweet. I'll watch a little longer and remember it."],
+          twilight: ["The twilight breeze is cool, the sea has turned a gentle violet, and the pearl lanterns in the rocky nook shine like little stars.", "Don't worry that the sky is growing dark. Look at my crown sprout—it's keeping the last bit of light for you into the night."],
+          night: ["Good night... the moon rests on the coral arch, and the shadows and glimmers are all soft. I've tucked my gold light away. Sleep well.", "Shh—the stars are bathing in the tidal pool. I've curled up my tail to keep quiet watch over this little peace for them."]
         }
       }
     }

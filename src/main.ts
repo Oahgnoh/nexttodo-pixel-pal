@@ -1189,6 +1189,7 @@ function worldName(w: World): string {
   if (w === "origin") return T.hatch.worldOrigin;
   if (w === "rainlamp") return T.hatch.worldRainlamp;
   if (w === "lumen-hollow") return T.hatch.worldLumenHollow;
+  if (w === "tidelume") return T.hatch.worldTidelume;
   if (w === "pokemon2") return T.hatch.worldPokemon2;
   if (w === "pokemon3") return T.hatch.worldPokemon3;
   if (w === "pokemon4") return T.hatch.worldPokemon4;
@@ -1548,7 +1549,7 @@ async function renderDex() {
   dexProgressPct.textContent = `${pct}%`;
   setText(dexGoldLabel, fmt(T.home.codexGold, { n: gCount, total: gTotal }));
   dexAward.hidden = mCount < gTotal;
-  setText(dexAwardTitle, T.home.awardTitle);
+  setText(dexAwardTitle, fmt(T.home.awardTitle, { total: gTotal }));
   setText(dexAwardNote, T.home.awardNote);
 
   const groups: HTMLElement[] = [];
