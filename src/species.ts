@@ -1167,7 +1167,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "wickfawn",
     world: "lumen-hollow",
     color: "#F4A65E",
-    tag: { zh: "烛火 · 苔地 · 守望", en: "candle · moss · watchful" },
+    tag: { zh: "烛", en: "Candle" },
     names: { zh: ["灯芯崽", "烛枝崽", "灯冠鹿"], en: ["Wickling", "Candlebud", "Lampcrown"] },
     intro: {
       zh: "它把尾巴尖的灯芯护在身后，据说迷路的人看见那点暖光，就能找到回谷的路。",
@@ -1232,7 +1232,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "mosshell",
     world: "lumen-hollow",
     color: "#65B878",
-    tag: { zh: "露水 · 莲灯 · 慢热", en: "dew · lotus-lamp · steady" },
+    tag: { zh: "苔", en: "Moss" },
     names: { zh: ["露苔团", "苔壳崽", "莲灯龟"], en: ["Dewtuft", "Mosshatchling", "Lotushell"] },
     intro: {
       zh: "背上的苔壳是一座迷你花园，莲灯盛开时，整片浅滩都会映成蜜色。",
@@ -1297,7 +1297,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "glowmoth",
     world: "lumen-hollow",
     color: "#9A7ED0",
-    tag: { zh: "萤光 · 夜行 · 引路", en: "firefly · nocturnal · wayfinding" },
+    tag: { zh: "萤", en: "Firefly" },
     names: { zh: ["灯绒虫", "萤翅崽", "萤灯蛾"], en: ["Glowgrub", "Lampwing", "Lanternmoth"] },
     intro: {
       zh: "黄昏后，它翅上的灯斑会依次亮起，为夜归的小兽标出最平缓的那条路。",
@@ -1362,7 +1362,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "bubble",
     world: "tidelume",
     color: "#58d2ca",
-    tag: { zh: "潮汐 · 泡珠", en: "tide · pearl" },
+    tag: { zh: "潮", en: "Tide" },
     names: { zh: ["泡珠仔", "双珠泡仔", "扇鳍珠王"], en: ["Bubble Pip", "Twinpearl Puff", "Pearlfan Sovereign"] },
     intro: {
       zh: "它把小小一口潮气吹成圆泡，开心时连耳鳍也会一起发亮。",
@@ -1427,7 +1427,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "pinch",
     world: "tidelume",
     color: "#ff9a73",
-    tag: { zh: "珊瑚 · 钳花", en: "coral · blossom claw" },
+    tag: { zh: "珊", en: "Coral" },
     names: { zh: ["苞芽蟹", "初花钳", "花冠蟹"], en: ["Budsprout Crab", "Blossom Pincer", "Crownbloom Crab"] },
     intro: {
       zh: "它把潮湾最甜的阳光酿成花，举着两只钳子把花冠一点点戴高。",
@@ -1492,7 +1492,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "kelp",
     world: "tidelume",
     color: "#ffc85c",
-    tag: { zh: "潮光 · 穗冠", en: "tideglow · frond crest" },
+    tag: { zh: "穗", en: "Frond" },
     names: { zh: ["潮芽穗", "流金穗", "珠焰冠龙"], en: ["Tide Sprout", "Gilded Frond", "Pearlflame Crown Dragon"] },
     intro: {
       zh: "它沿着潮线收集细碎的金光，把每一缕都养成头上会发亮的穗。",

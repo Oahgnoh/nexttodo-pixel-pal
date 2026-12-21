@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "nexttodo-plugin dev",
+    "prebuild": "node scripts/check-species-tags.mjs",
     "build": "tsc && nexttodo-plugin build",
-    "check": "nexttodo-plugin check"
+    "check": "node scripts/check-species-tags.mjs && nexttodo-plugin check"
   },
   "devDependencies": {
     "@nexttodo/plugin": "^1.3.0",

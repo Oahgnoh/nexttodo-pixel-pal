@@ -10,7 +10,7 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.15.0",
+  "version": "2.16.0",
   "api": "1.2",
   "categories": [
     "tool"
@@ -23,9 +23,9 @@
   "screenshots": [
     "screenshots/home.png",
     "screenshots/hatch.png",
-    "screenshots/home-pokemon.png",
-    "screenshots/hatch-pokemon.png",
-    "screenshots/archive.png"
+    "screenshots/home-tidelume.png",
+    "screenshots/archive.png",
+    "screenshots/home-cooldown.png"
   ],
   "permissions": [
     "read",
@@ -63,8 +63,8 @@
   "background": "background.html",
   "agent": {
     "about": {
-      "zh": "口袋小屋里养着一只像素伙伴：完成事项加经验、按时进门照料会长大。状态只增不减惩罚，最低 20；喂食、玩耍、清洁有冷却和每日次数上限，与插件界面同一套规则。",
-      "en": "Pocket Den keeps one pixel companion: finishing tasks earns it experience, and feeding, playing and cleaning help it grow. Stats never go below 20 and nothing is punished; each care action has its own cooldown and daily limit, the same as in the plugin's pages."
+      "zh": "一只陪你完成事项的像素伙伴：完成得经验，喂食、玩耍、清洁陪它长大；四个原创世界、28 种伙伴，Lv.5 点亮图鉴，Lv.12 金框毕业。",
+      "en": "A pixel pal that grows as you finish tasks: feed, play and clean, meet 28 companions across four original worlds, light the dex at Lv.5 and graduate in gold at Lv.12."
     },
     "actions": [
       {

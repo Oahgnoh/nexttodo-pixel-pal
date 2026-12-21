@@ -56,14 +56,14 @@ const ZH = {
       clean: ["干干净净", "有点灰", "灰扑扑的"]
     },
     care: {
-      feed: { label: "喂食", ready: "饱食 +30", full: "今天吃得够多啦", effect: "饱食 +30 · 经验 +5" },
-      play: { label: "玩耍", ready: "心情 +25", full: "玩够啦", effect: "心情 +25 · 经验 +5" },
-      clean: { label: "清洁", ready: "清洁 +40", full: "洗过啦", effect: "清洁 +40 · 经验 +5" }
+      feed: { label: "喂食", ready: "饱食 +30", full: "今天吃饱啦", effect: "饱食 +30 · 经验 +5" },
+      play: { label: "玩耍", ready: "心情 +25", full: "今天玩够啦", effect: "心情 +25 · 经验 +5" },
+      clean: { label: "清洁", ready: "清洁 +40", full: "今天洗香啦", effect: "清洁 +40 · 经验 +5" }
     },
-    cooldownSec: "{n} 秒后可再试",
-    cooldownMin: "{n} 分钟后可再试",
-    cooldownHour: "{h} 小时 {m} 分后可再试",
-    cooldownHourOnly: "{h} 小时后再试",
+    cooldownSec: "冷却 {n}秒",
+    cooldownMin: "冷却 {n}分",
+    cooldownHour: "冷却 {h}时{m}分",
+    cooldownHourOnly: "冷却 {h}小时",
     evolving: "演出中…",
     archive: "档案",
     archiveTitle: "成长档案",
@@ -104,19 +104,19 @@ const ZH = {
     historyWorld: "来自{name}",
     historyDetail: "伙伴档案",
     newPal: "养一只新伙伴",
-    newPalHint: "满级毕业的伙伴会存入回忆录；确认后当前伙伴将被替换。",
+    newPalHint: "图鉴按物种永久保留；Lv.12 金框毕业会存入回忆录，未毕业的不留档。",
     confirm: {
       title: "养一只新伙伴？",
-      desc: "开始前，先确认这几件事：",
+      desc: "换伙伴前，先了解现在的养成与图鉴规则：",
       items: [
-        "满级毕业的伙伴会存入回忆录，随时可以回看。",
-        "还没毕业的伙伴不会留档，确认后就没了。",
-        "确认后当前伙伴立即结束陪伴，开始挑选新伙伴。",
-        "新伙伴从 Lv.1 开始，陪伴数据重新累积。"
+        "图鉴按物种永久保留：Lv.5 点亮，Lv.12 再镶金框，换伙伴也不会清空。",
+        "Lv.12 金框毕业的这一位会单独存入回忆录，随时可以回看。",
+        "还没到 Lv.12 的伙伴不会留档；想留住它，就先陪它毕业。",
+        "确认后它会立即离开，回到孵化页重选世界与伙伴；新伙伴从 Lv.1 开始。"
       ],
-      ack: "我已了解，继续",
-      cancel: "再想想",
-      go: "去选伙伴"
+      ack: "我已了解，去选新伙伴",
+      cancel: "再陪陪它",
+      go: "去选新伙伴"
     },
     notYet: "还没有伙伴",
     xpFloat: "+{n} 经验",
@@ -228,14 +228,14 @@ const EN: typeof ZH = {
       clean: ["Squeaky clean", "A bit dusty", "All dusty"]
     },
     care: {
-      feed: { label: "Feed", ready: "Satiety +30", full: "Full for today", effect: "Satiety +30 · XP +5" },
-      play: { label: "Play", ready: "Mood +25", full: "Played enough", effect: "Mood +25 · XP +5" },
-      clean: { label: "Clean", ready: "Clean +40", full: "Already washed", effect: "Clean +40 · XP +5" }
+      feed: { label: "Feed", ready: "Satiety +30", full: "Full today", effect: "Satiety +30 · XP +5" },
+      play: { label: "Play", ready: "Mood +25", full: "Played today", effect: "Mood +25 · XP +5" },
+      clean: { label: "Clean", ready: "Clean +40", full: "Fresh today", effect: "Clean +40 · XP +5" }
     },
-    cooldownSec: "Try again in {n}s",
-    cooldownMin: "Try again in {n} min",
-    cooldownHour: "Try again in {h}h {m}m",
-    cooldownHourOnly: "Try again in {h}h",
+    cooldownSec: "Wait {n}s",
+    cooldownMin: "Wait {n}m",
+    cooldownHour: "Wait {h}h {m}m",
+    cooldownHourOnly: "Wait {h}h",
     evolving: "Evolving…",
     archive: "Archive",
     archiveTitle: "Growth file",
@@ -276,19 +276,19 @@ const EN: typeof ZH = {
     historyWorld: "From {name}",
     historyDetail: "Companion file",
     newPal: "Raise a new pal",
-    newPalHint: "Graduated pals go into Memories; confirming ends your current pal's journey.",
+    newPalHint: "The dex keeps every species. Only Lv.12 gold graduates get a page in Memories.",
     confirm: {
       title: "Raise a new pal?",
-      desc: "Before you start, please confirm these:",
+      desc: "How growing up and the dex work before you say goodbye:",
       items: [
-        "Graduated pals are kept in Memories, so you can revisit them anytime.",
-        "Pals that haven't graduated aren't kept — they'll be gone once you confirm.",
-        "Confirming ends your current pal's journey right away and starts the pick.",
-        "Your new pal starts at Lv.1 with fresh companion stats."
+        "The dex tracks species and is forever: Lv.5 lights an entry, Lv.12 adds its gold frame. A new pal never clears it.",
+        "A pal who graduates at Lv.12 gets a page of its own in Memories to revisit anytime.",
+        "Pals below Lv.12 aren't saved to Memories. Want to keep this one? Stay together until graduation.",
+        "Confirming ends its stay right away and opens the hatchery; your new pal starts at Lv.1 in any world."
       ],
-      ack: "I understand, continue",
-      cancel: "Not yet",
-      go: "Pick a pal"
+      ack: "Got it — choose a new pal",
+      cancel: "Stay with this one",
+      go: "Choose a pal"
     },
     notYet: "No companion yet",
     xpFloat: "+{n} XP",
