@@ -692,3 +692,113 @@
     transition: none;
   }
 }
+
+/* ---------- 7 · Compact home: a two-row experience strip + horizontal care keys ---------- */
+
+/* A: experience header becomes two rows — title row + one compact progress line. */
+#viewHome .head {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: var(--pd-s2);
+  row-gap: var(--pd-s1);
+}
+
+#viewHome .head-row {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-items: center;
+}
+
+#viewHome #xpValue {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  white-space: nowrap;
+}
+
+/* The two foot labels leave their wrapper and sit at either side of the strip. */
+#viewHome .head-foot {
+  display: contents;
+}
+
+#viewHome .xpbar {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  width: 100%;
+  margin-top: 0;
+}
+
+#viewHome #xpHint {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: center;
+  justify-self: end;
+  white-space: nowrap;
+}
+
+/* B: care tiles become horizontal keycaps — icon left, label + cost stacked right. */
+.care {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: var(--pd-s2);
+  row-gap: 0;
+  align-items: center;
+  align-content: center;
+  justify-items: start;
+  min-height: 52px;
+  padding: var(--pd-s2) var(--pd-s2);
+  text-align: left;
+}
+
+.care .cico {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  margin: 0;
+}
+
+.care .clabel {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.care .csub {
+  display: block;
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  justify-self: start;
+  min-height: 0;
+  padding-inline: 0;
+  text-align: left;
+}
+
+/* Narrow phones: shave the gaps and icon frame so the cost still fits on one line. */
+@media (max-width: 420px) {
+  .cares {
+    gap: var(--pd-s1);
+  }
+
+  .care {
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: var(--pd-s1);
+    padding: var(--pd-s2) var(--pd-s1);
+  }
+
+  .care .cico {
+    width: 20px;
+    height: 20px;
+    padding: 2px;
+  }
+
+  .care .csub {
+    font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  }
+}
