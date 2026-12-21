@@ -707,7 +707,14 @@
 #viewHome .head-row {
   grid-column: 1 / -1;
   grid-row: 1;
+  justify-content: space-between;
   align-items: center;
+}
+
+#viewHome #openArchive {
+  flex: 0 0 auto;
+  margin-left: auto;
+  align-self: center;
 }
 
 #viewHome #xpValue {
@@ -782,6 +789,21 @@
 
 /* Narrow phones: shave the gaps and icon frame so the cost still fits on one line. */
 @media (max-width: 420px) {
+  #viewHome .head-row .title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  html[lang="en"] #viewHome .head-row .title {
+    font-size: calc(var(--nt-font-size, 15px) * 1.067);
+  }
+
+  #viewHome #openArchive {
+    padding-inline: var(--pd-s1);
+  }
+
   .cares {
     gap: var(--pd-s1);
   }
