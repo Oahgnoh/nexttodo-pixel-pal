@@ -4,13 +4,14 @@ import type { Species, World } from "./species";
 import { hasSpriteFrames } from "./species";
 import type { DayPart } from "./core";
 import { drawRainlampBackdrop } from "./rainlamp-backdrop";
+import { LUMEN_HOLLOW_BACKDROPS } from "./lumen-hollow-backdrop";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
-import { STARREST_FAMILIES, STARREST_SPRITES } from "./starrest-sprites";
+import { LUMEN_HOLLOW_FAMILIES, LUMEN_HOLLOW_SPRITES } from "./lumen-hollow-sprites";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
@@ -58,14 +59,14 @@ export const PAL: Record<Species, Pal> = {
   turt: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   chimp: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
   pipl: { base: "#6FBDEB", shade: "#4A8FC7", outline: "#1E3348", belly: "#DDF3FD", cheek: "#F2A0B4" },
-  // Starrest world: star, moon and cloud families.
-  star: { base: "#F6C445", shade: "#E0A22E", outline: "#23245C", belly: "#FCEFC0", cheek: "#F08C9A" },
-  luna: { base: "#F7E8B5", shade: "#DCC78C", outline: "#2A2A5E", belly: "#FFF7E0", cheek: "#F2A0B4" },
-  cloud: { base: "#B7ADE8", shade: "#9086CF", outline: "#26265A", belly: "#EFEAFF", cheek: "#F2A0B4" },
   // Rainlamp world: rain-drop frog, roof-lantern firefly and paper-parasol spirit.
   dew: { base: "#57BFAF", shade: "#38959A", outline: "#20323F", belly: "#FFF0C9", cheek: "#F3928D" },
   lamp: { base: "#FFD05C", shade: "#F1A345", outline: "#20323F", belly: "#FFF2BF", cheek: "#F18A80" },
-  parasol: { base: "#F49497", shade: "#DB7184", outline: "#20323F", belly: "#FFF0CD", cheek: "#FFD16B" }
+  parasol: { base: "#F49497", shade: "#DB7184", outline: "#20323F", belly: "#FFF0CD", cheek: "#FFD16B" },
+  // Lumen Hollow world: wick-tailed fawn, moss-shell turtle and lantern moth.
+  wickfawn: { base: "#F4A65E", shade: "#D8764F", outline: "#2B2238", belly: "#FFF1CF", cheek: "#F58A8B" },
+  mosshell: { base: "#65B878", shade: "#3F8B6B", outline: "#25283D", belly: "#FFF0C9", cheek: "#F58B93" },
+  glowmoth: { base: "#9A7ED0", shade: "#6F58AC", outline: "#25223D", belly: "#FFF2D8", cheek: "#F68B98" }
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -80,6 +81,7 @@ type LoadedFrame = {
 };
 /** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
 const POKE_IMGS: Record<string, LoadedFrame> = {};
+const LUMEN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -109,11 +111,11 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   for (const fam of ROCO_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, ROCO_SPRITES[fam][st]]);
   }
-  for (const fam of STARREST_FAMILIES) {
-    for (const st of ["1", "2", "3"] as const) list.push([fam, st, STARREST_SPRITES[fam][st]]);
-  }
   for (const fam of RAINLAMP_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, RAINLAMP_SPRITES[fam][st]]);
+  }
+  for (const fam of LUMEN_HOLLOW_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, LUMEN_HOLLOW_SPRITES[fam][st]]);
   }
   return list;
 }
@@ -159,6 +161,11 @@ export function preloadSprites(): Promise<void> {
         POKE_IMGS[key] = { normal, sil, state, expr, stateExpr };
       })()
     );
+  }
+  for (const part of Object.keys(LUMEN_HOLLOW_BACKDROPS) as DayPart[]) {
+    jobs.push(loadImage(LUMEN_HOLLOW_BACKDROPS[part]).then((img) => {
+      LUMEN_BACKDROP_IMGS[part] = img;
+    }));
   }
   pokeReady = Promise.all(jobs).then(() => undefined);
   return pokeReady;
@@ -772,6 +779,15 @@ function drawMoon(ctx: Ctx, col: string) {
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
 export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
+  // Lumen Hollow ships six approved 160×100 static backdrops and swaps them by local day part.
+  if (world === "lumen-hollow") {
+    const bg = LUMEN_BACKDROP_IMGS[part];
+    if (bg && bg.complete && bg.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bg, 0, 0, 160, 100);
+      return;
+    }
+  }
   // Rainlamp companions bring their own rainy-town yard (with all six local day parts);
   // every other world keeps the familiar meadow below.
   if (world === "rainlamp") {

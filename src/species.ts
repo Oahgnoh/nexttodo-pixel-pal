@@ -1,21 +1,21 @@
-/** Every species: the three original starters in the first home, three original worlds, and the Pokémon families in their worlds. */
+/** Every species: the First Home trio, the original world packs, and the Pokémon/Roco families in their worlds. */
 import { POKEMON_FAMILIES } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES } from "./roco-sprites";
-import { STARREST_FAMILIES } from "./starrest-sprites";
 import { RAINLAMP_FAMILIES } from "./rainlamp-sprites";
+import { LUMEN_HOLLOW_FAMILIES } from "./lumen-hollow-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "starrest" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco" | "rainlamp";
+export type World = "origin" | "rainlamp" | "lumen-hollow" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
-export type StarId = (typeof STARREST_FAMILIES)[number];
 export type RainId = (typeof RAINLAMP_FAMILIES)[number];
+export type LumenHollowId = (typeof LUMEN_HOLLOW_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = OriginId | PokeId | RocoId | StarId | RainId;
+export type EmbeddedId = OriginId | PokeId | RocoId | RainId | LumenHollowId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -50,18 +50,19 @@ export interface SpeciesInfo {
   lines: Record<Lang, SpeciesLines>;
 }
 
-export const WORLDS: World[] = ["origin", "starrest", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco", "rainlamp"];
+// Original world packs always come before third-party packs.
+export const WORLDS: World[] = ["origin", "rainlamp", "lumen-hollow", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...STARREST_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...RAINLAMP_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...LUMEN_HOLLOW_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
-  starrest: [...STARREST_FAMILIES],
+  rainlamp: [...RAINLAMP_FAMILIES],
+  "lumen-hollow": [...LUMEN_HOLLOW_FAMILIES],
   pokemon: [...POKEMON_FAMILIES],
   pokemon2: [...POKEMON2_FAMILIES],
   pokemon3: [...POKEMON3_FAMILIES],
   pokemon4: [...POKEMON4_FAMILIES],
-  roco: [...ROCO_FAMILIES],
-  rainlamp: [...RAINLAMP_FAMILIES]
+  roco: [...ROCO_FAMILIES]
 };
 
 /** True for species backed by embedded sprite frames (all worlds, including the original home since v2.11.0). */
@@ -73,14 +74,14 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (POKEMON3_FAMILIES as readonly string[]).includes(sp) ||
     (POKEMON4_FAMILIES as readonly string[]).includes(sp) ||
     (ROCO_FAMILIES as readonly string[]).includes(sp) ||
-    (STARREST_FAMILIES as readonly string[]).includes(sp) ||
-    (RAINLAMP_FAMILIES as readonly string[]).includes(sp)
+    (RAINLAMP_FAMILIES as readonly string[]).includes(sp) ||
+    (LUMEN_HOLLOW_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
   return (
-    v === "origin" || v === "starrest" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco" || v === "rainlamp"
+    v === "origin" || v === "rainlamp" || v === "lumen-hollow" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco"
   );
 }
 
@@ -963,144 +964,6 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
       }
     }
   },
-  star: {
-    id: "star",
-    world: "starrest",
-    color: "#E2AE3C",
-    tag: { zh: "星", en: "Star" },
-    names: { zh: ["星团", "星芒兽", "星冠兽"], en: ["Starlet", "Starhorn", "Starcrest"] },
-    intro: { zh: "爱数星星的小不点，头顶那颗星会跟着心情一闪一闪。", en: "A tiny star-counter; the star on its head twinkles with its mood." },
-    lines: {
-      zh: {
-        greet: ["一闪一闪……我是星团，请多关照！", "你好呀，今晚的星星我替你数好了。"],
-        pat: ["嗯！摸得我头顶的星都亮了一点。", "再摸一下嘛，像流星划过一样舒服。", "你回来啦！我等得星星都困了。"],
-        dream: ["呼……梦里我在星河里游泳……", "（头顶的星一闪一闪）……再睡一小会儿。"],
-        lift: ["哇！离星星更近了！", "举高高！我能碰到月亮吗？"],
-        drop: ["稳稳落地，星星没掉！", "嘿，落地满分！"],
-        eat: ["星屑一样的小饼干！", "唔，甜甜的，吞下去会发光吗？", "再来一小口，就一口！"],
-        play: ["来比赛数星星吧！", "接住我的小星光——接住啦！", "看，我刚刚又亮了一下！"],
-        clean: ["擦得亮晶晶的，比星星还亮。", "洗好啦，光都变干净了。", "香香的，这样才配得上夜空嘛。"],
-        hungry: ["星星都暗下去了……肚子好饿。", "饿得连光都闪不动了……"],
-        bored: ["没人陪我数星星，好无聊……", "给我讲个故事嘛，要关于星星的。"],
-        dirty: ["身上灰扑扑的，星都照不亮了。", "脏兮兮的……光都闷住了。"],
-        evolve: ["看！我的星芒长出来了！", "我变得更亮了，能照得更远啦！"],
-        level: ["光又亮了一点点。", "我又长大一点啦！"],
-        dizzy: ["眼……眼前全是转圈的小星星……", "晕乎乎的，星星都在打转……"],
-        ok: ["闪闪发亮，今天的夜空最棒！", "精神满满，星光全开！"],
-        max: ["满级啦！从今以后，我替你守着每一个夜晚。", "谢谢你一直陪我看星星，我会一直为你亮着。"]
-      },
-      en: {
-        greet: ["Twinkle, twinkle... I'm Starlet, nice to meet you!", "Hello! I counted tonight's stars for you already."],
-        pat: ["Mm! The star on my head glows a little brighter.", "One more pat, it feels like a shooting star.", "You're back! I waited so long I almost dozed off."],
-        dream: ["Zzz... I'm swimming in a river of stars...", "(the star twinkles) ...just a little longer."],
-        lift: ["Whoa! I'm closer to the stars!", "Higher! Can I touch the moon?"],
-        drop: ["Landed steady, didn't lose my star!", "Hey, a perfect landing!"],
-        eat: ["Little star-dust biscuits!", "Mm, so sweet. Will I glow after eating this?", "One more tiny bite, just one!"],
-        play: ["Let's count stars together!", "Catch my little starlight - caught it!", "Look, I just twinkled again!"],
-        clean: ["All polished, brighter than a star.", "All washed, even my light is cleaner.", "Sweet-smelling. That's how to match the night sky."],
-        hungry: ["My star is dimming... I'm so hungry.", "Too hungry to twinkle..."],
-        bored: ["Nobody to count stars with, so bored...", "Tell me a story, about stars please."],
-        dirty: ["All dusty, my light can't shine through.", "So dirty... even my glow feels stuffy."],
-        evolve: ["Look! My star rays have grown!", "I shine brighter, I can light the way farther!"],
-        level: ["My light got a little brighter.", "I grew a little more!"],
-        dizzy: ["My eyes... full of swirling little stars...", "So dizzy, the stars are spinning..."],
-        ok: ["Sparkling bright, tonight's sky is the best!", "Full of energy, starlight at full power!"],
-        max: ["Maxed out! From now on, I'll keep watch over every night for you.", "Thank you for stargazing with me. I'll always shine for you."]
-      }
-    }
-  },
-  luna: {
-    id: "luna",
-    world: "starrest",
-    color: "#C9B26B",
-    tag: { zh: "月", en: "Moon" },
-    names: { zh: ["月团", "月牙兽", "月轮兽"], en: ["Moonlet", "Moonhorn", "Mooncrest"] },
-    intro: { zh: "抱着月牙打盹，慢吞吞的；长大了身后会升起一整轮圆月。", en: "Naps hugging a crescent moon; when grown, a full moon rises behind it." },
-    lines: {
-      zh: {
-        greet: ["唔……我是月团，请多指教，我先打个哈欠。", "晚上好呀，今天的月光刚刚好。"],
-        pat: ["再摸一摸……我就快睡着了。", "慢一点也没关系，慢慢摸。", "你回来啦……我刚打了个盹。"],
-        dream: ["呼……梦里的月亮是甜的……", "（抱着月牙翻了个身）……别吵。"],
-        lift: ["哇，月亮被举起来了。", "慢些、慢些，我有点沉。"],
-        drop: ["安全着陆，月牙还在怀里。", "嗯……落地了。"],
-        eat: ["糯糯的月团子！", "唔，凉丝丝的，像月光一样。", "再来一点点，剩下的留到晚上吃。"],
-        play: ["来追我的月光吧。", "捉迷藏？我躲进月影里。", "陪你玩一会儿，然后一起打盹。"],
-        clean: ["洗得白白软软的，像月亮一样。", "洗好啦，月光都亮了几分。", "嗯，干净了，抱起来更舒服。"],
-        hungry: ["肚子饿的时候，月牙都瘪了……", "好饿呀，月光都变淡了……"],
-        bored: ["有点无聊，能陪我发发呆吗？", "月牙挂不住了，想和你待着。"],
-        dirty: ["身上沾了灰，月光都灰了。", "脏了，月牙也暗沉沉的……"],
-        evolve: ["看……我头顶的月牙变大了！", "身后好像亮起了什么，是月光吗？"],
-        level: ["又长大了一点点。", "月牙又饱满了一点。"],
-        dizzy: ["头晕……眼前有两轮月亮……", "转圈圈……月亮也在转吗……"],
-        ok: ["清清爽爽的，正好赏月。", "精神不错，月光也温柔。"],
-        max: ["满级了……我身后有一整轮圆月，会照着你的每个夜晚。", "谢谢你一直陪着我，月光和你都在，真好。"]
-      },
-      en: {
-        greet: ["Mm... I'm Moonlet, nice to meet you. I'll yawn first.", "Good evening, the moonlight is just right tonight."],
-        pat: ["One more... I'm about to fall asleep.", "No rush, pat slowly.", "You're back... I just took a little nap."],
-        dream: ["Zzz... in my dream the moon tastes sweet...", "(hugs its crescent and turns over) ...let me sleep."],
-        lift: ["Whoa, the moon is being lifted!", "Slow, I'm a little heavy."],
-        drop: ["Safe landing, the crescent is still in my arms.", "Mm... landed."],
-        eat: ["Squishy moon rice balls!", "Mm, cool and soft, like moonlight.", "Just a bit more, save the rest for tonight."],
-        play: ["Chase my moonlight.", "Hide and seek? I'll hide in the moon shadow.", "Play a while, then nap together."],
-        clean: ["Washed white and soft, like the moon.", "All washed, my moonlight got a bit brighter.", "Mm, clean now. Nicer to hug."],
-        hungry: ["When I'm hungry even my crescent deflates...", "So hungry, my moonlight is fading..."],
-        bored: ["A bit bored, would you daydream with me?", "My crescent can't hang on... I want to be with you."],
-        dirty: ["Dust on me, the moonlight turns grey.", "So dirty, my crescent looks dull too..."],
-        evolve: ["Look... the crescent on my head grew!", "Something lights up behind me - is that moonlight?"],
-        level: ["A little bigger again.", "My crescent is fuller now."],
-        dizzy: ["Dizzy... I see two moons...", "Spinning... is the moon spinning too..."],
-        ok: ["Fresh and calm, perfect for moon watching.", "Feeling good, and the moonlight is gentle."],
-        max: ["Maxed out... A full moon rises behind me and will light every night for you.", "Thank you for staying with me. The moonlight and you are both here."]
-      }
-    }
-  },
-  cloud: {
-    id: "cloud",
-    world: "starrest",
-    color: "#9C92DB",
-    tag: { zh: "云", en: "Cloud" },
-    names: { zh: ["云团", "云绒兽", "云海兽"], en: ["Cloudlet", "Cloudwool", "Skycrest"] },
-    intro: { zh: "软绵绵地飘着，走两步就打个哈欠；成体身边会落下几滴小水珠。", en: "Light and fluffy, yawns after two steps; grown ones leave little raindrops behind." },
-    lines: {
-      zh: {
-        greet: ["飘呀飘……我是云团，你好呀～", "嗨，我飘过来找你啦。"],
-        pat: ["软乎乎的吧？我也喜欢被你摸。", "唔……像躺在棉花里一样。", "你回来啦，我等得像朵乌云了。"],
-        dream: ["呼……梦到自己在天上飘……", "（蜷成一小团云）……再飘一会儿。"],
-        lift: ["哇！我好像更轻了！", "举高高的话，会不会飞走呀？"],
-        drop: ["落地……咦，我怎么一点都不疼？", "我是一朵云，落地也是软软的。"],
-        eat: ["像露水一样的小零食！", "唔，凉丝丝的，云都要化开了。", "再来一口，我在长身体呢。"],
-        play: ["一起在草地上滚一滚吧！", "看我能飘多高！", "接住我，我是一朵云！"],
-        clean: ["洗了个云朵澡，蓬松极了。", "洗好啦，白得能反光。", "湿湿的也没关系，我会自己晾干。"],
-        hungry: ["饿得连飘都飘不动了……", "肚子空空的，乌云要来了……"],
-        bored: ["没人陪我飘，好无聊呀。", "我想出去转转，陪我好不好？"],
-        dirty: ["灰扑扑的，快变成乌云了。", "身上脏脏的，要下雨的前兆吗……"],
-        evolve: ["看，我的云绒更蓬松啦！", "我好像能飘得更高、更远了！"],
-        level: ["又轻快了一点。", "我长高了一点点哦。"],
-        dizzy: ["晕……我转成一团旋涡云了……", "转圈转得我要下雨了……"],
-        ok: ["飘飘悠悠，心情晴朗。", "状态超棒，随时可以起飞！"],
-        max: ["满级啦！我是一整片云海，会为你遮阳，也会为你落几滴小雨。", "谢谢你一直陪着我飘，以后我们就一起在天空里散步吧。"]
-      },
-      en: {
-        greet: ["Floating along... I'm Cloudlet, hello~", "Hi, I drifted over to see you."],
-        pat: ["Fluffy, right? I like being patted too.", "Mm... like lying in cotton.", "You're back! I waited so long I almost turned into a grey cloud."],
-        dream: ["Zzz... I dreamt I was floating in the sky...", "(curls into a tiny cloud) ...float a little longer."],
-        lift: ["Whoa! I feel even lighter!", "If you lift me high, will I float away?"],
-        drop: ["Landing... huh, it doesn't hurt at all?", "I'm a cloud, even my landing is soft."],
-        eat: ["Snacks like dewdrops!", "Mm, cool and fresh, I'm about to melt.", "One more bite, I'm growing!"],
-        play: ["Let's roll on the grass together!", "Look how high I can float!", "Catch me, I'm a cloud!"],
-        clean: ["Had a cloud bath, so fluffy now.", "All washed, white enough to reflect light.", "A bit wet is fine, I'll dry off on my own."],
-        hungry: ["Too hungry to even float...", "Empty tummy, a dark cloud is coming..."],
-        bored: ["Nobody to float with, so bored.", "I want to go out and drift, come with me?"],
-        dirty: ["All grey, I'm turning into a storm cloud.", "So dusty... is it about to rain on me?"],
-        evolve: ["Look, my cloud wool got fluffier!", "I think I can float higher and farther!"],
-        level: ["A little lighter on my feet.", "I grew a tiny bit taller."],
-        dizzy: ["Dizzy... I spun into a swirl cloud...", "Spinning so fast I'm about to rain..."],
-        ok: ["Drifting along, sunny mood.", "In great shape, ready to take off!"],
-        max: ["Maxed out! I'm a whole sea of clouds now; I'll shade you from the sun and drop a little rain for you.", "Thank you for floating along with me. Let's stroll across the sky together."]
-      }
-    }
-  },
   dew: {
     id: "dew",
     world: "rainlamp",
@@ -1292,6 +1155,201 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
           dusk: ["It's dusk. The lanterns are coming on one by one in the rain.", "The market umbrellas have all gone home. Time for us to rest too."],
           twilight: ["It's getting dark—mind the puddles. I'll keep an eye out for you.", "The rain is slowing, but the lights under the eaves are growing warmer."],
           night: ["Night rain taps on my paper like someone softly saying good night.", "I'll keep my canopy over you. Sleep well tonight."]
+        }
+      }
+    }
+  },
+  wickfawn: {
+    id: "wickfawn",
+    world: "lumen-hollow",
+    color: "#F4A65E",
+    tag: { zh: "烛火 · 苔地 · 守望", en: "candle · moss · watchful" },
+    names: { zh: ["灯芯崽", "烛枝崽", "灯冠鹿"], en: ["Wickling", "Candlebud", "Lampcrown"] },
+    intro: {
+      zh: "它把尾巴尖的灯芯护在身后，据说迷路的人看见那点暖光，就能找到回谷的路。",
+      en: "It guards the glowing wick at its tail; lost travelers say that little ember leads them home."
+    },
+    lines: {
+      zh: {
+        greet: ["你好，我是灯芯崽。尾巴上这点小火，会一直为你亮着。", "你回来啦？我刚刚把灯芯拨亮了一点。"],
+        pat: ["唔……像被暖风吹了一下，尾巴都亮起来了。", "轻轻摸就好，别把小火苗碰歪啦。", "你在的时候，灯芯总是烧得特别稳。"],
+        dream: ["呼……梦见一条铺满暖灯的小路……", "（尾尖一明一暗）……再点一会儿灯……"],
+        lift: ["哇——我比刚才高了好多！", "举高一点吧，我可以替你看得更远。"],
+        drop: ["稳稳落地，尾尖的小火没灭！", "咚——脚掌站好了，灯也站稳了。"],
+        eat: ["松子小蜡烛！又香又暖，咔嚓。", "吃完这颗，尾芯能亮到明天早上。", "再给我一颗吧，就一颗，烛枝才有力气长高。"],
+        play: ["来追我的尾巴光！它跑得可快了。", "接住这团小暖光——哎呀，又跳回我尾巴上了。", "你跑我追，踏过苔地会留下金闪闪的脚印哦。"],
+        clean: ["擦擦身上的露水，皮毛蓬松多啦。", "洗好啦，灯芯的火光都变清澈了。", "干净的小鹿，才配守着这么漂亮的灯树嘛。"],
+        hungry: ["肚子空空，尾尖的火都缩成豆子了……", "好饿呀，烛枝好像也长不动了……"],
+        bored: ["灯树下的位置我都数了三十遍了……陪我玩会儿吧？", "尾巴上的光晃来晃去，你什么时候忙完呀？"],
+        dirty: ["毛上沾了泥，蹭得灯芯灰扑扑的……", "这样脏兮兮的，还怎么当你的小灯呀。"],
+        evolve: ["看！我的角上抽出烛枝了，每根枝头都会亮！", "我长大了一点，以后能照亮的范围也更远啦！"],
+        level: ["烛枝又长高了一小截。", "尾芯稳稳的，我又有力气了。"],
+        dizzy: ["唔……尾巴上的光在转圈圈……", "别晃啦，我的烛枝要打结了……"],
+        ok: ["灯火暖暖的，状态正好。", "精神饱满，尾尖那点光正亮着呢。"],
+        max: ["满级啦！四簇烛火都点起来了——以后不管夜多深，我都会替你照着回家的路。", "谢谢你一路替我挡风。现在换我戴着灯冠，守着你、也守着这片山谷。"],
+        time: {
+          dawn: ["天边亮起来了，我的小灯可以歇一歇……不过还是想陪你一起醒。", "清晨的雾软软的，烛枝上挂了好多亮晶晶的露珠。"],
+          morning: ["上午好！阳光和我的尾芯，哪一个更暖呀？", "上午的苔地绿得发亮，我们出去走走吧，我替你照路。"],
+          afternoon: ["午后风里都是青苔和松脂的味道……好想靠着灯树打个盹。", "下午的光金灿灿的，我的烛火都快和它融在一起啦。"],
+          dusk: ["黄昏啦，该点灯了——看，我的角比太阳还先亮起来。", "天色一橘，灯树下的老灯笼们就要醒了，我过去帮帮忙。"],
+          twilight: ["薄暮的风有点凉，你靠我近一点，尾芯这里最暖。", "谷里的雾开始泛紫了，别怕，我的烛枝能照见路。"],
+          night: ["夜安。我的灯芯还醒着，会一直亮在你窗边。", "你睡吧，我给灯树守夜。尾尖的光不会灭的……"]
+        }
+      },
+      en: {
+        greet: ["Hello, I'm Wickling. This little light on my tail will keep shining for you.", "You're back! I just trimmed the wick a little brighter."],
+        pat: ["Mm... like a warm breeze. Even my tail glows brighter.", "Gentle pats, please—don't tip my little flame.", "When you're here, my wick always burns steadier."],
+        dream: ["Zzz... a path lined with warm lanterns...", "(tail flickers) ...just a little longer..."],
+        lift: ["Whoa—I'm so much taller now!", "Lift me high! I can keep watch much farther from up here."],
+        drop: ["Steady landing, and the little flame is still lit!", "Thump—paws down, lantern steady."],
+        eat: ["Pine-nut candle treats! Warm and crunchy.", "One of these and my tail will glow till morning.", "One more, please? Just one—I need strength to grow my candle branches."],
+        play: ["Chase my tail-light! It's really fast.", "Catch this little warm glow—oops, it hopped back to my tail!", "Race you across the moss; my hooves leave golden sparkles!"],
+        clean: ["Wiped off the dew and dust—my fur is so fluffy now.", "All clean, and even my wick's glow looks clearer.", "A tidy little fawn for a beautiful lamp tree."],
+        hungry: ["My tummy's empty, and my tail flame shrank to a tiny bean...", "So hungry... my candle branches won't grow like this..."],
+        bored: ["I've counted every seat under the lamp tree thirty times... play with me?", "My tail-light keeps swaying... are you almost done?"],
+        dirty: ["Mud in my fur is making my wick all smoky...", "I'm so messy—how can I be your little lantern like this?"],
+        evolve: ["Look! Candle branches are sprouting from my antlers, and every tip is glowing!", "I've grown—now I can light the way even farther!"],
+        level: ["My candle branches grew a tiny bit taller.", "My tail core feels steady. I have more strength now."],
+        dizzy: ["Ugh... the light on my tail is going in circles...", "Stop spinning, stop—my candle branches are going to tangle..."],
+        ok: ["The lamplight is warm and cozy. I'm feeling just right.", "Full of spirit, and the little light on my tail is shining bright."],
+        max: ["Max level! All four candle flames are lit—no matter how dark the night, I'll light your way home.", "Thank you for shielding me from every wind. Now I'll wear my lamp crown and watch over you, and this whole valley."],
+        time: {
+          dawn: ["The sky is brightening, so my little lamp can rest... but I'd still like to wake up with you.", "The dawn mist is so soft. My candle branches are hung with sparkling dew."],
+          morning: ["Good morning! Which is warmer, the sunlight or my tail's ember?", "The moss is shining green this morning. Let's go for a walk—I'll light the way."],
+          afternoon: ["The afternoon breeze smells of moss and pine resin... I could nap against the lamp tree.", "The afternoon sun is golden. My candle flames almost blend right in!"],
+          dusk: ["It's dusk—time to light up! Look, my branches shine even before the sun sets.", "When the sky turns orange, the old lanterns under the tree wake up. I'll go help them."],
+          twilight: ["The twilight breeze is a little cool. Stay close to me—my tail core is warmest.", "The valley mist is turning violet. Don't worry, my candle branches can see the path."],
+          night: ["Good night. My wick stays awake and keeps shining by your window.", "You sleep now, I'll keep watch with the lamp tree. My tail light won't go out..."]
+        }
+      }
+    }
+  },
+  mosshell: {
+    id: "mosshell",
+    world: "lumen-hollow",
+    color: "#65B878",
+    tag: { zh: "露水 · 莲灯 · 慢热", en: "dew · lotus-lamp · steady" },
+    names: { zh: ["露苔团", "苔壳崽", "莲灯龟"], en: ["Dewtuft", "Mosshatchling", "Lotushell"] },
+    intro: {
+      zh: "背上的苔壳是一座迷你花园，莲灯盛开时，整片浅滩都会映成蜜色。",
+      en: "Its mossy shell is a tiny garden, and when the lotus lantern blooms, the whole shallows turn honey-gold."
+    },
+    lines: {
+      zh: {
+        greet: ["你、你好……我是露苔团，动作慢一点，别见怪呀。", "露水把我叫醒了……今天也请多关照。"],
+        pat: ["嗯……慢慢摸，壳上的小苔藓会轻轻晃。", "你的手好暖，像清晨第一缕阳光照在背上。", "你回来啦，我刚数完壳上的露珠。"],
+        dream: ["呼……梦见小花园里开满了灯……", "（壳顶的露芽晃了晃）……再晒一会儿……"],
+        lift: ["哇，壳好重，你托稳一点哦。", "原来从高处看，浅滩是蜜糖色的呀。"],
+        drop: ["咚……稳稳的，露芽没掉。", "谢谢接住我，脚掌都安全落地了。"],
+        eat: ["嫩苔藓团子，嚼嚼嚼……好甜。", "吃完慢慢长，壳上的花园也会更茂盛。", "再吃一口吧，莲灯的花苞好像鼓了一点。"],
+        play: ["来玩露珠滚壳吧！滚到哪儿，哪儿就亮一下。", "我走得慢，你可要等等我呀。", "看，我能把一小滴水顶在芽尖上转圈圈！"],
+        clean: ["淋一淋山泉水，壳上的苔藓绿得发亮。", "擦干啦，每一片小叶子都在反光。", "干干净净的，莲灯亮起来才好看呀。"],
+        hungry: ["露水喝光了……肚皮也瘪瘪的。", "唔，好饿，壳顶的芽都垂下去了……"],
+        bored: ["我在这儿看了好久的云，你陪我坐一会儿好不好？", "小花园里安安静静的，总觉得少了你的声音。"],
+        dirty: ["泥巴糊在壳上，嫩苔藓都喘不过气了……", "脏兮兮的……小花园会不开心的。"],
+        evolve: ["花苞打开了一点点！里面藏着一颗暖融融的小太阳。", "壳上的苔藓更厚了，我感觉背着一整座会发光的花园。"],
+        level: ["我又长稳了一点点。", "壳上的小芽冒高了一截。"],
+        dizzy: ["哎呀……壳太圆了，好像要滚起来……", "眼前的露珠怎么都在绕圈圈……"],
+        ok: ["露水充足，壳上的每一片苔藓都精神得很。", "慢悠悠的，刚刚好。今天的莲灯也很亮吧？"],
+        max: ["满级啦。莲灯终于全开了——以后你夜里回来，只要看见这片蜜色的光，就到我的花园里歇一歇吧。", "谢谢你愿意等我慢慢长大。我会背着这盏莲灯，一直替这片浅滩守夜。"],
+        time: {
+          dawn: ["早呀……露水一颗颗落在壳上，像你轻轻敲我的小窗。", "清晨的浅滩罩着薄雾，我把露芽举高一点，替你接第一缕光。"],
+          morning: ["上午好。阳光暖了，壳上的苔藓都伸起了小懒腰。", "这时候的水最清，要不要和我一起看莲叶上的小水珠？"],
+          afternoon: ["午后好安静……我晒着太阳，差点在壳里睡着了。", "下午的风懒懒的，把我的花苞也吹得晃呀晃。"],
+          dusk: ["黄昏啦，浅滩被染成橘子味的水了。", "每到这个时候，我就想把莲灯点起来。"],
+          twilight: ["薄暮的紫雾漫过来了……别担心，我的花苞里已经亮起了小灯。", "天快黑了，慢慢走，我背上的花园会替我们照路。"],
+          night: ["夜晚的浅滩最好看了，莲灯在水里有一盏一模一样的倒影。", "晚安……我把灯留着，你安心睡，我就在这儿慢慢守夜。"]
+        }
+      },
+      en: {
+        greet: ["H-hello... I'm Dewtuft. I move a little slowly, I hope you don't mind.", "The dew woke me up... please take care of me today, too."],
+        pat: ["Mm... pat slowly, and the tiny mosses on my shell will sway.", "Your hand is warm, like the first morning sun on my back.", "You're back! I just finished counting the dewdrops on my shell."],
+        dream: ["Zzz... I dreamed of a little garden full of lights...", "(the bud on my shell wobbles) ...a little more sun, please..."],
+        lift: ["Whoa, my shell is heavy! Hold me steady, please.", "So this is the view from up high—the shallows really are the color of honey!"],
+        drop: ["Thump... steady now. My dew bud didn't fall off.", "Thank you for catching me. All feet safely on the ground."],
+        eat: ["Tender moss dumplings, munch munch... so sweet.", "Eat slowly and grow strong; the garden on my shell will get lush.", "One more bite, please? The lotus bud feels a little rounder."],
+        play: ["Let's roll dewdrops down my shell! Every spot they touch lights up.", "I walk slowly, so wait for me, okay?", "Look, I can balance a tiny drop right on the tip of my sprout!"],
+        clean: ["A splash of spring water and the moss on my shell turns bright green.", "All dry—every little leaf is gleaming.", "Nice and clean, just right for lighting the lotus lamp."],
+        hungry: ["I've run out of dew... and my tummy is flat.", "Mm, so hungry... the sprout on my shell is drooping..."],
+        bored: ["I've been watching the clouds for ages. Will you sit with me for a while?", "It's so quiet in my little garden. I keep missing your voice."],
+        dirty: ["Mud is caked on my shell, and the tender moss can hardly breathe...", "So messy... my little garden would be unhappy."],
+        evolve: ["The flower bud opened a little! There's a warm little sun tucked inside.", "The moss on my shell is thicker now. I feel like I'm carrying a glowing garden!"],
+        level: ["I grew a little steadier.", "The little sprout on my shell popped up a bit taller."],
+        dizzy: ["Oh no... my shell is so round I think I'm going to roll...", "Why are all the dewdrops spinning in circles..."],
+        ok: ["Plenty of dew—every bit of moss on my shell is feeling lively.", "Slow and easy, just right. My lotus lamp is shining nicely today, isn't it?"],
+        max: ["Max level. The lotus lamp has opened all the way—whenever you come home at night, follow that honey-gold glow and rest in my garden.", "Thank you for waiting while I grew at my own pace. I'll carry this lotus lamp and keep watch over the shallows, always."],
+        time: {
+          dawn: ["Morning... the dew lands on my shell one drop at a time, like a soft knock on my little window.", "Dawn mist veils the shallows. I'll lift my dew sprout to catch the very first light for you."],
+          morning: ["Good morning. The sun is warm and all the moss on my shell is stretching after its sleep.", "The water is clearest at this hour. Would you watch the little drops on the lotus leaves with me?"],
+          afternoon: ["The afternoon is so quiet... I was basking in the sun and nearly fell asleep inside my shell.", "The afternoon breeze is lazy. It makes my flower bud sway, sway..."],
+          dusk: ["It's dusk. The shallows have turned the color of orange soda.", "This is the hour I always want to light my lotus lamp."],
+          twilight: ["Violet mist is drifting in... don't worry, a tiny light is already glowing inside my bud.", "It's getting dark. Walk slowly—the garden on my back will light our way."],
+          night: ["The shallows are prettiest at night. My lotus lamp has a twin reflected in the water.", "Good night... I'll leave the lamp on. Sleep soundly—I'll be right here, keeping watch slowly."]
+        }
+      }
+    }
+  },
+  glowmoth: {
+    id: "glowmoth",
+    world: "lumen-hollow",
+    color: "#9A7ED0",
+    tag: { zh: "萤光 · 夜行 · 引路", en: "firefly · nocturnal · wayfinding" },
+    names: { zh: ["灯绒虫", "萤翅崽", "萤灯蛾"], en: ["Glowgrub", "Lampwing", "Lanternmoth"] },
+    intro: {
+      zh: "黄昏后，它翅上的灯斑会依次亮起，为夜归的小兽标出最平缓的那条路。",
+      en: "After dusk its wing-spots light one by one, marking the gentlest path home for night wanderers."
+    },
+    lines: {
+      zh: {
+        greet: ["嗨！我是灯绒虫！尾尖上的小灯球，是我送给你的见面礼。", "你来了呀！我刚用尾灯照见一只路过的夜蛾。"],
+        pat: ["嘿嘿，头顶的绒毛会沙沙响，像风吹过灯芯。", "轻一点轻一点，我的灯球要晃出光晕啦。", "你回来啦！我一直在数你的脚步声哦。"],
+        dream: ["呼……梦见自己飞过一片会发光的花海……", "（尾灯轻轻闪）……再飞一小圈……"],
+        lift: ["哇！飞起来啦！虽然我还没长翅膀……", "举高高！上面的风比下面软多啦。"],
+        drop: ["轻轻落地，软绵绵的，一点不疼！", "尾灯跟上我了——着陆成功！"],
+        eat: ["花蜜小饼干，甜甜的像灯光！", "吃完感觉连尾尖都在发亮，嘿嘿。", "再来一口嘛，长翅膀要攒好多能量呢。"],
+        play: ["来追我尾尖的小灯球呀，它一闪一闪的！", "看我用头顶两根小触角比心——像不像两颗小灯？", "我蹦、我弹、我滚成一团毛茸茸的灯球！"],
+        clean: ["绒毛洗得松松软软，尾灯都变透明了。", "擦干以后亮晶晶的，像刚点亮的小灯笼。", "干净的小蛾子，飞起来才不会掉灰呀。"],
+        hungry: ["肚子咕咕叫……尾灯都快没电了。", "呜，好饿，触角上的小灯泡都暗下来了。"],
+        bored: ["没人追我的小灯球了吗……好无聊哦。", "你快忙完了吗？我把你的名字用尾灯写了好多遍。"],
+        dirty: ["呀！翅膀和绒毛上全是灰，灯光都照不远了……", "脏兮兮的……我不要变成灰扑扑的小蛾子！"],
+        evolve: ["绒毛底下冒出小翅膀了！你看，一下一下扇得多带劲！", "我长成会飞的萤翅崽啦，尾灯也比以前更亮了！"],
+        level: ["扇翅更有力了！", "尾灯又亮了一格！"],
+        dizzy: ["哎呀，眼前好多小灯球在绕圈圈……", "晕啦晕啦，触角上的灯也变成四个了……"],
+        ok: ["尾灯足足的，翅膀也暖好了，随时能飞！", "状态超好！今天的路，我闭着眼都能照给你看。"],
+        max: ["满级啦！你看我翅膀上的灯斑，全都亮起来了——以后你走夜路，只要抬头找最亮的那对眼斑，就是我在等你。", "谢谢你把这么小的一只灯绒虫养成了萤灯蛾。从今晚起，我替你照亮每一条回家的路。"],
+        time: {
+          dawn: ["天快亮啦，我的灯要省着点用……不过再陪你一小会儿！", "清晨的雾是淡紫色的，正好和我的翅膀很配吧？"],
+          morning: ["上午好呀！阳光太亮，我的灯斑都快看不出来啦。", "翅膀晒得暖烘烘的，好想飞两圈再吃早饭！"],
+          afternoon: ["午后有点困……我把翅膀合起来打个盹咯。", "下午的苔地香香的，连灯露闻起来都是甜的。"],
+          dusk: ["黄昏到！我的灯斑开始亮啦，第一格亮给你看！", "太阳下班了，接下来轮到我值夜班咯。"],
+          twilight: ["薄暮的风凉丝丝的，最适合试飞了。跟紧我的灯！", "你看你看，翅膀上的光斑全亮了，像不像两盏小灯笼？"],
+          night: ["夜晚才是我的主场！走吧，我替你照路。", "嘘——山谷睡了。我的灯只为你亮，晚安，做个亮晶晶的好梦。"]
+        }
+      },
+      en: {
+        greet: ["Hi! I'm Glowgrub! This little lamp on my tail is my welcome gift for you.", "You're here! I just used my tail-light to spot a passing night moth."],
+        pat: ["Hehe, the fuzz on my head rustles like wind through a wick.", "Gentle, gentle—my lamp ball is wobbling its halo!", "You're back! I've been counting your footsteps."],
+        dream: ["Zzz... I dreamed of flying over a sea of glowing flowers...", "(tail lantern blinks) ...just one more little lap..."],
+        lift: ["Whoa! I'm flying! Even though I don't have wings yet...", "Lift me high! The wind up here is much softer than down below."],
+        drop: ["Soft landing—fluffy as a cotton ball, didn't hurt a bit!", "My tail-light kept up with me—touchdown success!"],
+        eat: ["Honey-nectar biscuits, sweet as lamp light!", "I feel every bit of me glowing after that, hehe.", "One more bite, please? Growing wings takes lots of energy!"],
+        play: ["Chase the little lamp on my tail—it blinks on and off!", "Watch my two little antennae make a heart—like two tiny lanterns, right?", "I hop, I bounce, I roll into a fluff-ball of light!"],
+        clean: ["My fuzz is washed soft and fluffy, and my tail lantern looks clear as glass.", "All dry now, I'm sparkling like a freshly lit lantern.", "A clean little moth doesn't leave dust when it flies."],
+        hungry: ["My tummy is rumbling... my tail lantern is almost out of power.", "Aw, I'm so hungry the bulbs on my antennae are dimming."],
+        bored: ["Nobody's chasing my little lamp anymore... I'm so bored.", "Are you almost done? I wrote your name lots of times with my tail-light."],
+        dirty: ["Eek! Dust all over my wings and fuzz—my light can't reach far...", "I'm so grubby... I don't want to be a dusty little moth!"],
+        evolve: ["Little wings are pushing out through my fuzz! Look at them flap, flap, flap!", "I'm a Lampwing now—I can fly, and my tail lantern shines brighter than ever!"],
+        level: ["My wings are getting stronger!", "My tail lantern just gained another notch of brightness!"],
+        dizzy: ["Oh dear, lots of little lamp balls are spinning in circles...", "So dizzy—I'm seeing four lights on my antennae instead of two..."],
+        ok: ["Tail lantern fully charged, wings all warmed up—ready to fly!", "Feeling great! I could light the whole path with my eyes closed today."],
+        max: ["Max level! Look, every glowing spot on my wings is lit—when you walk at night, just look up for the brightest pair of eyespots. That'll be me waiting for you.", "Thank you for raising such a tiny Glowgrub into a Lanternmoth. From tonight on, I'll light every road that leads you home."],
+        time: {
+          dawn: ["It'll be light soon, so I should save my lamp... but I can stay with you a little longer!", "The morning mist is pale violet—it matches my wings, doesn't it?"],
+          morning: ["Good morning! The sun is so bright my wing-spots are hard to see.", "My wings are all warm from the sun. I want to fly two laps before breakfast!"],
+          afternoon: ["I'm getting sleepy in the afternoon... I'll fold my wings and take a little nap.", "The moss smells so sweet today. Even the lantern-dew tastes like honey."],
+          dusk: ["Dusk is here! My wing-spots are starting to glow—the first one is for you!", "The sun's clocking out, so it's my turn on night watch."],
+          twilight: ["The twilight breeze is cool and perfect for a test flight. Keep close to my lamp!", "Look, look, every wing-spot is lit—like two little lanterns, right?"],
+          night: ["Night is my time to shine! Come on, I'll light the way.", "Shh—the valley is asleep. My lamp only shines for you. Good night, and sweet glowing dreams."]
         }
       }
     }

@@ -1163,12 +1163,12 @@ function drawPack(w: World): HTMLButtonElement {
 
 function worldName(w: World): string {
   if (w === "origin") return T.hatch.worldOrigin;
-  if (w === "starrest") return T.hatch.worldStarrest;
+  if (w === "rainlamp") return T.hatch.worldRainlamp;
+  if (w === "lumen-hollow") return T.hatch.worldLumenHollow;
   if (w === "pokemon2") return T.hatch.worldPokemon2;
   if (w === "pokemon3") return T.hatch.worldPokemon3;
   if (w === "pokemon4") return T.hatch.worldPokemon4;
   if (w === "roco") return T.hatch.worldRoco;
-  if (w === "rainlamp") return T.hatch.worldRainlamp;
   return T.hatch.worldPokemon;
 }
 
