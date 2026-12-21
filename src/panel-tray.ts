@@ -1,5 +1,6 @@
 // The desktop tray panel: a small portrait, three 5-segment stats and one quick care button.
 import "./panel.css";
+import "./cartridge.css";
 import { MAX, MIN, STAT_KEYS, dayStr, performCare, readSnapshot, settleOnOpen, settledStats, statTier, type CareAction, type DayCare, type Pet, type Snapshot } from "./core";
 import { fmt, ui, type Lang } from "./i18n";
 import { actionLine, patLine, quickAction, statusSentence } from "./panel-kit";

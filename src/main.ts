@@ -1,5 +1,6 @@
 // 口袋小屋 · Pocket Den — main page: hatching, the stage and its interactions, care, growth archive.
 import "./style.css";
+import "./cartridge.css";
 import {
   CARE_ACTIONS,
   DEFAULT_SETTINGS,

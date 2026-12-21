@@ -5,6 +5,8 @@
 A pixel companion that lives inside NextTodo: every task you finish earns it 10 XP and a little mood, and feeding, playing and cleaning help it grow from a hatchling into its final form.
 Nothing bad happens if you forget it, its stats never drop below 20, and its name and growth data stay in NextTodo's plugin data.
 
+The interface now uses one Cartridge Pocket design language across the main pages, settings and panels/tray, following NextTodo's light and dark themes.
+
 > **Fast takedown channel**: If you are a rights holder of character artwork used in any third-party world pack, please contact us via [GitHub Issues](https://github.com/Oahgnoh/nexttodo-pixel-pal/issues). We will remove the material **within 48 hours** of receiving a rights notice.
 
 ## How it plays

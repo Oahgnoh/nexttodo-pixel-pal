@@ -1,5 +1,6 @@
 // The card at the top of 接下来: a quick look and one tap of care, without leaving the list.
 import "./panel.css";
+import "./cartridge.css";
 import { dayStr, performCare, readSnapshot, settleOnOpen, settledStats, type CareAction, type DayCare, type Pet, type Snapshot } from "./core";
 import { fmt, ui, type Lang } from "./i18n";
 import { actionLine, patLine, quickAction, statusSentence } from "./panel-kit";

@@ -1,5 +1,6 @@
 // One read-only line under a task's description: what finishing it gives the pal.
 import "./panel.css";
+import "./cartridge.css";
 import { MAX_LEVEL, TASK_XP, levelFromXp, readSnapshot, threshold } from "./core";
 import { fmt, ui } from "./i18n";
 

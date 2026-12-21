@@ -1,6 +1,7 @@
 // Settings page: daily reminder, sound, data note.
 // World choice and starting a new companion now live on the main page's hatch screen.
 import "./settings.css";
+import "./cartridge.css";
 import {
   normalizeTime,
   readSettings,

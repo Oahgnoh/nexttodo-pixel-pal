@@ -1,0 +1,692 @@
+/* ==========================================================================
+   Pocket Den · Cartridge Pocket unified design language
+   Anchored on the original settings "CFG" console bar: inverse surface,
+   pixel cartridge mark, loud primary foot, small machine labels.
+   Shared by main.ts, settings.ts and the panel entries; imported after their
+   page styles. All colours/radii/fonts come from NextTodo's --nt-* tokens.
+   ========================================================================== */
+
+:root {
+  --pd-space: var(--nt-space, 16px);
+  --pd-radius: min(var(--nt-radius, 18px), 10px);
+  --pd-radius-button: min(var(--nt-radius-button, 12px), 8px);
+  --pd-radius-small: min(var(--nt-radius-small, 8px), 6px);
+
+  /* Four-pixel rhythm: 4 / 8 / 12 / 16 / 24 / 32 at the host's default 16px. */
+  --pd-s1: calc(var(--pd-space) * 0.25);
+  --pd-s2: calc(var(--pd-space) * 0.5);
+  --pd-s3: calc(var(--pd-space) * 0.75);
+  --pd-s4: var(--pd-space);
+  --pd-s5: calc(var(--pd-space) * 1.5);
+  --pd-s6: calc(var(--pd-space) * 2);
+
+  /* Five roles: display / section / body / meta / micro-label. */
+  --pd-fs-display: calc(var(--nt-font-size, 15px) * 1.4);
+  --pd-fs-section: calc(var(--nt-font-size, 15px) * 1.067);
+  --pd-fs-body: var(--nt-font-size, 15px);
+  --pd-fs-meta: calc(var(--nt-font-size, 15px) * 0.867);
+  --pd-fs-caption: calc(var(--nt-font-size, 15px) * 0.733);
+
+  /* Paper roles (normal surfaces). */
+  --pd-ink: var(--nt-text);
+  --pd-muted: var(--nt-text-variant);
+  --pd-paper: var(--nt-group);
+  --pd-paper-inset: var(--nt-surface-container);
+  --pd-line: color-mix(in srgb, var(--nt-outline) 54%, transparent);
+  --pd-line-strong: color-mix(in srgb, var(--nt-outline) 76%, transparent);
+
+  /* Console roles (inverse surfaces — the exact palette of the old CFG bar). */
+  --pd-console-bg: var(--nt-inverse-surface);
+  --pd-console-ink: var(--nt-on-inverse-surface);
+  --pd-console-accent: var(--nt-inverse-primary);
+  --pd-console-muted: color-mix(in srgb, var(--nt-on-inverse-surface) 68%, transparent);
+  --pd-console-line: color-mix(in srgb, var(--nt-on-inverse-surface) 18%, transparent);
+  --pd-shadow-console: 0 3px 0 var(--nt-primary);
+
+  /* Three state hues, one meaning everywhere. */
+  --pd-stat-feed: var(--nt-chart-2);
+  --pd-stat-mood: var(--nt-chart-5);
+  --pd-stat-clean: var(--nt-chart-1);
+
+  /* Two paper layers + one keycap. Hard pixel offsets stay, but now match. */
+  --pd-shadow-card: 0 0 0 1px var(--pd-line-strong), 3px 3px 0 color-mix(in srgb, var(--nt-primary) 26%, transparent);
+  --pd-shadow-tile: 0 0 0 1px var(--pd-line-strong), 2px 2px 0 color-mix(in srgb, var(--nt-primary) 20%, transparent);
+  --pd-shadow-picked: 0 0 0 2px var(--nt-primary), 3px 3px 0 color-mix(in srgb, var(--nt-primary) 36%, transparent);
+  --pd-meter-height: 9px;
+  --pd-meter-gap: 2px;
+}
+
+/* ---------- 1 · Type, section labels and micro tags ---------- */
+
+.title,
+.head-row .title {
+  font-family: var(--nt-title-font, var(--nt-font));
+  font-size: var(--pd-fs-display);
+  font-weight: var(--nt-title-weight, 800);
+  line-height: 1.25;
+  letter-spacing: var(--nt-title-tracking, normal);
+  color: var(--pd-ink);
+}
+
+.sub {
+  font-size: var(--pd-fs-body);
+  line-height: 1.55;
+  color: var(--pd-muted);
+}
+
+.hint {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.5;
+  color: var(--pd-muted);
+}
+
+.section-head {
+  align-items: center;
+  gap: var(--pd-s2);
+  margin: var(--pd-s1) var(--nt-card-margin) 0;
+}
+
+.section-head .sec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pd-s2);
+  font-family: var(--nt-title-font, var(--nt-font));
+  font-size: var(--pd-fs-section);
+  font-weight: var(--nt-title-weight, 800);
+  line-height: 1.25;
+  color: var(--pd-ink);
+}
+
+.section-head .sec-title::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--nt-primary);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-primary) 35%, transparent);
+}
+
+.section-head .sec-num {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px var(--pd-s2);
+  border-radius: var(--pd-radius-small);
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-primary) 30%, transparent);
+  font-family: var(--nt-font);
+  font-size: var(--pd-fs-caption);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.09em;
+}
+
+/* Small machine labels, like the CFG mark or the old HUD chips. */
+.badge {
+  padding: 2px var(--pd-s2);
+  border-radius: var(--pd-radius-small);
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-primary) 34%, transparent);
+  font-family: var(--nt-font);
+  font-size: var(--pd-fs-caption);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+}
+
+.pcard .ptag {
+  border-radius: var(--pd-radius-small);
+  padding: 2px var(--pd-s2);
+  background: var(--nt-surface-container);
+  box-shadow: inset 0 0 0 1px var(--pd-line);
+  font-size: var(--pd-fs-caption);
+  font-weight: 700;
+}
+
+.name-field input,
+#nameInput {
+  border-radius: var(--pd-radius-button);
+  font-size: max(16px, var(--pd-fs-body));
+}
+
+/* ---------- 2 · Cards: crisp paper + pixel offset; picked items light up ---------- */
+
+.stats,
+.set-item,
+.dex-card,
+.codex-card,
+.facts-card,
+.history-card,
+.history-item {
+  border-radius: var(--pd-radius);
+  box-shadow: var(--pd-shadow-card);
+}
+
+.hatch-pack,
+.pcard,
+.codexItem,
+.dexItem {
+  border-radius: var(--pd-radius-button);
+  box-shadow: var(--pd-shadow-tile);
+}
+
+.hatch-pack.on,
+.pcard.on {
+  border-color: var(--nt-primary);
+  box-shadow: var(--pd-shadow-picked);
+}
+
+.grid2 .fact {
+  border: 1px solid var(--pd-line);
+  box-shadow: var(--pd-shadow-tile);
+}
+
+.history-empty {
+  margin: var(--pd-s3) var(--nt-card-margin);
+  padding: var(--pd-s4);
+  border: 1px dashed var(--pd-line-strong);
+  border-radius: var(--pd-radius);
+  background: var(--nt-surface-container);
+  color: var(--pd-muted);
+  font-size: var(--pd-fs-meta);
+  line-height: 1.6;
+}
+
+/* ---------- 3 · Console bars: the original CFG frame, shared ---------- */
+
+.brandbar,
+#viewHome .head {
+  margin-inline: var(--nt-card-margin);
+  padding: var(--pd-s3) var(--pd-s4);
+  border-radius: var(--pd-radius);
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+  box-shadow: var(--pd-shadow-console);
+}
+
+.brandbar {
+  gap: var(--pd-s2);
+}
+
+.brandbar .cart {
+  position: relative;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px var(--pd-console-bg);
+}
+
+.brandbar .cart::before {
+  left: 3px;
+  bottom: 3px;
+  width: 6px;
+  height: 4px;
+  background: currentColor;
+}
+
+.brandbar .cart::after {
+  right: 3px;
+  top: 3px;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+}
+
+.brandbar .b-id {
+  gap: 0;
+}
+
+.brandbar .b-name {
+  font-family: var(--nt-title-font, var(--nt-font));
+  font-size: var(--pd-fs-section);
+  font-weight: var(--nt-title-weight, 800);
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: var(--pd-console-ink);
+}
+
+.brandbar .b-tag {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.35;
+  color: var(--pd-console-muted);
+}
+
+.brandbar .b-right {
+  flex: 0 0 auto;
+  padding: 1px var(--pd-s2);
+  border: 1px solid color-mix(in srgb, var(--nt-on-inverse-surface) 30%, transparent);
+  border-radius: var(--pd-radius-small);
+  color: var(--pd-console-muted);
+  font-family: var(--nt-font);
+  font-size: var(--pd-fs-caption);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+#viewHome .head-row {
+  align-items: center;
+}
+
+#viewHome .head-row .title {
+  font-size: var(--pd-fs-display);
+  color: var(--pd-console-ink);
+}
+
+#openArchive {
+  min-height: 36px;
+  padding-inline: var(--pd-s3);
+  font-size: var(--pd-fs-meta);
+  white-space: nowrap;
+}
+
+#viewHome .head-foot {
+  gap: var(--pd-s3);
+  margin-top: var(--pd-s2);
+}
+
+#viewHome .head .hint {
+  color: var(--pd-console-muted);
+}
+
+#xpValue {
+  color: var(--pd-console-accent);
+  font-size: var(--pd-fs-meta);
+  font-weight: 700;
+}
+
+#viewHome .xpbar {
+  gap: var(--pd-meter-gap);
+  margin-top: var(--pd-s3);
+  padding: 3px;
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--nt-on-inverse-surface) 13%, transparent);
+  box-shadow: inset 0 0 0 1px var(--pd-console-line);
+}
+
+#viewHome .xpbar i {
+  height: 8px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--nt-on-inverse-surface) 18%, transparent);
+  box-shadow: none;
+}
+
+#viewHome .xpbar i.on {
+  background: var(--pd-console-accent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--nt-on-inverse-surface) 27%, transparent);
+}
+
+@keyframes pdConsoleBlink {
+  50% {
+    background: color-mix(in srgb, var(--pd-console-accent) 55%, transparent);
+  }
+}
+
+#viewHome .xpbar i.on.tip {
+  animation-name: pdConsoleBlink;
+}
+
+/* The stage gets the same dark bezel + primary pixel shadow as the console cards. */
+.stageWrap,
+.game-screen {
+  border: 2px solid var(--pd-console-bg);
+  border-radius: var(--pd-radius);
+  background: var(--nt-surface-container);
+  box-shadow: var(--pd-shadow-card);
+}
+
+/* ---------- 4 · One LCD grammar for XP, stats and tray ---------- */
+
+.segs,
+.pt-segs {
+  gap: var(--pd-meter-gap);
+}
+
+.segs i,
+.pt-segs i {
+  height: var(--pd-meter-height);
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--c) 15%, var(--nt-surface-container));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 13%, transparent);
+}
+
+.segs i.on,
+.pt-segs i.on {
+  background: var(--c);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--nt-surface) 34%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--nt-text) 16%, transparent);
+}
+
+.stat[data-stat="satiety"],
+.pt-segs[data-seg="satiety"],
+.care[data-action="feed"] {
+  --c: var(--pd-stat-feed);
+}
+
+.stat[data-stat="mood"],
+.pt-segs[data-seg="mood"],
+.care[data-action="play"] {
+  --c: var(--pd-stat-mood);
+}
+
+.stat[data-stat="clean"],
+.pt-segs[data-seg="clean"],
+.care[data-action="clean"] {
+  --c: var(--pd-stat-clean);
+}
+
+.stats .pad {
+  grid-template-columns: 24px max-content minmax(56px, 1fr) max-content;
+  column-gap: var(--pd-s2);
+  row-gap: var(--pd-s2);
+  padding: var(--pd-s3) var(--pd-s4);
+}
+
+.sicon {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--c) 14%, var(--nt-group));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent);
+}
+
+.sname {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.4;
+  color: var(--pd-muted);
+}
+
+.sword {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.4;
+  color: var(--pd-ink);
+}
+
+/* Care actions are the three big keycaps on the console: same inverse surface,
+   primary foot, and one small status-coloured badge for identity. */
+.care {
+  gap: var(--pd-s1);
+  min-height: 76px;
+  padding: var(--pd-s3) var(--pd-s2) var(--pd-s2);
+  border-radius: var(--pd-radius-button);
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+  box-shadow: var(--pd-shadow-console);
+}
+
+.care:not(:disabled):hover {
+  background: var(--nt-primary);
+  color: var(--nt-on-primary);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--nt-primary) 55%, var(--pd-console-bg));
+}
+
+.care:not(:disabled):hover .csub {
+  color: color-mix(in srgb, var(--nt-on-primary) 78%, transparent);
+}
+
+.care:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--nt-primary);
+}
+
+.care:disabled {
+  background: var(--nt-surface-container);
+  color: var(--pd-muted);
+  box-shadow: inset 0 0 0 1px var(--pd-line);
+}
+
+.care .cico {
+  width: 26px;
+  height: 26px;
+  padding: var(--pd-s1);
+  margin-bottom: 1px;
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--c) 14%, var(--nt-surface-container));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent);
+}
+
+.care .clabel {
+  font-size: var(--pd-fs-body);
+  font-weight: 700;
+  line-height: 1.3;
+  color: inherit;
+}
+
+.care .csub {
+  min-height: 1.4em;
+  font-size: var(--pd-fs-meta);
+  line-height: 1.4;
+  color: var(--pd-console-muted);
+}
+
+.care:disabled .cico {
+  opacity: 0.55;
+}
+
+.care:disabled .clabel {
+  opacity: 0.72;
+}
+
+.care:disabled .csub {
+  color: var(--pd-muted);
+}
+
+/* ---------- 5 · Settings: keep the CFG anchor, put cards on the same grid ---------- */
+
+.set {
+  gap: var(--pd-s3);
+  padding: var(--pd-s5) 0 var(--pd-s5);
+}
+
+.set-item {
+  box-shadow: var(--pd-shadow-card);
+}
+
+.set-item .pad {
+  gap: var(--pd-s2);
+  padding: var(--pd-s4);
+}
+
+.set-line {
+  gap: var(--pd-s3);
+  min-height: 28px;
+}
+
+.set-title {
+  font-size: var(--pd-fs-section);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--pd-ink);
+}
+
+.set-hint {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.6;
+  color: var(--pd-muted);
+}
+
+.set-sublabel {
+  font-size: var(--pd-fs-meta);
+  color: var(--pd-muted);
+}
+
+.set-time {
+  margin-top: var(--pd-s1);
+  padding-top: var(--pd-s3);
+  border-top: 1px dashed var(--pd-line);
+}
+
+.set-privacy {
+  margin: var(--pd-s1) 0 0;
+  font-size: var(--pd-fs-meta);
+  line-height: 1.7;
+  color: var(--pd-muted);
+}
+
+.set-note {
+  color: var(--nt-warn, var(--nt-error));
+}
+
+/* ---------- 6 · Panels: cartridge header strips + paper data decks ---------- */
+
+.pn nt-card,
+.pt nt-card {
+  overflow: hidden;
+  border-radius: var(--pd-radius);
+  box-shadow: var(--pd-shadow-card);
+}
+
+/* "Up next" is a single-row console strip, so it inherits the bar itself. */
+.pn nt-card {
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+  box-shadow: var(--pd-shadow-console);
+}
+
+.pn-in {
+  padding: var(--pd-s3) var(--pd-s4);
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+}
+
+.pn-row {
+  gap: var(--pd-s3);
+}
+
+.pn-pet,
+.pt-top .pt-pet {
+  border-radius: var(--pd-radius-button);
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--nt-on-inverse-surface) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 6px 6px,
+    color-mix(in srgb, var(--nt-on-inverse-surface) 12%, var(--pd-console-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-on-inverse-surface) 24%, transparent);
+}
+
+.pn-pet:active,
+.pt-pet:active {
+  transform: translateY(1px);
+}
+
+.pn-text,
+.pt-info {
+  gap: var(--pd-s1);
+}
+
+.pn-name {
+  font-size: var(--pd-fs-section);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--pd-console-ink);
+}
+
+.pn-line {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.45;
+  color: var(--pd-console-muted);
+}
+
+/* The CTA on the dark strip uses the inverse accent, like key labels on a cartridge. */
+.pn nt-button#quick {
+  --nt-primary: var(--nt-inverse-primary);
+  --nt-on-primary: var(--nt-on-inverse-surface);
+}
+
+/* The desktop tray keeps its stats on a readable paper deck under a console strip. */
+.pt-in {
+  padding: 0;
+  background: var(--pd-paper);
+}
+
+.pt-top {
+  gap: var(--pd-s3);
+  padding: var(--pd-s3) var(--pd-s4);
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+  box-shadow: inset 0 -3px 0 var(--pd-console-accent);
+}
+
+.pt-top .pt-pet {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+}
+
+.pt-top .pt-pet canvas {
+  width: 40px;
+  height: 40px;
+}
+
+.pt-name {
+  font-size: var(--pd-fs-section);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--pd-console-ink);
+}
+
+.pt-line {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.45;
+  color: var(--pd-console-muted);
+}
+
+.pt-stats {
+  column-gap: var(--pd-s3);
+  row-gap: var(--pd-s2);
+  margin: var(--pd-s3) var(--pd-s4) var(--pd-s4);
+}
+
+.pt-sname {
+  font-size: var(--pd-fs-meta);
+  color: var(--pd-muted);
+}
+
+.pt-sword {
+  min-width: 64px;
+  font-size: var(--pd-fs-meta);
+  color: var(--pd-muted);
+}
+
+.pt-sword.low,
+.pt-segs.low + .pt-sword {
+  color: var(--nt-error);
+}
+
+.pt-in nt-button#quick {
+  display: flex;
+  margin: 0 var(--pd-s4) var(--pd-s4);
+}
+
+.dt {
+  font-size: var(--pd-fs-meta);
+  line-height: 1.6;
+  color: var(--pd-muted);
+}
+
+@media (max-width: 420px) {
+  #viewHome .head {
+    padding: var(--pd-s3);
+  }
+  #viewHome .head-row {
+    gap: var(--pd-s2);
+  }
+  #viewHome .head-row .title {
+    font-size: calc(var(--nt-font-size, 15px) * 1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .care,
+  .hatch-pack,
+  .pcard {
+    transition: none;
+  }
+}
