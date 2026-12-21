@@ -4,6 +4,7 @@ import type { Species, World } from "./species";
 import { hasSpriteFrames } from "./species";
 import type { DayPart } from "./core";
 import { drawRainlampBackdrop } from "./rainlamp-backdrop";
+import { ORIGIN_BACKDROPS } from "./origin-backdrop";
 import { LUMEN_HOLLOW_BACKDROPS } from "./lumen-hollow-backdrop";
 import { TIDELUME_BACKDROPS } from "./tidelume-backdrop";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
@@ -87,6 +88,7 @@ type LoadedFrame = {
 };
 /** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
 const POKE_IMGS: Record<string, LoadedFrame> = {};
+const ORIGIN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 const LUMEN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 const TIDELUME_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 let pokeReady: Promise<void> | null = null;
@@ -171,6 +173,11 @@ export function preloadSprites(): Promise<void> {
         POKE_IMGS[key] = { normal, sil, state, expr, stateExpr };
       })()
     );
+  }
+  for (const part of Object.keys(ORIGIN_BACKDROPS) as DayPart[]) {
+    jobs.push(loadImage(ORIGIN_BACKDROPS[part]).then((img) => {
+      ORIGIN_BACKDROP_IMGS[part] = img;
+    }));
   }
   for (const part of Object.keys(LUMEN_HOLLOW_BACKDROPS) as DayPart[]) {
     jobs.push(loadImage(LUMEN_HOLLOW_BACKDROPS[part]).then((img) => {
@@ -794,6 +801,15 @@ function drawMoon(ctx: Ctx, col: string) {
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
 export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
+  // The First Home has its own six-part sunny meadow, preloaded with the sprites above.
+  if (world === "origin") {
+    const bg = ORIGIN_BACKDROP_IMGS[part];
+    if (bg && bg.complete && bg.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bg, 0, 0, 160, 100);
+      return;
+    }
+  }
   // Lumen Hollow ships six approved 160×100 static backdrops and swaps them by local day part.
   if (world === "lumen-hollow") {
     const bg = LUMEN_BACKDROP_IMGS[part];
