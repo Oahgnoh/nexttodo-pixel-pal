@@ -92,6 +92,8 @@ const nameInput = $<HTMLInputElement>("#nameInput");
 const nameErr = $("#nameErr");
 const hatchBtn = $<HTMLElement>("#hatchBtn");
 const hatchLabel = $("#hatchLabel");
+const hatchDisclaimer = $("#hatchDisclaimer");
+const worldDisclaimer = $("#worldDisclaimer");
 
 const stage = $<HTMLCanvasElement>("#stage");
 const ctx = stage.getContext("2d")!;
@@ -1313,6 +1315,8 @@ function renderHatch() {
     ? fmt(T.hatch.introLine, { name: SPECIES[S.hatchSpecies].names[lang][0], intro: SPECIES[S.hatchSpecies].intro[lang] })
     : T.hatch.sub;
   hatchLabel.textContent = S.hatching ? T.hatch.hatching : T.hatch.confirm;
+  setText(hatchDisclaimer, T.legal.notice);
+  setText(worldDisclaimer, T.legal.notice);
   cardsEl.setAttribute("aria-label", T.hatch.welcome);
   if (!S.hatchSpecies) {
     nameInput.value = "";
@@ -2235,6 +2239,7 @@ nt.on("data", () => {
  *  rendered text, list and open overlay is filled again from the new strings without reloading. */
 function redrawForLanguage() {
   T = ui(lang);
+  setText(worldDisclaimer, T.legal.notice);
   document.documentElement.lang = lang;
   S.bubbleUntil = 0;
   S.lastLine = "";

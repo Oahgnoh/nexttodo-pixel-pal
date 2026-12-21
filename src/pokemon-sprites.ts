@@ -2,7 +2,7 @@
  * Pixel sprites of the Pokémon world: 12 frames (4 families x 3 stages), 24/28/32 px boxes.
  * Source: PokéSprite v2.7.0 (github.com/msikma/pokesprite, pokemon-gen7x/regular), then processed:
  * cropped, black outline recoloured per element, bottom-centred in the stage frame, white silhouette derived.
- * Personal use only; Pokémon characters are copyrighted by their rights holders.
+ * Non-commercial fan processing; character artwork belongs to its respective rights holders.
  */
 export const POKEMON_FAMILIES = ["bulba", "char", "squirtle", "pika"] as const;
 export type PokeSpecies = (typeof POKEMON_FAMILIES)[number];

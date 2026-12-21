@@ -2,7 +2,7 @@
  * Pixel sprites of the Pokémon Gen III world: 9 frames (3 families x 3 stages), 24/28/32 px boxes.
  * Source: PokéSprite master (github.com/msikma/pokesprite, pokemon-gen7x/regular), then processed:
  * cropped to the sprite bounds, pure-black outline recoloured per element, bottom-centred in the stage frame,
- * white silhouette derived. Personal use only; Pokémon characters are copyrighted by their rights holders.
+ * white silhouette derived. Non-commercial fan processing; character artwork belongs to its respective rights holders.
  */
 export const POKEMON3_FAMILIES = ["tree", "torc", "mudk"] as const;
 export type Poke3Species = (typeof POKEMON3_FAMILIES)[number];

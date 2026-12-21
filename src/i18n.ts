@@ -17,10 +17,10 @@ const ZH = {
     worldLabel: "选择世界包",
     worldChange: "更换世界",
     worldOrigin: "最初的小屋",
-    worldPokemon: "宝可梦一代",
-    worldPokemon2: "宝可梦二代",
-    worldPokemon3: "宝可梦三代",
-    worldPokemon4: "宝可梦四代",
+    worldPokemon: "宝可世界一",
+    worldPokemon2: "宝可世界二",
+    worldPokemon3: "宝可世界三",
+    worldPokemon4: "宝可世界四",
     worldRoco: "洛克世界",
     pickFirst: "先选一只伙伴",
     noneSelected: "还没选伙伴",
@@ -159,6 +159,9 @@ const ZH = {
     stateCorrupt: "有一部分养成数据损坏了，已尽量恢复",
     petCorrupt: "伙伴档案读不出来了，请重新选一只",
     saveFailed: "没保存上，再试一次"
+  },
+  legal: {
+    notice: "第三方世界包素材版权归原权利人所有，仅作像素画技术学习与个人娱乐。非官方产品。"
   }
 };
 
@@ -177,10 +180,10 @@ const EN: typeof ZH = {
     worldLabel: "Choose a world pack",
     worldChange: "Change world",
     worldOrigin: "The First Home",
-    worldPokemon: "Pokémon Gen I",
-    worldPokemon2: "Pokémon Gen II",
-    worldPokemon3: "Pokémon Gen III",
-    worldPokemon4: "Pokémon Gen IV",
+    worldPokemon: "Poke World I",
+    worldPokemon2: "Poke World II",
+    worldPokemon3: "Poke World III",
+    worldPokemon4: "Poke World IV",
     worldRoco: "Roco World",
     pickFirst: "Pick a companion first",
     noneSelected: "No one picked yet",
@@ -319,6 +322,9 @@ const EN: typeof ZH = {
     stateCorrupt: "Some growth data was damaged and has been restored as best it can be",
     petCorrupt: "Your pal's file couldn't be read. Please pick one again",
     saveFailed: "Couldn't save. Try again"
+  },
+  legal: {
+    notice: "Third-party world pack artwork belongs to its respective rights holders. For pixel-art study and personal, non-commercial use only. Unofficial product."
   }
 };
 

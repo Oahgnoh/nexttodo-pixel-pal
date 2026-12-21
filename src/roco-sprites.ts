@@ -2,8 +2,8 @@
  * Pixel sprites of the Roco World: 9 frames (3 families x 3 stages), 24/28/32 px boxes.
  * Artwork supplied by the user (screenshots of the game's pixel sprites), processed:
  * resampled to the logical pixel grid, background removed, colour-quantised, near-black outline recoloured
- * per element, bottom-centred in the stage frame, white silhouette derived. Personal use only; the
- * characters are copyrighted by their rights holders.
+ * per element, bottom-centred in the stage frame, white silhouette derived. Non-commercial fan
+ * processing; the characters are copyrighted by their respective rights holders.
  */
 export const ROCO_FAMILIES = ["miao", "spark", "bubbl"] as const;
 export type RocoSpecies = (typeof ROCO_FAMILIES)[number];

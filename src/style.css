@@ -2293,6 +2293,19 @@ button.codexItem:focus-visible {
   line-height: 18px;
 }
 
+/* ---- non-intrusive third-party rights / unofficial-product notice ---- */
+.legal-note {
+  margin: calc(var(--pd-space) * 0.75) var(--nt-card-margin) 0;
+  font-size: calc(var(--nt-font-size, 15px) * 0.72);
+  line-height: 1.45;
+  text-align: center;
+  color: color-mix(in srgb, var(--nt-text-variant) 78%, transparent);
+}
+.world-modal .legal-note {
+  margin: calc(var(--pd-space) * 0.75) 0 0;
+  text-align: left;
+}
+
 /* ---- current-pal portrait: nudge the sprite down to balance its top-heavy art ---- */
 #archBig.portrait.big { transform: translateY(3px); }
 

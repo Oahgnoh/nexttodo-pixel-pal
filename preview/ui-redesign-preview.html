@@ -549,7 +549,7 @@
               <div class="dex-grid" id="dexOrigin"></div>
             </div>
             <div class="dex-group">
-              <h3 data-i18n="worldPokemon">宝可梦世界</h3>
+              <h3 data-i18n="worldPokemon">宝可世界一</h3>
               <div class="dex-grid" id="dexPoke"></div>
             </div>
           </div></div>
@@ -570,7 +570,7 @@
           </div>
           <div class="mem">
             <div class="mava"><canvas class="memCanvas" data-sp="bulba" width="52" height="52"></canvas></div>
-            <div class="mbody"><div class="mname" data-i18n="m2">妙蛙种子</div><div class="mmeta" data-i18n="m2meta">来自宝可梦世界 · 毕业 2026-11-28</div><div class="mstats"><span data-i18n="historyTasks">完成待办</span><b>154</b><span data-i18n="historyDays">陪伴天数</span><b>18</b><span data-i18n="historyCare">照料</span><b>12</b></div></div>
+            <div class="mbody"><div class="mname" data-i18n="m2">妙蛙种子</div><div class="mmeta" data-i18n="m2meta">来自宝可世界一 · 毕业 2026-11-28</div><div class="mstats"><span data-i18n="historyTasks">完成待办</span><b>154</b><span data-i18n="historyDays">陪伴天数</span><b>18</b><span data-i18n="historyCare">照料</span><b>12</b></div></div>
           </div>
           <div class="mem">
             <div class="mava"><canvas class="memCanvas" data-sp="ember" width="52" height="52"></canvas></div>
@@ -590,7 +590,7 @@
           <div class="sec-title"><h2 data-i18n="pickWorld">选择世界包</h2><span class="num">WORLD</span></div>
           <div class="worldpacks">
             <button class="wpack on"><span class="wt"><span data-i18n="worldOrigin">最初的小屋</span><span class="ck">✓</span></span><span class="prevs" data-pack="origin"></span></button>
-            <button class="wpack"><span class="wt"><span data-i18n="worldPokemon">宝可梦世界</span><span class="ck">✓</span></span><span class="prevs" data-pack="pokemon"></span></button>
+            <button class="wpack"><span class="wt"><span data-i18n="worldPokemon">宝可世界一</span><span class="ck">✓</span></span><span class="prevs" data-pack="pokemon"></span></button>
           </div>
           <div class="sec-title"><h2 data-i18n="pickPal">先选一只伙伴</h2><span class="num">PICK 1</span></div>
           <div class="picks" id="picks"></div>
@@ -707,7 +707,7 @@
 	* Pixel sprites of the Pokémon world: 12 frames (4 families x 3 stages), 24/28/32 px boxes.
 	* Source: PokéSprite v2.7.0 (github.com/msikma/pokesprite, pokemon-gen7x/regular), then processed:
 	* cropped, black outline recoloured per element, bottom-centred in the stage frame, white silhouette derived.
-	* Personal use only; Pokémon characters are copyrighted by their rights holders.
+	* Non-commercial fan processing; character artwork belongs to its respective rights holders.
 	*/
 	const POKEMON_FAMILIES = [
 		"bulba",
@@ -2171,11 +2171,11 @@
     growthTitle:"成长形态",s1:"芽团",s2:"叶角兽",currentTag:"当前",lockLv:"Lv.12 解锁",
     days:"陪伴天数",done:"陪伴完成事项",careN:"累计照料次数",newPal:"养一只新伙伴",
     newPalHint:"满级毕业的伙伴会存入回忆录；确认后当前伙伴将被替换。",
-    dexTitle:"伙伴图鉴",dexCount:"2 / 7",worldOrigin:"最初的小屋",worldPokemon:"宝可梦世界",
+    dexTitle:"伙伴图鉴",dexCount:"2 / 7",worldOrigin:"最初的小屋",worldPokemon:"宝可世界一",
     historyTitle:"回忆录 · 3 位伙伴",historyHint:"图鉴记录集齐了哪些物种，回忆录记下你养过的每一只。",
     historyTasks:"完成待办",historyDays:"陪伴天数",historyCare:"照料",
     m1:"小团 · 芽团",m1meta:"来自最初的小屋 · 毕业 2026-12-10",
-    m2:"妙蛙种子",m2meta:"来自宝可梦世界 · 毕业 2026-11-28",
+    m2:"妙蛙种子",m2meta:"来自宝可世界一 · 毕业 2026-11-28",
     m3:"炭团",m3meta:"来自最初的小屋 · 毕业 2026-11-02",
     welcome:"先选一只陪你",pickWorld:"选择世界包",pickPal:"先选一只伙伴",nameLabel:"给它起个名字",
     nameHint:"1–8 个字",namePh:"留空就用它的名字",hatchBtn:"孵化",
@@ -2198,11 +2198,11 @@
     growthTitle:"Growth stages",s1:"Sprout",s2:"Leafhorn",currentTag:"Now",lockLv:"Lv.12 locked",
     days:"Days together",done:"Tasks done",careN:"Care actions",newPal:"Raise a new pal",
     newPalHint:"Graduated pals go to Memories; confirming replaces your current pal.",
-    dexTitle:"Companion dex",dexCount:"2 / 7",worldOrigin:"The First Home",worldPokemon:"Pokémon World",
+    dexTitle:"Companion dex",dexCount:"2 / 7",worldOrigin:"The First Home",worldPokemon:"Poke World I",
     historyTitle:"Memories · 3 pals",historyHint:"The dex tracks which species you've graduated; Memories keeps every pal you've raised.",
     historyTasks:"Tasks",historyDays:"Days",historyCare:"Care",
     m1:"Sprout · Sprout",m1meta:"From The First Home · Grad. 2026-12-10",
-    m2:"Bulbasaur",m2meta:"From Pokémon World · Grad. 2026-11-28",
+    m2:"Bulbasaur",m2meta:"From Poke World I · Grad. 2026-11-28",
     m3:"Ember",m3meta:"From The First Home · Grad. 2026-11-02",
     welcome:"Pick one to stay with you",pickWorld:"Choose a world pack",pickPal:"Pick a companion first",
     nameLabel:"Give it a name",nameHint:"1–8 characters",namePh:"Leave blank to use its own name",hatchBtn:"Hatch",
