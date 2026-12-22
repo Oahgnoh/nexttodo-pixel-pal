@@ -35,10 +35,6 @@
   flex-direction: column;
 }
 
-/* While the inline heading is being renamed, give the page enough tail room for the browser to
-   roll the field up above the soft keyboard. The space disappears as soon as editing ends. */
-#viewHatch.editing-name { padding-bottom: 300px; }
-
 #viewHatch .brandbar {
   flex: 0 0 auto;
   margin: 0;

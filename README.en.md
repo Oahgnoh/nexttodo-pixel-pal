@@ -4,7 +4,9 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
-> **v2.24.0**: Rename your pal directly on the hatch screen: when the keyboard opens, the inline name stays above it instead of being pushed to the bottom. The growth archive's "Current pal / Dex / Memories" tabs now sit in their own fixed header while only the pane below scrolls, so neither the dex nor memories shift as you scroll and each tab starts at the top. The header paints no extra background, so it stays part of the current theme surface. Everything else is unchanged.
+> **v2.24.1**: Reverted the keyboard-follow rename behaviour added in v2.24.0; renaming on the hatch screen works as it did in v2.23.0 again, without the page scrolling itself when the keyboard opens. The growth archive's fixed header, independent scrolling pane and theme-following background are kept.
+
+> **v2.24.0**: The growth archive's "Current pal / Dex / Memories" tabs now sit in their own fixed header while only the pane below scrolls, so neither the dex nor memories shift as you scroll and each tab starts at the top. The header paints no extra background, so it stays part of the current theme surface. Everything else is unchanged. The keyboard-follow rename behaviour originally added in v2.24.0 was reverted in v2.24.1.
 
 > **v2.23.0**: The den and the growth archive are steadier. Coming back from another page now gets one greeting instead of two; the "Current pal / Dex / Memories" tabs in the growth archive move as one solid sticky header, so scrolling the dex or memories no longer makes them jump. The world picker is now a NextTodo-style bottom sheet: it stays on the same page, has no close button, and can be pulled down by its top handle. The hatch subtitle is one sentence, and you can rename your pal right in its heading; the separate name field at the bottom is gone. The third-party notice moved to the bottom of the world sheet. Worlds, pals, growth numbers, saves and backdrops are unchanged.
 

@@ -1481,35 +1481,6 @@ function fitNameInput() {
   nameInput.style.width = `${Math.ceil(Math.max(minimum, measured + 4))}px`;
 }
 
-let nameRevealFrame = 0;
-
-/** Keep the inline name field above the soft keyboard instead of leaving it parked at the bottom. */
-function placeNameEditor() {
-  cancelAnimationFrame(nameRevealFrame);
-  nameRevealFrame = requestAnimationFrame(() => {
-    if (document.activeElement !== nameInput || viewHatch.hidden) return;
-    const vv = window.visualViewport;
-    const visibleHeight = vv ? vv.height : window.innerHeight;
-    const rect = nameInput.getBoundingClientRect();
-    const anchor = rect.top - (vv ? vv.offsetTop : 0) + rect.height / 2;
-    const target = Math.max(36, visibleHeight * 0.3);
-    const delta = anchor - target;
-    if (Math.abs(delta) > 4) window.scrollBy({ top: delta, behavior: "auto" });
-  });
-}
-
-function beginNameEdit() {
-  if (viewHatch.hidden) return;
-  viewHatch.classList.add("editing-name");
-  placeNameEditor();
-}
-
-function endNameEdit() {
-  viewHatch.classList.remove("editing-name");
-  cancelAnimationFrame(nameRevealFrame);
-  if (!viewHatch.hidden) window.scrollTo({ top: 0, behavior: "auto" });
-}
-
 function refreshHatchLabel() {
   fitNameInput();
   if (!S.hatchSpecies) {
@@ -1608,8 +1579,6 @@ function renderHatch() {
 
 function showHatch() {
   closeWorldSheet(false);
-  viewHatch.classList.remove("editing-name");
-  cancelAnimationFrame(nameRevealFrame);
   S.view = "hatch";
   window.scrollTo(0, 0);
   renderHatch();
@@ -2314,14 +2283,6 @@ nameInput.addEventListener("input", () => {
   S.nameTouched = true;
   setNameError(nameError());
   refreshHatchLabel();
-});
-nameInput.addEventListener("focus", beginNameEdit);
-nameInput.addEventListener("blur", endNameEdit);
-window.addEventListener("resize", () => {
-  if (document.activeElement === nameInput) placeNameEditor();
-});
-window.visualViewport?.addEventListener("resize", () => {
-  if (document.activeElement === nameInput) placeNameEditor();
 });
 nameInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing) {
