@@ -4,11 +4,13 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.21.0**: The hatch flow is now one page for the world and one for the pal. Worlds only show their first-meeting forms, and each cover shows just the three first pals; later forms and names stay out of the hatch flow and wait to be unlocked in the dex. The four Poke World packs are now one "Poke World" with 13 pals, led by Bulbasaur, Charmander and Squirtle; Roco World's cover now shows Miao, Spark and Bubble. Five worlds and 28 pals in all; growth rules, existing saves and backdrops are unchanged.
+
 > **v2.20.0**: Roco World gains three new families of three. Water: Panshell → Clackshell → Bubblehelm. Ghost: Conetail → Lilybell → Bloomgazelle, and Wispcap → Phantcap → Umbralume. Each of the nine supplied pictures was restored pixel by pixel into a clean transparent frame at 24 / 28 / 32 px, with full Chinese and English introductions, dialogue, dex entries and hatch cards. The roster is now 28 species, and Roco World grows from three to six.
 
 ## How to use
 
-- **Pick a pal**: choose a world pack on the hatch page, then a companion and a name. Three original worlds each have three: The First Home, Rainlamp and Windloom. Poke World and Roco World are also here; Roco World now has six, including the new shell, sheep and mushroom families.
+- **Pick a pal**: choose a world first on the hatch page, then your first-meeting companion and a name. There are five worlds: three original worlds of three (The First Home, Rainlamp and Windloom), the merged Poke World with 13 pals, and Roco World with 6. The hatch page only shows first forms; later looks and names wait for you to unlock in the dex.
 - **Grow together**: each finished task gives +10 XP. Feed gives +30 satiety, Play +25 mood and Clean +40 cleanliness, plus +5 XP each; every care action has its own cooldown and daily limit. Stats never drop below 20, and nothing bad happens if you forget.
 - **Evolve and graduate**: Lv.5 evolves to the middle form; Lv.12 reaches the final form and **graduates with a gold frame**. Gold graduates are saved to Memories, and reaching max level plays a short evolution-and-graduation scene.
 - **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 28 species to become a Dex Master.
@@ -42,5 +44,5 @@ Every original companion's type tag is a **single Chinese character**, checked b
 
 - Plugin code: MIT License.
 - Companion artwork and backdrops in the three original worlds (The First Home, Rainlamp and Windloom) were drawn for this project and ship under the same MIT License.
-- Character artwork in the third-party world packs (Poke World I–IV and Roco World) belongs to its rights holders. Cropping, pixel-grid restoration, background removal, outline recolouring and framing here are technical processing only, not a claim of rights or a grant of authorisation.
+- Character artwork in the third-party world packs (Poke World and Roco World) belongs to its rights holders. Cropping, pixel-grid restoration, background removal, outline recolouring and framing here are technical processing only, not a claim of rights or a grant of authorisation.
 - This is a non-commercial, fan-made open-source project. Rights holders may request removal via [GitHub Issues](https://github.com/Oahgnoh/nexttodo-pixel-pal/issues); we will act within 48 hours.

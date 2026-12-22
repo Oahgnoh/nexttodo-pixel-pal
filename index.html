@@ -6,41 +6,66 @@
   <body>
     <main id="app" class="shell">
       <!-- 孵化引导 -->
-      <section id="viewHatch" class="view hatch" hidden>
-        <header class="brandbar">
-          <span class="cart" aria-hidden="true"></span>
-          <div class="b-id">
-            <span class="b-name" id="hatchBrandName"></span>
-            <span class="b-tag" id="hatchBrandTag"></span>
+      <section id="viewHatch" class="view hatch hflow" hidden>
+        <div class="h-shell">
+          <header class="h-top">
+            <button id="hatchBack" class="h-icon" type="button" aria-label=""><span aria-hidden="true">←</span></button>
+            <span id="hatchTopTitle" class="h-top-title"></span>
+            <span class="h-new" aria-hidden="true">NEW GAME</span>
+          </header>
+          <div id="hatchWorldPane" class="h-pane">
+            <div class="h-intro">
+              <p id="hatchWorldKicker" class="h-kicker"></p>
+              <h1 id="hatchWorldTitle" class="h-title"></h1>
+              <p id="hatchWorldSub" class="h-sub"></p>
+            </div>
+            <div id="hatchWorldGroups" class="h-world-groups"></div>
+            <p id="hatchWhisper" class="h-whisper"></p>
+            <footer class="h-dock">
+              <div class="h-dock-copy">
+                <span id="hatchDockLabel" class="h-dock-label"></span>
+                <strong id="hatchDockValue" class="h-dock-value"></strong>
+                <span id="hatchDockSub" class="h-dock-sub"></span>
+              </div>
+              <nt-button id="hatchNext" class="h-go"><span id="hatchNextLabel"></span><span aria-hidden="true">→</span></nt-button>
+            </footer>
           </div>
-          <span class="b-right">NEW GAME</span>
-        </header>
-        <div class="hatch-copy">
-          <h1 id="hatchTitle" class="title"></h1>
-          <p id="hatchSub" class="sub"></p>
-        </div>
-        <!-- 控制行：世界按钮 + 简化名字输入框 -->
-        <div class="hatch-controls">
-          <nt-button id="worldBtn" variant="tonal" aria-haspopup="dialog" aria-expanded="false">
-            <span id="worldBtnName"></span>
-            <span class="caret" aria-hidden="true">▾</span>
-          </nt-button>
-          <div class="name-field">
-            <input id="nameInput" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
-            <small id="nameErr" class="err" role="alert"></small>
+          <div id="hatchPetPane" class="h-pane" hidden>
+            <div class="h-intro">
+              <p id="hatchPetKicker" class="h-kicker"></p>
+              <h1 id="hatchPetTitle" class="h-title"></h1>
+              <p id="hatchPetSub" class="h-sub"></p>
+            </div>
+            <div id="cards" class="h-cards" role="radiogroup"></div>
+            <div id="hatchEmpty" class="h-empty">
+              <span class="h-empty-mark" aria-hidden="true">✦</span>
+              <p id="hatchEmptyText"></p>
+            </div>
+            <section id="hatchDetail" class="h-detail" hidden>
+              <div class="h-face">
+                <div class="h-face-art"><canvas id="hatchBig" aria-hidden="true"></canvas></div>
+                <div class="h-face-copy">
+                  <div class="h-face-name"><h2 id="hatchBigName"></h2><span id="hatchBigEn" class="h-roman"></span></div>
+                  <p id="hatchBigIntro"></p>
+                </div>
+              </div>
+              <div class="h-mystery">
+                <span class="h-mystery-mark" aria-hidden="true">?</span>
+                <div class="h-mystery-copy"><b id="hatchMysteryTitle"></b><p id="hatchMysteryText"></p></div>
+              </div>
+              <div class="h-name-field">
+                <label id="hatchNameLabel" for="nameInput" class="h-name-label"></label>
+                <input id="nameInput" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
+                <small id="nameErr" class="err" role="alert"></small>
+              </div>
+            </section>
+            <div class="h-pet-cta">
+              <p id="hatchPetFoot" class="h-footnote"></p>
+              <nt-button id="hatchBtn" disabled><span class="hatch-in"><span id="hatchLabel"></span><span aria-hidden="true">→</span></span></nt-button>
+            </div>
           </div>
+          <p id="hatchLegal" class="legal-note h-legal"></p>
         </div>
-        <!-- 宠物选择卡片 -->
-        <div id="cards" class="cards" role="radiogroup"></div>
-        <nt-button id="hatchBtn" disabled>
-          <span class="hatch-in">
-            <svg class="hatch-ico" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-              <path fill="currentColor" d="M6 1h4v1H6zM4 2h2v1H4zM10 2h2v1h-2zM3 3h2v1H3zM11 3h2v1h-2zM3 4h1v2H3zM12 4h1v2h-1zM2 6h1v5h-1zM13 6h1v5h-1zM3 11h1v2H3zM12 11h1v2h-1zM4 13h2v1H4zM10 13h2v1h-2zM6 14h4v1H6zM6 5h2v2H6zM9 5h1v1H9zM5 9h2v1H5zM9 9h2v2H9z"/>
-            </svg>
-            <span id="hatchLabel"></span>
-          </span>
-        </nt-button>
-        <p id="hatchDisclaimer" class="legal-note"></p>
       </section>
 
       <!-- 主页面 -->
@@ -182,15 +207,6 @@
           <div id="historyList" class="history-list"></div>
         </div>
       </section>
-
-      <!-- 世界选择弹层 -->
-      <div id="worldOverlay" class="modal-overlay" hidden>
-        <div class="modal-card world-modal" role="dialog" aria-modal="true" aria-labelledby="worldModalTitle">
-          <h2 id="worldModalTitle" class="modal-title"></h2>
-          <div id="hatchWorlds" class="hatch-packs" role="radiogroup"></div>
-          <p id="worldDisclaimer" class="legal-note"></p>
-        </div>
-      </div>
 
       <!-- 养新伙伴确认弹层 -->
       <div id="newPalOverlay" class="modal-overlay" hidden>

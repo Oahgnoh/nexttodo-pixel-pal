@@ -2,7 +2,7 @@
 // The rules here are the single source of truth; pages, panels and agent actions all call the same functions.
 import type { Json } from "@nexttodo/plugin";
 import type { Lang } from "./i18n";
-import { SPECIES, SPECIES_IDS, isWorld, type Species, type World } from "./species";
+import { SPECIES, SPECIES_IDS, normalizeWorld, type Species, type World } from "./species";
 
 export type CareAction = "feed" | "play" | "clean";
 export type StageNo = 1 | 2 | 3;
@@ -391,7 +391,7 @@ function parseArchiveEntry(raw: unknown, fallbackId: number): ArchiveEntry | nul
     id,
     species,
     name: typeof o.name === "string" && o.name.trim() ? o.name.slice(0, 24) : defaultName(species, "zh"),
-    world: isWorld(o.world) ? (o.world as World) : "origin",
+    world: normalizeWorld(o.world) ?? "origin",
     graduatedAt: num(o.graduatedAt, id),
     tasksDone: count(o.tasksDone),
     days: count(o.days),
@@ -440,7 +440,7 @@ function parseSettings(raw: unknown): { settings: Settings; corrupt: boolean } {
       reminderOn: o.reminderOn === true,
       reminderTime: normalizeTime(o.reminderTime),
       soundOn: o.soundOn !== false,
-      world: isWorld(o.world) ? o.world : "origin"
+      world: normalizeWorld(o.world) ?? "origin"
     },
     corrupt: false
   };
@@ -501,7 +501,7 @@ export async function readSettings(): Promise<Settings> {
 }
 
 export async function saveSettings(next: Settings): Promise<void> {
-  const value = { reminderOn: !!next.reminderOn, reminderTime: normalizeTime(next.reminderTime), soundOn: !!next.soundOn, world: isWorld(next.world) ? next.world : "origin" };
+  const value = { reminderOn: !!next.reminderOn, reminderTime: normalizeTime(next.reminderTime), soundOn: !!next.soundOn, world: normalizeWorld(next.world) ?? "origin" };
   await nt.storage.set(SETTINGS_KEY, value);
 }
 

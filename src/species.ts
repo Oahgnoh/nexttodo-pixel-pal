@@ -9,7 +9,8 @@ import { WINDLOOM_FAMILIES } from "./windloom-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
-export type World = "origin" | "rainlamp" | "windloom" | "pokemon" | "pokemon2" | "pokemon3" | "pokemon4" | "roco";
+/** Hatch worlds. The four Poke families share one world since v2.21.0; older saves map through normalizeWorld(). */
+export type World = "origin" | "rainlamp" | "windloom" | "pokemon" | "roco";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type RainId = (typeof RAINLAMP_FAMILIES)[number];
@@ -51,18 +52,25 @@ export interface SpeciesInfo {
 }
 
 // Original world packs always come before third-party packs.
-export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "pokemon", "pokemon2", "pokemon3", "pokemon4", "roco"];
+export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "pokemon", "roco"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
 export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
   windloom: [...WINDLOOM_FAMILIES],
-  pokemon: [...POKEMON_FAMILIES],
-  pokemon2: [...POKEMON2_FAMILIES],
-  pokemon3: [...POKEMON3_FAMILIES],
-  pokemon4: [...POKEMON4_FAMILIES],
+  pokemon: [...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES],
   roco: [...ROCO_FAMILIES]
+};
+
+/** The three first-meeting silhouettes shown on a world's cover and in the world picker.
+ *  Later evolutions are deliberately left for the player to discover in the dex. */
+export const WORLD_COVERS: Record<World, Species[]> = {
+  origin: [...ORIGIN_IDS],
+  rainlamp: [...RAINLAMP_FAMILIES],
+  windloom: [...WINDLOOM_FAMILIES],
+  pokemon: ["bulba", "char", "squirtle"],
+  roco: ["miao", "spark", "bubbl"]
 };
 
 /** True for species backed by embedded sprite frames (all worlds, including the original home since v2.11.0). */
@@ -80,9 +88,13 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
 }
 
 export function isWorld(v: unknown): v is World {
-  return (
-    v === "origin" || v === "rainlamp" || v === "windloom" || v === "pokemon" || v === "pokemon2" || v === "pokemon3" || v === "pokemon4" || v === "roco"
-  );
+  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "pokemon" || v === "roco";
+}
+
+/** v2.20 and earlier stored four separate Poke worlds. All map to the merged Poke World on read. */
+export function normalizeWorld(v: unknown): World | null {
+  if (v === "pokemon2" || v === "pokemon3" || v === "pokemon4") return "pokemon";
+  return isWorld(v) ? v : null;
 }
 
 export function speciesIdsForWorld(world: World): Species[] {
@@ -414,7 +426,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   chiko: {
     id: "chiko",
-    world: "pokemon2",
+    world: "pokemon",
     color: "#5FAE5C",
     tag: { zh: "草", en: "Grass" },
     names: { zh: ["菊草叶", "月桂叶", "大菊花"], en: ["Chikorita", "Bayleef", "Meganium"] },
@@ -460,7 +472,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   cynda: {
     id: "cynda",
-    world: "pokemon2",
+    world: "pokemon",
     color: "#D97B3F",
     tag: { zh: "火", en: "Fire" },
     names: { zh: ["火球鼠", "火岩鼠", "火暴兽"], en: ["Cyndaquil", "Quilava", "Typhlosion"] },
@@ -506,7 +518,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   toto: {
     id: "toto",
-    world: "pokemon2",
+    world: "pokemon",
     color: "#4A8FC7",
     tag: { zh: "水", en: "Water" },
     names: { zh: ["小锯鳄", "蓝鳄", "大力鳄"], en: ["Totodile", "Croconaw", "Feraligatr"] },
@@ -552,7 +564,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   tree: {
     id: "tree",
-    world: "pokemon3",
+    world: "pokemon",
     color: "#4E9F5A",
     tag: { zh: "草", en: "Grass" },
     names: { zh: ["木守宫", "森林蜥蜴", "蜥蜴王"], en: ["Treecko", "Grovyle", "Sceptile"] },
@@ -598,7 +610,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   torc: {
     id: "torc",
-    world: "pokemon3",
+    world: "pokemon",
     color: "#E07A3C",
     tag: { zh: "火", en: "Fire" },
     names: { zh: ["火稚鸡", "力壮鸡", "火焰鸡"], en: ["Torchic", "Combusken", "Blaziken"] },
@@ -644,7 +656,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   mudk: {
     id: "mudk",
-    world: "pokemon3",
+    world: "pokemon",
     color: "#5AA8D8",
     tag: { zh: "水", en: "Water" },
     names: { zh: ["水跃鱼", "沼跃鱼", "巨沼怪"], en: ["Mudkip", "Marshtomp", "Swampert"] },
@@ -690,7 +702,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   turt: {
     id: "turt",
-    world: "pokemon4",
+    world: "pokemon",
     color: "#62A85C",
     tag: { zh: "草", en: "Grass" },
     names: { zh: ["草苗龟", "树林龟", "土台龟"], en: ["Turtwig", "Grotle", "Torterra"] },
@@ -736,7 +748,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   chimp: {
     id: "chimp",
-    world: "pokemon4",
+    world: "pokemon",
     color: "#E27E3F",
     tag: { zh: "火", en: "Fire" },
     names: { zh: ["小火焰猴", "猛火猴", "烈焰猴"], en: ["Chimchar", "Monferno", "Infernape"] },
@@ -782,7 +794,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   },
   pipl: {
     id: "pipl",
-    world: "pokemon4",
+    world: "pokemon",
     color: "#3E88C9",
     tag: { zh: "水", en: "Water" },
     names: { zh: ["波加曼", "波皇子", "帝王拿波"], en: ["Piplup", "Prinplup", "Empoleon"] },

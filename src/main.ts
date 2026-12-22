@@ -1,6 +1,7 @@
 // 口袋小屋 · Pocket Den — main page: hatching, the stage and its interactions, care, growth archive.
 import "./style.css";
 import "./cartridge.css";
+import "./hatch.css";
 import {
   CARE_ACTIONS,
   DEFAULT_SETTINGS,
@@ -45,7 +46,7 @@ import {
 import { fmt, ui, type Lang } from "./i18n";
 import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
-import { SPECIES, SPECIES_IDS, WORLDS, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
+import { SPECIES, SPECIES_IDS, WORLD_COVERS, WORLDS, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
 import {
   STAGE_N,
   drawBackdrop,
@@ -64,7 +65,7 @@ import {
 // and checkboxes are now NextTodo's own components (v1.13.0); only the hand-drawn
 // world-pack picker card is a plain <button> that still needs the prefix.
 const webkitShim = document.createElement("style");
-webkitShim.textContent = ".hatch-pack,.care,.pcard,.codexItem{ -webkit-appearance: none; }";
+webkitShim.textContent = ".h-world,.h-card,.care,.codexItem{ -webkit-appearance: none; }";
 document.head.appendChild(webkitShim);
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
@@ -89,16 +90,40 @@ reduceQuery.addEventListener("change", () => {
 const viewHatch = $("#viewHatch");
 const viewHome = $("#viewHome");
 const viewArchive = $("#viewArchive");
-const hatchTitle = $("#hatchTitle");
-const hatchSub = $("#hatchSub");
-const hatchWorlds = $("#hatchWorlds");
+const hatchBack = $<HTMLButtonElement>("#hatchBack");
+const hatchTopTitle = $("#hatchTopTitle");
+const hatchWorldPane = $("#hatchWorldPane");
+const hatchWorldKicker = $("#hatchWorldKicker");
+const hatchWorldTitle = $("#hatchWorldTitle");
+const hatchWorldSub = $("#hatchWorldSub");
+const hatchWorldGroups = $("#hatchWorldGroups");
+const hatchWhisper = $("#hatchWhisper");
+const hatchDockLabel = $("#hatchDockLabel");
+const hatchDockValue = $("#hatchDockValue");
+const hatchDockSub = $("#hatchDockSub");
+const hatchNext = $<HTMLElement>("#hatchNext");
+const hatchNextLabel = $("#hatchNextLabel");
+const hatchPetPane = $("#hatchPetPane");
+const hatchPetKicker = $("#hatchPetKicker");
+const hatchPetTitle = $("#hatchPetTitle");
+const hatchPetSub = $("#hatchPetSub");
+const hatchEmpty = $("#hatchEmpty");
+const hatchEmptyText = $("#hatchEmptyText");
+const hatchDetail = $("#hatchDetail");
+const hatchBig = $<HTMLCanvasElement>("#hatchBig");
+const hatchBigName = $("#hatchBigName");
+const hatchBigEn = $("#hatchBigEn");
+const hatchBigIntro = $("#hatchBigIntro");
+const hatchMysteryTitle = $("#hatchMysteryTitle");
+const hatchMysteryText = $("#hatchMysteryText");
+const hatchNameLabel = $("#hatchNameLabel");
+const hatchPetFoot = $("#hatchPetFoot");
+const hatchLegal = $("#hatchLegal");
 const cardsEl = $("#cards");
 const nameInput = $<HTMLInputElement>("#nameInput");
 const nameErr = $("#nameErr");
 const hatchBtn = $<HTMLElement>("#hatchBtn");
 const hatchLabel = $("#hatchLabel");
-const hatchDisclaimer = $("#hatchDisclaimer");
-const worldDisclaimer = $("#worldDisclaimer");
 
 const stage = $<HTMLCanvasElement>("#stage");
 const ctx = stage.getContext("2d")!;
@@ -113,9 +138,7 @@ const caresEl = $("#cares");
 const openArchive = $<HTMLButtonElement>("#openArchive");
 const archiveLabel = $("#archiveLabel");
 
-// Handheld-cartridge skin: console top bars, section captions and dex meter.
-const hatchBrandName = $("#hatchBrandName");
-const hatchBrandTag = $("#hatchBrandTag");
+// Handheld-cartridge skin: section captions and dex meter.
 const statusTitle = $("#statusTitle");
 const dexProgressFill = $("#dexProgressFill");
 const dexProgressPct = $("#dexProgressPct");
@@ -123,12 +146,6 @@ const dexGoldLabel = $("#dexGoldLabel");
 const dexAward = $("#dexAward");
 const dexAwardTitle = $("#dexAwardTitle");
 const dexAwardNote = $("#dexAwardNote");
-
-// World switcher: a button that opens a modal with world cards.
-const worldBtn = $<HTMLButtonElement>("#worldBtn");
-const worldBtnName = $("#worldBtnName");
-const worldOverlay = $("#worldOverlay");
-const worldModalTitle = $("#worldModalTitle");
 
 const archBig = $<HTMLCanvasElement>("#archBig");
 const archName = $("#archName");
@@ -255,6 +272,7 @@ const S = {
   pendingDone: 0,
   pendingOffline: false,
   doneTimer: 0,
+  hatchStep: "world" as "world" | "pet",
   hatchSpecies: null as Species | null,
   nameTouched: false,
   hatching: false,
@@ -339,7 +357,6 @@ function resetToHatch(snap: Snapshot | null, now: number) {
     }
   }
   dropModalBack();
-  setHidden(worldOverlay, true);
   setHidden(confirmOverlay, true);
   setHidden(gradOverlay, true);
   setHidden(dexOverlay, true);
@@ -372,6 +389,7 @@ function resetToHatch(snap: Snapshot | null, now: number) {
   S.timeGreetedPart = "";
   S.hatchSpecies = null;
   S.nameTouched = false;
+  S.hatchStep = "world";
   showHatch();
 }
 
@@ -397,7 +415,12 @@ async function reloadReadOnly() {
     // Still on the hatch page: a world switch in the settings page swaps the cards in place.
     const worldChanged = snap.settings.world !== S.settings.world;
     applySnapshot(snap, now);
-    if (worldChanged) renderHatch();
+    if (worldChanged) {
+      S.hatchStep = "world";
+      S.hatchSpecies = null;
+      S.nameTouched = false;
+      renderHatch();
+    }
     return;
   }
   if (!S.pet) {
@@ -1146,87 +1169,117 @@ function updateHUD(now: number) {
 
 /* ---------------------------------------------------- hatching & view flow */
 
-/** A world pack card: world name + avatar previews. Driven by WORLDS so adding a future world is a
- *  data change, not a new chip in a growing horizontal bar. */
-function drawPack(w: World): HTMLButtonElement {
+/** The five hatch worlds in two editorial groups: our own three, then the two guest worlds. */
+const ORIGINAL_WORLDS: World[] = ["origin", "rainlamp", "windloom"];
+const GUEST_WORLDS: World[] = ["pokemon", "roco"];
+
+function worldName(w: World): string {
+  if (w === "origin") return T.hatch.worldOrigin;
+  if (w === "rainlamp") return T.hatch.worldRainlamp;
+  if (w === "windloom") return T.hatch.worldWindloom;
+  if (w === "roco") return T.hatch.worldRoco;
+  return T.hatch.worldPokemon;
+}
+
+function worldTag(w: World): string {
+  if (w === "origin") return T.hatch.worldTagOrigin;
+  if (w === "rainlamp") return T.hatch.worldTagRainlamp;
+  if (w === "windloom") return T.hatch.worldTagWindloom;
+  if (w === "roco") return T.hatch.worldTagRoco;
+  return T.hatch.worldTagPokemon;
+}
+
+/** A world row: three first-meeting silhouettes, the name and size, and one line of character. */
+function drawWorldRow(w: World): HTMLButtonElement {
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "hatch-pack";
+  btn.className = "h-world";
   btn.dataset.world = w;
   btn.setAttribute("role", "radio");
   const on = w === S.settings.world;
   btn.classList.toggle("on", on);
   btn.setAttribute("aria-checked", String(on));
 
-  const head = document.createElement("span");
-  head.className = "wp-head";
-  const title = document.createElement("span");
-  title.className = "wp-title";
-  title.textContent = worldName(w);
-  const check = document.createElement("span");
-  check.className = "wp-check";
-  check.textContent = "✓";
-  check.setAttribute("aria-hidden", "true");
-  head.append(title, check);
-
-  const ids = speciesIdsForWorld(w);
-  const previews = document.createElement("span");
-  previews.className = "wp-previews";
-  previews.setAttribute("aria-hidden", "true");
-  for (const sp of ids) {
+  const cover = document.createElement("span");
+  cover.className = "h-cover";
+  cover.setAttribute("aria-hidden", "true");
+  for (const sp of WORLD_COVERS[w]) {
     const cv = document.createElement("canvas");
-    cv.className = "wp-av";
+    cv.className = "h-cover-art";
+    cv.style.setProperty("--dot", SPECIES[sp].color);
     drawPortrait(cv, sp, 1, { expr: "normal" });
-    previews.appendChild(cv);
+    cover.appendChild(cv);
   }
 
-  btn.append(head, previews);
+  const copy = document.createElement("span");
+  copy.className = "h-world-copy";
+  const line = document.createElement("span");
+  line.className = "h-world-line";
+  const name = document.createElement("b");
+  name.className = "h-world-name";
+  name.textContent = worldName(w);
+  const count = document.createElement("span");
+  count.className = "h-world-count";
+  count.textContent = fmt(T.hatch.worldCount, { n: speciesIdsForWorld(w).length });
+  line.append(name, count);
+  const desc = document.createElement("span");
+  desc.className = "h-world-desc";
+  desc.textContent = worldTag(w);
+  copy.append(line, desc);
+
+  const radio = document.createElement("span");
+  radio.className = "h-radio";
+  radio.setAttribute("aria-hidden", "true");
+  radio.textContent = "✓";
+
+  btn.append(cover, copy, radio);
   btn.addEventListener("click", () => selectPack(w));
   return btn;
 }
 
-function worldName(w: World): string {
-  if (w === "origin") return T.hatch.worldOrigin;
-  if (w === "rainlamp") return T.hatch.worldRainlamp;
-  if (w === "windloom") return T.hatch.worldWindloom;
-  if (w === "pokemon2") return T.hatch.worldPokemon2;
-  if (w === "pokemon3") return T.hatch.worldPokemon3;
-  if (w === "pokemon4") return T.hatch.worldPokemon4;
-  if (w === "roco") return T.hatch.worldRoco;
-  return T.hatch.worldPokemon;
-}
+function renderWorldStep() {
+  hatchWorldKicker.textContent = T.hatch.worldEyebrow;
+  hatchWorldTitle.textContent = T.hatch.worldTitle;
+  hatchWorldSub.textContent = T.hatch.worldSub;
+  hatchWhisper.textContent = T.hatch.worldWhisper;
+  hatchWorldGroups.setAttribute("aria-label", T.hatch.worldLabel);
 
-function refreshWorldBtn() {
-  worldBtnName.textContent = worldName(S.settings.world);
-  worldBtn.setAttribute("aria-label", `${T.hatch.worldChange}：${worldName(S.settings.world)}`);
-}
-
-function openWorldModal() {
-  if (S.hatching) return;
-  worldModalTitle.textContent = T.hatch.worldLabel;
-  setHidden(worldOverlay, false);
-  worldBtn.setAttribute("aria-expanded", "true");
-  pushModalBack(closeWorldModal, T.hatch.worldLabel);
-  const on = hatchWorlds.querySelector<HTMLElement>('.hatch-pack[aria-checked="true"]') ?? hatchWorlds.querySelector<HTMLElement>(".hatch-pack");
-  on?.focus({ preventScroll: true });
-}
-
-function closeWorldModal() {
-  dropModalBack();
-  setHidden(worldOverlay, true);
-  worldBtn.setAttribute("aria-expanded", "false");
-  if (S.view === "hatch" && !S.hatching) worldBtn.focus({ preventScroll: true });
-}
-
-function selectPack(w: World) {
-  if (S.hatching) return;
-  // Picking a pack is the confirmation: picking the current one simply closes the chooser.
-  if (w === S.settings.world) {
-    closeWorldModal();
-    return;
+  const groups: HTMLDivElement[] = [];
+  for (const [label, worlds] of [
+    [T.hatch.worldGroupOriginal, ORIGINAL_WORLDS],
+    [T.hatch.worldGroupGuest, GUEST_WORLDS]
+  ] as [string, World[]][]) {
+    const group = document.createElement("div");
+    group.className = "h-group";
+    const head = document.createElement("div");
+    head.className = "h-group-head";
+    const name = document.createElement("span");
+    name.className = "h-group-label";
+    name.textContent = label;
+    const rule = document.createElement("i");
+    rule.setAttribute("aria-hidden", "true");
+    const number = document.createElement("span");
+    number.className = "h-group-count";
+    number.textContent = String(worlds.length).padStart(2, "0");
+    head.append(name, rule, number);
+    group.append(head, ...worlds.map(drawWorldRow));
+    groups.push(group);
   }
+  hatchWorldGroups.replaceChildren(...groups);
+
+  hatchWorldPane.dataset.world = S.settings.world;
+  hatchDockLabel.textContent = T.hatch.worldDockLabel;
+  hatchDockValue.textContent = worldName(S.settings.world);
+  hatchDockSub.textContent = fmt(T.hatch.worldDockSub, { n: speciesIdsForWorld(S.settings.world).length });
+  hatchNextLabel.textContent = T.hatch.worldNext;
+  hatchNext.toggleAttribute("disabled", S.hatching);
+}
+
+/** Choosing a world persists it as the hatch-time setting; the current companion is never moved. */
+function selectPack(w: World) {
+  if (S.hatching || w === S.settings.world) return;
   const prev = S.settings;
-  S.settings = { ...S.settings, world: w };
+  S.settings = { ...prev, world: w };
   S.hatchSpecies = null;
   S.nameTouched = false;
   void saveSettings(S.settings).catch(() => {
@@ -1235,65 +1288,123 @@ function selectPack(w: World) {
     renderHatch();
   });
   renderHatch();
-  closeWorldModal();
+  hatchWorldGroups.querySelector<HTMLElement>(`.h-world[data-world="${w}"]`)?.focus({ preventScroll: true });
 }
 
-function drawHatchCard(sp: Species, i: number): HTMLButtonElement {
+/** A thin companion card: first-meeting portrait, name and element only. Later forms stay in the dex. */
+function drawHatchCard(sp: Species): HTMLButtonElement {
   const info = SPECIES[sp];
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "pcard";
+  btn.className = "h-card";
   btn.dataset.sp = sp;
   btn.setAttribute("role", "radio");
   btn.setAttribute("aria-checked", "false");
   btn.style.setProperty("--dot", info.color);
 
-  const tag = document.createElement("span");
-  tag.className = "ptag";
-  tag.textContent = info.tag[lang];
+  if (isGraduated(S.dex, sp)) {
+    const star = document.createElement("span");
+    star.className = "h-card-star";
+    star.textContent = "★";
+    star.setAttribute("aria-hidden", "true");
+    btn.appendChild(star);
+  }
 
   const portrait = document.createElement("canvas");
-  portrait.className = "pportrait";
+  portrait.className = "h-card-art";
   portrait.setAttribute("aria-hidden", "true");
   drawPortrait(portrait, sp, 1, { expr: "normal" });
 
   const name = document.createElement("span");
-  name.className = "pname";
+  name.className = "h-card-name";
   name.textContent = info.names[lang][0];
 
-  const stages = document.createElement("span");
-  stages.className = "pstages";
-  ([2, 3] as Stage[]).forEach((st) => {
-    const row = document.createElement("span");
-    row.className = "pstage";
-    const sil = document.createElement("canvas");
-    sil.setAttribute("aria-hidden", "true");
-    drawPortrait(sil, sp, st, { sil: true, expr: "happy" });
-    sil.classList.add("sil");
-    const label = document.createElement("span");
-    label.textContent = `Lv.${st === 2 ? 5 : 12}`;
-    const nm = document.createElement("b");
-    nm.textContent = info.names[lang][st - 1];
-    row.append(sil, label, nm);
-    stages.appendChild(row);
+  const tag = document.createElement("span");
+  tag.className = "h-card-tag";
+  const dot = document.createElement("i");
+  dot.style.background = info.color;
+  dot.setAttribute("aria-hidden", "true");
+  tag.append(dot, document.createTextNode(info.tag[lang]));
+
+  btn.append(portrait, name, tag);
+  btn.addEventListener("click", () => {
+    selectHatch(sp);
+    revealHatchDetail();
   });
-
-  const check = document.createElement("span");
-  check.className = "pcheck";
-  check.textContent = "✓";
-  check.setAttribute("aria-hidden", "true");
-
-  btn.append(check, tag, portrait, name, stages);
-
-  if (isGraduated(S.dex, sp)) {
-    const badge = document.createElement("span");
-    badge.className = "pgrad";
-    badge.textContent = "★ " + T.home.codexGrad;
-    btn.appendChild(badge);
-  }
-  btn.addEventListener("click", () => selectHatch(sp));
-  void i;
   return btn;
+}
+
+function refreshHatchLabel() {
+  if (!S.hatchSpecies) {
+    hatchLabel.textContent = T.hatch.pickFirst;
+    hatchBtn.toggleAttribute("disabled", true);
+    return;
+  }
+  const name = nameInput.value.trim() || SPECIES[S.hatchSpecies].names[lang][0];
+  hatchLabel.textContent = S.hatching ? T.hatch.hatching : fmt(T.hatch.confirm, { name });
+  hatchBtn.toggleAttribute("disabled", S.hatching);
+}
+
+/** Only the current portrait and the invitation to name it. No stage track, no later names. */
+function refreshHatchSelection() {
+  for (const card of Array.from(cardsEl.children) as HTMLElement[]) {
+    const on = card.dataset.sp === S.hatchSpecies;
+    card.classList.toggle("on", on);
+    card.setAttribute("aria-checked", String(on));
+  }
+  cardsEl.classList.remove("need");
+  nameErr.textContent = "";
+  const sp = S.hatchSpecies;
+  if (!sp) {
+    hatchPetPane.style.removeProperty("--pc");
+    setHidden(hatchDetail, true);
+    setHidden(hatchEmpty, false);
+    refreshHatchLabel();
+    return;
+  }
+  hatchPetPane.style.setProperty("--pc", SPECIES[sp].color);
+  setHidden(hatchDetail, false);
+  setHidden(hatchEmpty, true);
+  const info = SPECIES[sp];
+  drawPortrait(hatchBig, sp, 1, { expr: "normal" });
+  hatchBigName.textContent = info.names[lang][0];
+  const roman = lang === "zh" ? info.names.en[0] : "";
+  hatchBigEn.textContent = roman;
+  hatchBigEn.hidden = !roman;
+  hatchBigIntro.textContent = info.intro[lang];
+  hatchMysteryTitle.textContent = T.hatch.petMysteryTitle;
+  hatchMysteryText.textContent = T.hatch.petMysteryText;
+  hatchNameLabel.textContent = T.hatch.nameLabel;
+  refreshHatchLabel();
+}
+
+function renderPetStep() {
+  const ids = speciesIdsForWorld(S.settings.world);
+  if (S.hatchSpecies && !ids.includes(S.hatchSpecies)) {
+    S.hatchSpecies = null;
+    S.nameTouched = false;
+  }
+  hatchPetKicker.textContent = T.hatch.petEyebrow;
+  hatchPetTitle.textContent = T.hatch.petTitle;
+  hatchPetSub.textContent = T.hatch.petSub;
+  hatchEmptyText.textContent = T.hatch.petEmpty;
+  hatchPetFoot.textContent = T.hatch.petFoot;
+  hatchNameLabel.textContent = T.hatch.nameLabel;
+  hatchMysteryTitle.textContent = T.hatch.petMysteryTitle;
+  hatchMysteryText.textContent = T.hatch.petMysteryText;
+  nameInput.placeholder = T.hatch.namePlaceholder;
+  nameInput.disabled = S.hatching;
+  cardsEl.setAttribute("aria-label", T.hatch.petTitle);
+  cardsEl.dataset.count = String(ids.length);
+  cardsEl.replaceChildren(...ids.map(drawHatchCard));
+  if (!S.hatchSpecies) {
+    nameInput.value = "";
+    S.nameTouched = false;
+  } else {
+    const def = SPECIES[S.hatchSpecies].names[lang][0];
+    nameInput.value = S.nameTouched && nameInput.value.trim() ? nameInput.value : def;
+  }
+  refreshHatchSelection();
 }
 
 function selectHatch(sp: Species) {
@@ -1305,67 +1416,47 @@ function selectHatch(sp: Species) {
     nameInput.value = SPECIES[sp].names[lang][0];
     S.nameTouched = false;
   }
-  for (const card of Array.from(cardsEl.children) as HTMLElement[]) {
-    const on = card.dataset.sp === sp;
-    card.classList.toggle("on", on);
-    card.setAttribute("aria-checked", String(on));
+  refreshHatchSelection();
+}
+
+/** On the tall Poké World grid the detail opens below the fold; bring it into view after a pick. */
+function revealHatchDetail() {
+  if (!S.hatchSpecies) return;
+  const r = hatchDetail.getBoundingClientRect();
+  if (r.bottom <= window.innerHeight - 8 && r.top >= 0) return;
+  window.scrollTo({ top: Math.max(0, r.top + window.scrollY - 12), behavior: reduceMotion ? "auto" : "smooth" });
+}
+
+function gotoHatchStep(step: "world" | "pet") {
+  if (S.hatching || S.hatchStep === step) return;
+  S.hatchStep = step;
+  renderHatch();
+  window.scrollTo(0, 0);
+  if (step === "pet") {
+    (cardsEl.querySelector<HTMLElement>(".h-card.on") ?? cardsEl.querySelector<HTMLElement>(".h-card"))?.focus({ preventScroll: true });
+  } else {
+    hatchWorldGroups.querySelector<HTMLElement>('.h-world[aria-checked="true"]')?.focus({ preventScroll: true });
   }
-  cardsEl.classList.remove("need");
-  nameErr.textContent = "";
-  hatchSub.textContent = fmt(T.hatch.introLine, { name: SPECIES[sp].names[lang][0], intro: SPECIES[sp].intro[lang] });
-  hatchBtn.toggleAttribute("disabled", false);
 }
 
 function renderHatch() {
   T = ui(lang);
-  const ids = [...speciesIdsForWorld(S.settings.world)].sort((a, b) => {
-    const ga = isGraduated(S.dex, a) ? 1 : 0;
-    const gb = isGraduated(S.dex, b) ? 1 : 0;
-    return ga - gb;
-  });
-  if (S.hatchSpecies && !ids.includes(S.hatchSpecies)) {
-    S.hatchSpecies = null;
-    S.nameTouched = false;
-  }
   setHidden(viewHome, true);
   setHidden(viewArchive, true);
   setHidden(viewHatch, false);
-  hatchBrandName.textContent = T.appName;
-  hatchBrandTag.textContent = T.tag;
-  hatchTitle.textContent = T.hatch.welcome;
-  refreshWorldBtn();
-  worldModalTitle.textContent = T.hatch.worldLabel;
-  hatchWorlds.setAttribute("aria-label", T.hatch.worldLabel);
-  hatchWorlds.replaceChildren(...WORLDS.map((w) => drawPack(w)));
-  hatchSub.textContent = S.hatchSpecies
-    ? fmt(T.hatch.introLine, { name: SPECIES[S.hatchSpecies].names[lang][0], intro: SPECIES[S.hatchSpecies].intro[lang] })
-    : T.hatch.sub;
-  hatchLabel.textContent = S.hatching ? T.hatch.hatching : T.hatch.confirm;
-  setText(hatchDisclaimer, T.legal.notice);
-  setText(worldDisclaimer, T.legal.notice);
-  cardsEl.setAttribute("aria-label", T.hatch.welcome);
-  if (!S.hatchSpecies) {
-    nameInput.value = "";
-    S.nameTouched = false;
+  viewHatch.dataset.step = S.hatchStep;
+  hatchLegal.textContent = T.legal.notice;
+  hatchBack.setAttribute("aria-label", T.hatch.back);
+  setHidden(hatchBack, S.hatchStep === "world");
+  setHidden(hatchWorldPane, S.hatchStep !== "world");
+  setHidden(hatchPetPane, S.hatchStep !== "pet");
+  if (S.hatchStep === "world") {
+    hatchTopTitle.textContent = T.hatch.worldLabel;
+    renderWorldStep();
   } else {
-    const def = SPECIES[S.hatchSpecies].names[lang][0];
-    nameInput.value = S.nameTouched && nameInput.value.trim() ? nameInput.value : def;
+    hatchTopTitle.textContent = fmt(T.hatch.petWorldLabel, { world: worldName(S.settings.world) });
+    renderPetStep();
   }
-  nameInput.placeholder = T.hatch.namePlaceholder;
-  nameInput.setAttribute("aria-label", T.hatch.nameLabel);
-  nameInput.disabled = S.hatching;
-  cardsEl.dataset.count = String(ids.length);
-  cardsEl.replaceChildren(...ids.map((sp, i) => drawHatchCard(sp, i)));
-  if (S.hatchSpecies) {
-    for (const card of Array.from(cardsEl.children) as HTMLElement[]) {
-      const on = card.dataset.sp === S.hatchSpecies;
-      card.classList.toggle("on", on);
-      card.setAttribute("aria-checked", String(on));
-    }
-  }
-  hatchBtn.toggleAttribute("disabled", S.hatching);
-  cardsEl.classList.remove("need");
-  nameErr.textContent = "";
 }
 
 function showHatch() {
@@ -2016,12 +2107,11 @@ function nameError(): string {
 async function onHatchClick() {
   if (S.hatching) return;
   if (!S.hatchSpecies) {
-    nameErr.textContent = T.hatch.pickFirst;
     cardsEl.classList.remove("need");
     // Restart the hint animation and move focus to the first choice.
     void cardsEl.offsetWidth;
     cardsEl.classList.add("need");
-    const first = cardsEl.querySelector<HTMLElement>(".pcard");
+    const first = cardsEl.querySelector<HTMLElement>(".h-card");
     if (first) first.focus({ preventScroll: false });
     return;
   }
@@ -2056,6 +2146,7 @@ async function onHatchClick() {
     S.hatching = false;
     S.nameTouched = false;
     S.hatchSpecies = null;
+    S.hatchStep = "world";
     if (backOff) {
       backOff();
       backOff = null;
@@ -2072,8 +2163,7 @@ async function onHatchClick() {
     S.hatching = false;
     toast(T.notice.saveFailed);
     nameInput.disabled = false;
-    hatchLabel.textContent = T.hatch.confirm;
-    hatchBtn.toggleAttribute("disabled", false);
+    refreshHatchSelection();
   }
 }
 
@@ -2081,6 +2171,7 @@ nameInput.addEventListener("input", () => {
   S.nameTouched = true;
   cardsEl.classList.remove("need");
   nameErr.textContent = nameError();
+  refreshHatchLabel();
 });
 nameInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing) {
@@ -2089,22 +2180,14 @@ nameInput.addEventListener("keydown", (e) => {
   }
 });
 hatchBtn.addEventListener("click", () => void onHatchClick());
-worldBtn.addEventListener("click", () => openWorldModal());
-worldOverlay.addEventListener("click", (e) => {
-  if (e.target === worldOverlay) closeWorldModal();
-});
-// World-pack choice is a hatch-time decision, remembered in settings so it persists across visits.
-hatchWorlds.addEventListener("click", (e) => {
-  const btn = (e.target as HTMLElement).closest<HTMLElement>(".hatch-pack");
-  if (!btn) return;
-  selectPack(btn.dataset.world as World);
-});
-// Arrow keys move between the three companions, as a radio group should.
+hatchNext.addEventListener("click", () => gotoHatchStep("pet"));
+hatchBack.addEventListener("click", () => gotoHatchStep("world"));
+// Arrow keys move between the companions, as a radio group should.
 cardsEl.addEventListener("keydown", (e) => {
   const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
   if (!step) return;
   e.preventDefault();
-  const cards = Array.from(cardsEl.querySelectorAll<HTMLElement>(".pcard"));
+  const cards = Array.from(cardsEl.querySelectorAll<HTMLElement>(".h-card"));
   if (!cards.length) return;
   const cur = S.hatchSpecies ? cards.findIndex((c) => c.dataset.sp === S.hatchSpecies) : -1;
   const next = cur < 0 ? cards[0] : cards[(cur + step + cards.length) % cards.length];
@@ -2281,7 +2364,6 @@ nt.on("data", () => {
  *  rendered text, list and open overlay is filled again from the new strings without reloading. */
 function redrawForLanguage() {
   T = ui(lang);
-  setText(worldDisclaimer, T.legal.notice);
   document.documentElement.lang = lang;
   S.bubbleUntil = 0;
   S.lastLine = "";
@@ -2308,10 +2390,6 @@ function redrawForLanguage() {
   }
 
   // Open overlays stay open and keep their checked/acknowledged state; only their texts are filled again.
-  if (!worldOverlay.hidden) {
-    pushModalBack(closeWorldModal, T.hatch.worldLabel);
-    hatchWorlds.querySelector<HTMLElement>('.hatch-pack[aria-checked="true"]')?.focus({ preventScroll: true });
-  }
   if (!confirmOverlay.hidden) {
     fillNewPalConfirm();
     pushModalBack(closeNewPalConfirm, T.home.confirm.title);
@@ -2422,28 +2500,25 @@ document.addEventListener("keydown", (e) => {
   } else if (!confirmOverlay.hidden) {
     e.preventDefault();
     closeNewPalConfirm();
-  } else if (!worldOverlay.hidden) {
-    e.preventDefault();
-    closeWorldModal();
-    worldBtn.focus({ preventScroll: true });
   }
 });
-for (const ov of [worldOverlay, confirmOverlay, gradOverlay, dexOverlay]) {
+for (const ov of [confirmOverlay, gradOverlay, dexOverlay]) {
   ov.addEventListener("keydown", (e) => {
     const card = ov.querySelector<HTMLElement>(".modal-card");
     if (card) trapFocus(e, card);
   });
 }
 
-// The world-pack chooser is a radio group: arrow keys move and select.
-hatchWorlds.addEventListener("keydown", (e) => {
+// The world chooser is a radio group: arrow keys move and select.
+hatchWorldGroups.addEventListener("keydown", (e) => {
   const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
   if (!step || S.hatching) return;
+  const btns = Array.from(hatchWorldGroups.querySelectorAll<HTMLElement>(".h-world"));
+  if (!btns.length) return;
   e.preventDefault();
-  const btns = Array.from(hatchWorlds.querySelectorAll<HTMLElement>(".hatch-pack"));
   const cur = btns.findIndex((b) => b.dataset.world === S.settings.world);
   const next = btns[(cur + step + btns.length) % btns.length];
-  next.click();
+  selectPack(next.dataset.world as World);
 });
 caresEl.addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-action]");
