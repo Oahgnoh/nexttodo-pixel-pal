@@ -4,6 +4,8 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.27.2**: The Up next card's portrait goes back from 56px to 48px (42px sprite). At 56px the sprite almost filled the row and drew more attention than the name and status line; at 48px a two-line status sentence (about 54px) sits level with the portrait, so the row reads evenly. Single-line cards drop from 66px to 60px tall at 380px. Longer sentences still grow the card instead of being cut: two-line Chinese is 66px, three-line English is 84px, and the longest at 320px is about 101px. The tray stays at 107px; portrait styling, level badge, copy, values and interactions are unchanged.
+
 > **v2.27.1**: The icon is back to the previous one: the pointed-ear cat-ear pocket with two square eyes and a softly rounded base. Still a single-colour `currentColor` 12×12 pixel outline that follows the current NextTodo theme automatically and appears consistently in the plugin list, page title and menus. Worlds, pals, care rules, saves and pages are unchanged.
 
 > **v2.27.0**: Pocket Den gets another new icon: the pointed-ear cat-ear pocket now has two enlarged square eyes with a small bridge between them, for a livelier, more pet-like expression. The single-colour `currentColor` glyph keeps its 12×12 pixel outline, follows the current NextTodo theme automatically, and appears consistently in the plugin list, page title and menus. Worlds, pals, care rules, saves and pages are unchanged.
