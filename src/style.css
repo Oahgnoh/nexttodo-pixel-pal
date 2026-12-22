@@ -2314,6 +2314,10 @@ button.codexItem:focus-visible {
 .cards[data-count="4"] {
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
 }
+/* Six-pick worlds wrap into two balanced rows of three instead of six narrow columns. */
+.cards[data-count="6"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .cards .pcard,
 .cards[data-count="4"] .pcard {
   gap: calc(var(--pd-space) * 0.1875);

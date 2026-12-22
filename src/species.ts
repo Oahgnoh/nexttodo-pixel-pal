@@ -1785,6 +1785,509 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     }
   },
   // <<< Windloom residents
+
+  // >>> Roco World additional residents (v2.20.0): shell / sheep / mushroom families
+  shell: {
+    id: "shell",
+    world: "roco",
+    color: "#2F8793",
+    tag: {
+      zh: "水",
+      en: "Water"
+    },
+    names: {
+      zh: [
+        "板板壳",
+        "咔咔壳",
+        "水泡壳"
+      ],
+      en: [
+        "Panshell",
+        "Clackshell",
+        "Bubblehelm"
+      ]
+    },
+    intro: {
+      zh: "平时懒洋洋地缩在壳里，却会为了朋友，借着水流挺身而出。",
+      en: "A sleepy little shell-dweller that borrows the current to stand up for its friends."
+    },
+    lines: {
+      zh: {
+        greet: [
+          "板板壳……请多关照。先让我晒会儿太阳。",
+          "你来啦？水边很凉快，一起坐会儿吧。"
+        ],
+        pat: [
+          "唔……壳被摸得暖乎乎的。",
+          "轻一点，我的触角在抖呢。",
+          "你回来啦。我数着水波等你呢。"
+        ],
+        dream: [
+          "……梦见一片慢慢摇的海草……",
+          "（缩了缩脖子）……再漂一小会儿……"
+        ],
+        lift: [
+          "哇——壳离开了地面，有点没底……",
+          "你、你抓稳一点，水会洒出来的。"
+        ],
+        drop: [
+          "咚……稳稳落进草地里了。",
+          "呼，还是脚踏实地的感觉好。"
+        ],
+        eat: [
+          "水草团子，慢慢嚼。",
+          "咬起来咔嚓咔嚓的，不错。",
+          "壳很结实，是因为每一口都认真吃。"
+        ],
+        play: [
+          "接住这朵浪花！",
+          "水泡飘起来啦——别戳破哦。",
+          "慢一点，再慢一点……嘿，抓到你啦。"
+        ],
+        clean: [
+          "冲一冲，壳纹亮得能照进水光。",
+          "凉丝丝的，尾巴上的海草也舒展开了。",
+          "干净得像刚从清晨的溪水里爬上来。"
+        ],
+        hungry: [
+          "肚子扁扁的，连壳都显得沉了。",
+          "水草……还有水草吗……"
+        ],
+        bored: [
+          "趴得壳都要长草了，陪我走走吧。",
+          "水波一直晃，你不来我就快睡着了。"
+        ],
+        dirty: [
+          "壳上糊了一层泥，好沉。",
+          "尾巴上的海草打结了，帮我理一理吧。"
+        ],
+        evolve: [
+          "壳又长厚了一圈，现在更能替你挡住水流啦。",
+          "触角更灵敏了——隔着水也能听见你叫我。"
+        ],
+        level: [
+          "好像更稳了一点。",
+          "力气大了些，壳也更亮了。"
+        ],
+        dizzy: [
+          "唔……壳里的水在打转……",
+          "眼前冒出好多泡泡，一圈又一圈……"
+        ],
+        ok: [
+          "晒着太阳，慢悠悠的，刚刚好。",
+          "壳里暖烘烘的，状态不错。"
+        ],
+        max: [
+          "满级啦。以后不管水流多急，我都挡在你前面。",
+          "谢谢你一直陪着我。这身坚硬的壳，是为你长的。"
+        ]
+      },
+      en: {
+        greet: [
+          "Panshell... pleased to meet you. Let me soak up a little sun first.",
+          "You're here? It's cool by the water—come sit with me."
+        ],
+        pat: [
+          "Mm... my shell feels all warm from your hand.",
+          "Easy there—my feelers are ticklish.",
+          "You're back. I was counting ripples while I waited."
+        ],
+        dream: [
+          "...Dreaming of a lazy sea-grass sway...",
+          "(tucks in its neck) ...Just drift a little longer..."
+        ],
+        lift: [
+          "Whoa—my shell left the ground. This feels odd...",
+          "H-hold steady, I might slosh like a bucket!"
+        ],
+        drop: [
+          "Thud... a nice, solid landing in the grass.",
+          "Phew. I like my feet on the ground."
+        ],
+        eat: [
+          "Seaweed dumplings. Nice and slow.",
+          "Crunch-crunch. Not bad at all.",
+          "A sturdy shell comes from taking every bite seriously."
+        ],
+        play: [
+          "Catch this little wave?",
+          "Watch the bubbles float—don't poke them!",
+          "Slowly now... slower... ha, caught you!"
+        ],
+        clean: [
+          "A rinse and the shell pattern shines like water.",
+          "Cool and crisp—my sea-grass tail is uncurling nicely.",
+          "Fresh as climbing out of a creek at dawn."
+        ],
+        hungry: [
+          "My tummy's flat... it makes my shell feel heavier.",
+          "Any seaweed...? Just a little...?"
+        ],
+        bored: [
+          "I've been lying here so long I might grow moss. Walk with me?",
+          "The ripples keep swinging by... if you don't come, I might just doze off."
+        ],
+        dirty: [
+          "There's mud all over my shell—so heavy.",
+          "My tail's tangled up. Could you tidy it?"
+        ],
+        evolve: [
+          "My shell's grown another layer—now I can shield you from the current.",
+          "My feelers got sharper! I can hear you call me through the water."
+        ],
+        level: [
+          "I feel a little steadier.",
+          "A bit stronger—and my shell's a bit brighter."
+        ],
+        dizzy: [
+          "Ugh... the water in my shell is swirling...",
+          "Bubbles everywhere, spinning in circles..."
+        ],
+        ok: [
+          "Basking in the sun, nice and slow. Just right.",
+          "My shell's warm and cozy. I'm doing well."
+        ],
+        max: [
+          "Maxed out! However strong the current gets, I'll stand in front of you.",
+          "Thanks for staying with me. This tough shell grew for you."
+        ]
+      }
+    }
+  },
+  sheep: {
+    id: "sheep",
+    world: "roco",
+    color: "#7C6AA6",
+    tag: {
+      zh: "幽",
+      en: "Ghost"
+    },
+    names: {
+      zh: [
+        "锥尾羊",
+        "铃兰羊",
+        "花影羚羊"
+      ],
+      en: [
+        "Conetail",
+        "Lilybell",
+        "Bloomgazelle"
+      ]
+    },
+    intro: {
+      zh: "白毛蓬松，脚步轻得像雾。角尖的蓝花到了夜里，会替它藏住力气。",
+      en: "Cloud-soft and quiet as mist. At night, the blue bloom between its horns hides a ghostly strength."
+    },
+    lines: {
+      zh: {
+        greet: [
+          "……咩。你来了。我会安静地陪着你。",
+          "（用角尖轻轻碰了碰你）……你好。"
+        ],
+        pat: [
+          "唔……毛会蓬起来的。",
+          "再轻一点……像风梳过草地那样。",
+          "你回来了。我在这里，一直都在。"
+        ],
+        dream: [
+          "……梦里有一片开满铃兰的月光……",
+          "（把脸埋进白毛里）……咩……再睡一小会儿……"
+        ],
+        lift: [
+          "呀……脚离开了草地，轻得有点不真实。",
+          "（耳朵贴下去）太高了……放我回坡上好不好？"
+        ],
+        drop: [
+          "落地轻得像一朵云。",
+          "……咩，草地的味道，安心。"
+        ],
+        eat: [
+          "铃兰花瓣上的露水，是甜的。",
+          "小口吃，不发出声音。",
+          "草坡上的三叶草，今天的特别香。"
+        ],
+        play: [
+          "来追我呀……我的蹄子没有声音的。",
+          "角尖碰一下，就算击掌啦。",
+          "风里有花的影子，你看见了吗？"
+        ],
+        clean: [
+          "月光洗过白毛，凉凉的，很舒服。",
+          "花瓣落进毛里了……帮我掸一掸吧。",
+          "现在蓬松得像傍晚刚晒过的云。"
+        ],
+        hungry: [
+          "肚子空空的……连角上的花都垂下来了。",
+          "……咩……想吃一口带露水的草。"
+        ],
+        bored: [
+          "草坡太安静了……你陪我坐一会儿吧。",
+          "角上的花开了又合，你还没来。"
+        ],
+        dirty: [
+          "白毛沾了泥……会被人笑是小花猫的。",
+          "毛结成团了，连角尖都不亮了。"
+        ],
+        evolve: [
+          "我又长大了一截，角上的花也更亮了。以后换我来护着你。",
+          "夜里的光和角上的花一起醒过来了……我的幽影之力更强了。"
+        ],
+        level: [
+          "好像能跑得更远了。",
+          "角尖更亮了，白毛也更蓬松了。"
+        ],
+        dizzy: [
+          "唔……角上的花在转……草地也在转……",
+          "眼前好多蓝花……哪一瓣才是真的……"
+        ],
+        ok: [
+          "晒着暖暖的太阳，毛软软的，一切都好。",
+          "空气里有铃兰的香味……今天很安心。"
+        ],
+        max: [
+          "满级啦……现在，再黑的夜我也能为你照亮一小片。",
+          "谢谢你一直陪着我。我的花，只开给你看。"
+        ]
+      },
+      en: {
+        greet: [
+          "...Baa. You're here. I'll keep you company, quietly.",
+          "(taps you lightly with the tip of a horn) ...Hello."
+        ],
+        pat: [
+          "Mm... my wool fluffs up when you do that.",
+          "Softer... like the wind combing through grass.",
+          "You're back. I've been right here, all along."
+        ],
+        dream: [
+          "...Dreaming of a moonlit field full of lilies...",
+          "(buries its face in its wool) ...Baa... just a few more minutes..."
+        ],
+        lift: [
+          "Oh... my hooves left the meadow. I feel weightless.",
+          "(flattens its ears) Too high... put me back on the slope, please?"
+        ],
+        drop: [
+          "A landing as light as a cloud.",
+          "...Baa. The smell of grass. That's better."
+        ],
+        eat: [
+          "Dew on lily petals tastes sweet.",
+          "Small bites. Quietly.",
+          "The clover on the slope is especially nice today."
+        ],
+        play: [
+          "Catch me... my hooves don't make a sound.",
+          "A touch of horns counts as a high five.",
+          "Do you see the flower-shadows in the wind?"
+        ],
+        clean: [
+          "Moonlight on white wool. Cool and comfortable.",
+          "Petals got tangled in my fleece... could you brush them out?",
+          "I'm as fluffy as a cloud fresh from the evening sun."
+        ],
+        hungry: [
+          "My tummy's empty... even the flower on my head is drooping.",
+          "...Baa... I'd love a mouthful of dewy grass."
+        ],
+        bored: [
+          "It's so quiet on the slope... sit with me a while?",
+          "The flower on my head has opened and closed. You haven't come yet."
+        ],
+        dirty: [
+          "I got mud on my white wool... people will call me a little muddy cat.",
+          "My fleece is clumping, and my horn tips have lost their shine."
+        ],
+        evolve: [
+          "I've grown a little more, and the blooms on my horns shine brighter. I'll protect you now.",
+          "The night-light and my horn-flowers woke together... my ghostly power is stronger now."
+        ],
+        level: [
+          "I think I can run farther now.",
+          "My horn tips shine brighter, and my wool is even fluffier."
+        ],
+        dizzy: [
+          "Ugh... the flowers on my horns are spinning... and the slope too...",
+          "So many blue blooms... which petal is real...?"
+        ],
+        ok: [
+          "Soaking up the warm sun, wool soft. All is well.",
+          "There's lily fragrance in the air... what a peaceful day."
+        ],
+        max: [
+          "Maxed out... now even the darkest night, I can light a little corner for you.",
+          "Thank you for staying with me. These flowers bloom only for you."
+        ]
+      }
+    }
+  },
+  mushroom: {
+    id: "mushroom",
+    world: "roco",
+    color: "#6454B5",
+    tag: {
+      zh: "幽",
+      en: "Ghost"
+    },
+    names: {
+      zh: [
+        "小灵菇",
+        "幻灵菇",
+        "幻影灵菇"
+      ],
+      en: [
+        "Wispcap",
+        "Phantcap",
+        "Umbralume"
+      ]
+    },
+    intro: {
+      zh: "潮湿的夜里，一点蓝光忽明忽暗。它靠路人的心事填饱肚子，可别靠得太近。",
+      en: "A little blue glow in the damp night, feeding quietly on passing feelings. Best not to lean in too close."
+    },
+    lines: {
+      zh: {
+        greet: [
+          "……嘘。别怕，我只是来看看你的心情是什么颜色。",
+          "蓝光闪两下，算是打了招呼啦。"
+        ],
+        pat: [
+          "唔，手指的温度……尝起来像刚晒过太阳的栗子。",
+          "摸伞盖可以，别摸我的荧光哦。",
+          "你来了。我等你的脚步声，等了很久。"
+        ],
+        dream: [
+          "……梦见一片长满蓝蘑菇的夜森林……",
+          "（慢悠悠地飘起来）……再睡一个梦的时间……"
+        ],
+        lift: [
+          "哎呀——脚不沾地，我本来就会飘的。",
+          "放我下来吧。不过，你的手心里好暖……"
+        ],
+        drop: [
+          "软软地落在草上。",
+          "飘着也挺好，但这里更靠近你。"
+        ],
+        eat: [
+          "一点小小的雀跃，甜丝丝的。",
+          "今天的情绪是暖的，吃得我很满足。",
+          "唔，再来一点期待吧……就一点点。"
+        ],
+        play: [
+          "来追我的荧光！",
+          "我飘高一点，再高一点——抓不到～",
+          "看，影子在和我玩。"
+        ],
+        clean: [
+          "露水从伞盖滑下来，蓝光亮了一圈。",
+          "菌丝都舒展开了，像在伸懒腰。",
+          "洗去灰尘，今晚的荧光会更有精神。"
+        ],
+        hungry: [
+          "肚子饿时，连蓝光都摇摇晃晃……",
+          "给我一小勺心情吧，什么味道都可以……"
+        ],
+        bored: [
+          "没有情绪可以尝，好无聊呀……",
+          "你发呆的时候，能不能分我一点思绪？"
+        ],
+        dirty: [
+          "伞盖上落了灰，荧光都暗了……",
+          "菌丝黏糊糊的，快给我冲一冲。"
+        ],
+        evolve: [
+          "头顶的角状突起冒出来了，我好像又长大了一点。",
+          "蓝光更清楚了……我的幽影之力变强了，别怕，我会认得出你。"
+        ],
+        level: [
+          "荧光又亮了一点点。",
+          "飘得稳了，也更能听懂你的情绪了。"
+        ],
+        dizzy: [
+          "唔……蓝光分成好多份，在眼前转圈……",
+          "是谁的心事这么吵……我头好晕……"
+        ],
+        ok: [
+          "蓝光稳稳地亮着，今天的空气很湿润，刚好。",
+          "吃得饱，睡得好，心情的颜色也很好。"
+        ],
+        max: [
+          "满级啦。以后不管多深的夜，我都给你留一盏蓝光。",
+          "谢谢你没有因为我会蛊惑人心，就离我远远的。"
+        ]
+      },
+      en: {
+        greet: [
+          "...Shh. Don't be scared. I'm only here to see what color your mood is.",
+          "Two blinks of blue light—that's hello."
+        ],
+        pat: [
+          "Mm, the warmth of your fingers... tastes like chestnuts fresh from the sun.",
+          "You can pat my cap, but not my glow.",
+          "You came. I waited a long time for your footsteps."
+        ],
+        dream: [
+          "...Dreaming of a night forest covered in blue mushrooms...",
+          "(drifts up slowly) ...One more dream's worth of sleep..."
+        ],
+        lift: [
+          "Oh—my feet don't touch the ground. I float anyway.",
+          "Put me down... though your palm is so warm..."
+        ],
+        drop: [
+          "A soft landing on the grass.",
+          "Floating is nice, but down here I'm closer to you."
+        ],
+        eat: [
+          "A tiny spark of joy. Sweet.",
+          "Today's feeling is warm. A satisfying meal.",
+          "Mm, a little more hope, please... just a nibble."
+        ],
+        play: [
+          "Try to catch my glow!",
+          "I'll float a little higher—can't reach me~",
+          "Look, my shadow is playing with me."
+        ],
+        clean: [
+          "Dew slides off my cap, and the blue light circles brighter.",
+          "My mycelium is stretching out like a long yawn.",
+          "Dust washed away—tonight my glow will be in fine form."
+        ],
+        hungry: [
+          "When I'm hungry, even my blue light flickers...",
+          "Just a teaspoon of feeling, please... any taste is fine..."
+        ],
+        bored: [
+          "There's no emotion to taste... so dull...",
+          "While you're daydreaming, could you spare a thought or two?"
+        ],
+        dirty: [
+          "Dust on my cap... my glow has gone dim...",
+          "My mycelium feels sticky. Rinse me quickly, please."
+        ],
+        evolve: [
+          "Little horn-like buds are pushing up on my head—I think I've grown again.",
+          "My blue glow is clearer... my ghostly power is stronger. Don't worry—I'll always know it's you."
+        ],
+        level: [
+          "My glow got a little brighter.",
+          "I float steadier, and I understand your feelings better."
+        ],
+        dizzy: [
+          "Ugh... my blue light splits into a dozen spinning sparks...",
+          "Whose thoughts are so loud...? My head's spinning..."
+        ],
+        ok: [
+          "My glow is steady. Today's air is nice and damp. Just right.",
+          "Well fed, well rested, and your mood is a lovely color."
+        ],
+        max: [
+          "Maxed out! However deep the night gets, I'll keep a blue light for you.",
+          "Thank you for not staying away just because my light can spellbind."
+        ]
+      }
+    }
+  },
 };
 
 export function speciesName(sp: Species, stage: 1 | 2 | 3, lang: Lang): string {

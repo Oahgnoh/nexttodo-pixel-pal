@@ -2,16 +2,16 @@
 
 [中文](README.md)
 
-A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, 25 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
+A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
-> **v2.19.0**: the three Silk-tail and three Shear-tail species of Windloom received a second art pass. Their silhouettes are cleaner, and the ear tips, crest, tail tips and wing edges were refined. The six scattered light specks now sit inside the silhouette; backdrops, values and text are unchanged.
+> **v2.20.0**: Roco World gains three new families of three. Water: Panshell → Clackshell → Bubblehelm. Ghost: Conetail → Lilybell → Bloomgazelle, and Wispcap → Phantcap → Umbralume. Each of the nine supplied pictures was restored pixel by pixel into a clean transparent frame at 24 / 28 / 32 px, with full Chinese and English introductions, dialogue, dex entries and hatch cards. The roster is now 28 species, and Roco World grows from three to six.
 
 ## How to use
 
-- **Pick a pal**: choose a world pack on the hatch page, then a companion and a name. Three original worlds each have three: The First Home, Rainlamp and Windloom. Poke World and Roco World are also here.
+- **Pick a pal**: choose a world pack on the hatch page, then a companion and a name. Three original worlds each have three: The First Home, Rainlamp and Windloom. Poke World and Roco World are also here; Roco World now has six, including the new shell, sheep and mushroom families.
 - **Grow together**: each finished task gives +10 XP. Feed gives +30 satiety, Play +25 mood and Clean +40 cleanliness, plus +5 XP each; every care action has its own cooldown and daily limit. Stats never drop below 20, and nothing bad happens if you forget.
 - **Evolve and graduate**: Lv.5 evolves to the middle form; Lv.12 reaches the final form and **graduates with a gold frame**. Gold graduates are saved to Memories, and reaching max level plays a short evolution-and-graduation scene.
-- **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 25 species to become a Dex Master.
+- **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 28 species to become a Dex Master.
 - **Raise the next one**: choose "Raise a new pal" on the Current pal tab. After you confirm, the old pal is replaced immediately and the new one starts at Lv.1; only gold graduates are kept in Memories. The dex and Memories are never cleared by raising a new pal.
 - **Your room**: the backdrop follows your local clock through six light palettes; The First Home, Rainlamp and Windloom each have their own scene. Tap, pat, pick up or put your pal down and it responds; you can also care for it from Up Next, the tray and the task detail line. Names and growth data live in NextTodo's plugin storage.
 
@@ -42,5 +42,5 @@ Every original companion's type tag is a **single Chinese character**, checked b
 
 - Plugin code: MIT License.
 - Companion artwork and backdrops in the three original worlds (The First Home, Rainlamp and Windloom) were drawn for this project and ship under the same MIT License.
-- Character artwork in the third-party world packs (Poke World I–IV and Roco World) belongs to its rights holders. Cropping, outline recolouring and framing here are technical processing only, not a claim of rights or a grant of authorisation.
+- Character artwork in the third-party world packs (Poke World I–IV and Roco World) belongs to its rights holders. Cropping, pixel-grid restoration, background removal, outline recolouring and framing here are technical processing only, not a claim of rights or a grant of authorisation.
 - This is a non-commercial, fan-made open-source project. Rights holders may request removal via [GitHub Issues](https://github.com/Oahgnoh/nexttodo-pixel-pal/issues); we will act within 48 hours.

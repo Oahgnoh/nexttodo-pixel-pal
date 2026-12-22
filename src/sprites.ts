@@ -56,6 +56,10 @@ export const PAL: Record<Species, Pal> = {
   miao: { base: "#8FBE3C", shade: "#5E8A26", outline: "#263B24", belly: "#EAF6C6", cheek: "#E87884" },
   spark: { base: "#F08A45", shade: "#C2542A", outline: "#40231A", belly: "#FBE38E", cheek: "#E85B4A" },
   bubbl: { base: "#7CC9EE", shade: "#4990D0", outline: "#1E3348", belly: "#DBF6FD", cheek: "#EF94A1" },
+  // Roco newcomers: a tide-shell trio, a quiet hill spirit trio and a glowing mushroom trio.
+  shell: { base: "#80BD97", shade: "#5BA5B3", outline: "#192F3D", belly: "#E9F5F0", cheek: "#E67D94" },
+  sheep: { base: "#FEFEFE", shade: "#D1CCD9", outline: "#1F152C", belly: "#F6F0F0", cheek: "#E78599" },
+  mushroom: { base: "#9590EF", shade: "#524D88", outline: "#1D1834", belly: "#F6F0FF", cheek: "#F07F93" },
   // Gen IV families from the fourth Pokémon world.
   turt: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   chimp: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
