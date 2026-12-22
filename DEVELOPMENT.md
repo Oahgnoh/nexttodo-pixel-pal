@@ -1,0 +1,44 @@
+# 口袋小屋 · 开发说明 / Development
+
+面向开发与维护。面向用户的说明在 [README.md](README.md) 与 [README.en.md](README.en.md)。
+
+## 安装（给测试包用）
+
+1. 在 NextTodo 的「设置 → 插件 → 添加插件 → 从文件安装」里选 `dist/plugin.zip`。
+2. 或者在「添加插件」里贴本仓库地址，安装 GitHub Release 中的版本。
+
+## 开发
+
+须安装 Node.js 22.12 或更新版本。
+
+| 命令 | 做什么 |
+|---|---|
+| `npm run dev` | 改了文件就重新打包，为 NextTodo 开发者模式提供页面 |
+| `npm run build` | 检查类型、属性标签与构建，打出 `dist/plugin.zip` |
+| `npm run check` | 检查插件包；加 `-- --strict` 时不合开发规范也算不过 |
+
+原创伙伴的属性标签统一为**单个汉字**，由 `scripts/check-species-tags.mjs` 在构建与检查前自动校验。核心数值与存档规则在 `src/core.ts`；内嵌像素帧及布景在 `src/*sprites.ts`、`src/*backdrop.ts`。
+
+### 插件卡片（v2.29.0）
+
+- 类型定义在 `node_modules/@nexttodo/plugin/types/api/types/Card.d.ts`；手写卡片在 `src/cards.ts`，卡片像素图在 `src/card-sprites.ts`，样式在根目录 `cards.css`（由 `plugin.json` 的 `cards.css` 字段引用，≤ 8 KB，只能出现宿主允许的选择器与属性，不写 `:host`、不引外链）。
+- 发布的名字是 `pet` 和 `archive`；卡片标题是「名字 · 世界名」与「成长图鉴」，长度上限分别是 20、200、12、4 KB。数据全部来自 `readSnapshot`，不新增存档键、不改数值。
+- `scheduleCards()` 会去抖 300ms，先 `nt.cards.list()` 比较，只有内容变化才写，避免写限额和 data 事件回环。可见页面（`main.ts`、`panel-next.ts`、`panel-tray.ts`）与 `background.ts` 都会调用它；任务事件、`changed`、`context`、定时器都会触发更新。
+- 宿主里每个页面是 sandbox iframe（opaque origin），各页面不能直接互通，所以靠「每次写完自己比较」与 background 的定时检查同步。
+- `nexttodo-plugin` 1.5.0 的 `build` 不会把 `plugin.json` 里 `cards.css` / `badges.css` 指向的文件拷进包里，`check --strict` 会报「cards.css ... isn't in the package」。`scripts/pack-cards.mjs` 负责把它们拷进 `dist/plugin/` 并重打 `dist/plugin.zip`；升级 SDK 后若官方已修复，可以去掉这一步。`npm run dev` 不经过该脚本。
+- README 只面向用户（`## 怎么用`、`## 设置`、`## 权限`、`## 常见问题`）；SDK 1.5 的严格检查不再允许 README 出现开发/安装/素材许可等给开发者看的二级标题和 `npm` 等命令，所以它们移到了本文件。两份 README 的 `> **vX.Y.Z**` 版本记录要同步维护。
+
+## 素材与许可
+
+- 插件代码：MIT 许可。
+- 「最初的小屋」「雨灯町」「晾云坡」三个原创世界的伙伴形象与布景为本项目原创，随项目以 MIT 许可提供。
+- 第三方世界包（宝可世界、洛克世界）的角色图像版权归对应权利人；本项目仅做裁切、逐格还原、去除背景、描边与画框统一等技术加工，不构成授权或权利主张。
+- 本项目为非商业、粉丝自用的开源作品。若权利人希望移除相关素材，请通过 [GitHub Issue](https://github.com/Oahgnoh/nexttodo-pixel-pal/issues) 联系，我们会在 48 小时内处理。
+
+## Development notes (English)
+
+Requires Node.js 22.12 or newer. `npm run build` runs the type check, the single-character species-tag check, `nexttodo-plugin build`, then `scripts/pack-cards.mjs` (which adds `cards.css` to the package while SDK 1.5.0's builder does not). `npm run check -- --strict` must report that the package can be installed without rule findings. User-facing READMEs keep only usage, settings, permissions and FAQ; development, install and asset-licence notes live here.
+
+### Plugin cards
+
+`plugin.json` requires API 1.5 and names `cards.css`. `src/cards.ts` publishes `pet` and `archive` through `nt.cards`: the pal card carries a sanitised HTML layout with the current form's sprite (24/28/32px frames, rendered at 56px) plus `title`, `value`, `text` and `progress` fallbacks used by text-only views; the archive card is a standard card. All values come from `readSnapshot`; no save keys, growth numbers, backdrops or pages changed. Writes are debounced, compared against `nt.cards.list()` and sent only when something differs. Visible frames (home, Up next, tray) and the background schedule updates on data, task events, `changed`, context changes and a one-minute tick.

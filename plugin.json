@@ -10,8 +10,8 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.28.0",
-  "api": "1.2",
+  "version": "2.29.0",
+  "api": "1.5",
   "categories": [
     "tool"
   ],
@@ -31,6 +31,9 @@
     "read",
     "notify"
   ],
+  "cards": {
+    "css": "cards.css"
+  },
   "pages": [
     {
       "id": "home",

@@ -1,5 +1,6 @@
 // Runs while NextTodo is open: keeps the daily reminder in order and answers the agent's two actions.
 import type { Json } from "@nexttodo/plugin";
+import { scheduleCards } from "./cards";
 import { MAX_LEVEL, TASK_XP, performCare, readSnapshot, threshold, type CareAction } from "./core";
 import { ui } from "./i18n";
 import { syncReminders } from "./reminders";
@@ -75,14 +76,25 @@ nt.actions.handle("care_pet", async (args): Promise<Json> => {
 });
 
 // Reminder upkeep: on start, when the app comes back to the front, when it gets back online, and once a minute.
-keepReminders();
+function keepUpToDate() {
+  keepReminders();
+  scheduleCards();
+}
+
+keepUpToDate();
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") keepReminders();
+  if (document.visibilityState === "visible") keepUpToDate();
 });
-window.addEventListener("online", keepReminders);
-window.setInterval(keepReminders, 60_000);
-nt.on("notification", keepReminders);
+window.addEventListener("online", keepUpToDate);
+window.setInterval(keepUpToDate, 60_000);
+nt.on("notification", keepUpToDate);
 nt.on("context", () => {
   // Language or theme changed: reschedule so the text follows the new language.
-  keepReminders();
+  keepUpToDate();
 });
+// Tasks finished elsewhere, or the tasks this device made while no page was open, also move the cards.
+nt.on("changed", scheduleCards);
+nt.on("task.created", scheduleCards);
+nt.on("task.completed", scheduleCards);
+nt.on("task.updated", scheduleCards);
+nt.on("task.deleted", scheduleCards);

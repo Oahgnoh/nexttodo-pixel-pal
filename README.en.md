@@ -4,6 +4,8 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 31 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.29.0**: Pocket Den plugs into NextTodo 1.5 plugin cards. It now publishes two cards: a **pal card** with the pal's name and world, current form, level, satiety / mood / cleanliness and XP progress to the next level, and a **growth archive card** with the partners lit, gold graduates and collection progress. They show up in NextTodo's plugin-card widgets (the phone widget shows the one you picked; the computer menu-bar panel and desktop widget show all cards on this device), and other plugins can embed them with `<nt-plugin-card plugin="oahgnoh/nexttodo-pixel-pal" name="pet">` or `name="archive"`. On the computer the pal card draws the current form's pixel sprite in its own HTML layout; small screens and text-only views fall back to the title, value, text and progress above. Cards are read-only views of the save: pals, numbers, saves, backdrops and existing pages are unchanged.
+
 > **v2.28.0**: Roco World gains nine more pals in three families: Wing "Snowplume → Winterquill → Galewing", Ground "Stonehide → Spikecrag → Crowncrag", and Ground "Boulderoll → Cragroll → Prismcrag". The nine supplied pictures were recovered on the 14px pixel grid, background removed, and aligned into 24 / 28 / 32px transparent frames with matching white silhouettes. Chinese and English introductions, full dialogue, dex entries and hatch cards are included. Roco World grows from 6 to 9 pals and the roster from 28 to 31; its cover still shows Miao, Spark and Bubble, and existing pals, growth values, saves and backdrops are unchanged.
 
 > **v2.27.2**: The Up next card's portrait goes back from 56px to 48px (42px sprite). At 56px the sprite almost filled the row and drew more attention than the name and status line; at 48px a two-line status sentence (about 54px) sits level with the portrait, so the row reads evenly. Single-line cards drop from 66px to 60px tall at 380px. Longer sentences still grow the card instead of being cut: two-line Chinese is 66px, three-line English is 84px, and the longest at 320px is about 101px. The tray stays at 107px; portrait styling, level badge, copy, values and interactions are unchanged.
@@ -45,32 +47,22 @@ A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and 
 - **Raise the next one**: choose "Raise a new pal" on the Current pal tab. After you confirm, the old pal is replaced immediately and the new one starts at Lv.1; only gold graduates are kept in Memories. The dex and Memories are never cleared by raising a new pal.
 - **Your room**: the backdrop follows your local clock through six light palettes; The First Home, Rainlamp and Windloom each have their own scene. Tap, pat, pick up or put your pal down and it responds; you can also care for it from Up Next, the tray and the task detail line. Names and growth data live in NextTodo's plugin storage.
 
-## Permissions and privacy
+- **Plugin cards**: NextTodo's plugin-card widget, menu-bar panel and desktop widget show two cards that keep themselves up to date: the pal card with your current pal, its three stats and XP progress, and the growth archive card with the partners lit and gold graduates. Other plugins can embed them too; on the computer the pal card draws the current form's pixel sprite.
 
-- Reads only tasks and completion records. No network, no task edits, no analytics.
-- The daily reminder is off by default. When on, it sends at most one a day at 20:00, and only on a day you have not opened the room yet.
-- Day parts are computed from the local clock only; no location access.
+## Settings
 
-## Install
+- **A daily reminder**: off by default. When on, it sends at most one notification a day, only on a day you have not opened the room yet; the default time is 20:00 and can be changed. Needs notification permission.
+- **Sound**: short 8-bit sounds for taps, eating, level-ups and evolving; can be turned off at any time.
+- **Your data**: the name, level, form and care records are kept in NextTodo's plugin data and synced with your account.
 
-1. In NextTodo, go to Settings → Plugins → Add plugin → Install from file and choose `dist/plugin.zip`.
-2. Or paste this repository's URL in Add plugin to install the version from its GitHub Release.
+## Permissions
 
-## Development
+- `read`: reads tasks and completion records to give the current pal XP when you finish a task, show how much XP is left to the next level, and update the pal cards.
+- `notify`: sends the optional daily reminder; no notification is sent unless you turn it on.
 
-Requires Node.js 22.12 or newer.
+No network, no task edits, no analytics. Day parts come from the local clock only; there is no location access.
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Rebuilds on change and serves pages for NextTodo's developer mode |
-| `npm run build` | Checks types and single-character tags, then writes `dist/plugin.zip` |
-| `npm run check` | Checks the package; add `-- --strict` to fail on guide warnings too |
+## FAQ
 
-Every original companion's type tag is a **single Chinese character**, checked by `scripts/check-species-tags.mjs` before build and check. Core numbers and saves live in `src/core.ts`; embedded sprite frames and backdrops live in `src/*sprites.ts` and `src/*backdrop.ts`.
-
-## Assets and license
-
-- Plugin code: MIT License.
-- Companion artwork and backdrops in the three original worlds (The First Home, Rainlamp and Windloom) were drawn for this project and ship under the same MIT License.
-- Character artwork in the third-party world packs (Poke World and Roco World) belongs to its rights holders. Cropping, pixel-grid restoration, background removal, outline recolouring and framing here are technical processing only, not a claim of rights or a grant of authorisation.
-- This is a non-commercial, fan-made open-source project. Rights holders may request removal via [GitHub Issues](https://github.com/Oahgnoh/nexttodo-pixel-pal/issues); we will act within 48 hours.
+- **Does changing the world pack move my current pal?** No. The yard follows the world of the pal you are raising; only welcoming a new pal changes your current companion.
+- **Do tasks finished while NextTodo was closed count?** Yes. Completed tasks that have not been claimed yet turn into XP next time you open the app.

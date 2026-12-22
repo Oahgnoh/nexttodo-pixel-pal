@@ -161,6 +161,15 @@ const ZH = {
     data: { label: "养成数据", desc: "名字、等级、形态与照料记录保存在 NextTodo 的插件数据中，随你的账号同步。" },
     privacy: "本插件只读取事项与完成记录，不联网，不修改你的事项，也不做任何统计上报。"
   },
+  cards: {
+    archiveTitle: "成长图鉴",
+    next: "还差 {n} 经验升级",
+    max: "已经满级",
+    litOne: "已点亮 {n} 位伙伴，",
+    litMany: "已点亮 {n} 位伙伴，",
+    goldOne: "金框毕业 {n} 只",
+    goldMany: "金框毕业 {n} 只"
+  },
   panel: {
     open: "口袋小屋",
     pat: "摸摸",
@@ -343,6 +352,15 @@ const EN: typeof ZH = {
     sound: { label: "Sound", desc: "Short 8-bit sounds for taps, eating, level-ups and evolving." },
     data: { label: "Your data", desc: "The name, level, form and care records are kept in NextTodo's plugin data and synced with your account." },
     privacy: "This plugin only reads your tasks and completion records. It never goes online, changes your tasks, or collects any analytics."
+  },
+  cards: {
+    archiveTitle: "Growth Archive",
+    next: "{n} XP to Lv.{lv}",
+    max: "Max level",
+    litOne: "{n} partner lit,",
+    litMany: "{n} partners lit,",
+    goldOne: "{n} gold graduate",
+    goldMany: "{n} gold graduates"
   },
   panel: {
     open: "Pocket Den",

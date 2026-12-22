@@ -43,6 +43,7 @@ import {
   type Settings,
   type Snapshot
 } from "./core";
+import { scheduleCards } from "./cards";
 import { fmt, ui, type Lang } from "./i18n";
 import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
@@ -2274,6 +2275,7 @@ async function onHatchClick() {
     playSound("tap");
     void cancelTodayReminder(now);
     void syncReminders(now, lang);
+    scheduleCards();
   } catch {
     S.hatching = false;
     toast(T.notice.saveFailed);
@@ -2374,6 +2376,7 @@ async function flushDone() {
   S.lastLevel = S.level;
   queueUnseenEvolutions();
   if (!S.evolveQueue.length && S.level > prevLevel) S.pendingLevel = S.level;
+  scheduleCards();
 }
 
 /* --------------------------------------------------------------- lifecycle */
@@ -2503,6 +2506,7 @@ nt.on("task.completed", () => {
 });
 
 nt.on("data", () => {
+  scheduleCards();
   if (!S.ready || S.hatching) return;
   void reloadReadOnly().catch(() => undefined);
 });
@@ -2567,6 +2571,7 @@ nt.on("context", () => {
   if (next === lang) return;
   lang = next;
   redrawForLanguage();
+  scheduleCards();
 });
 
 document.addEventListener("visibilitychange", () => {
@@ -2672,3 +2677,4 @@ for (const action of CARE_ACTIONS) {
 // Wait for the opened state before choosing a view: rendering hatch first paints
 // the hatch page for a frame or two before a returning owner's home is ready.
 void boot();
+scheduleCards();

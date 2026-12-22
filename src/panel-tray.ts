@@ -2,6 +2,7 @@
 import "./panel.css";
 import "./cartridge.css";
 import { MAX, MIN, STAT_KEYS, dayStr, performCare, readSnapshot, settleOnOpen, settledStats, statTier, type CareAction, type DayCare, type Pet, type Snapshot } from "./core";
+import { scheduleCards } from "./cards";
 import { fmt, ui, type Lang } from "./i18n";
 import { actionLine, patLine, quickAction, statusSentence } from "./panel-kit";
 import { SPECIES } from "./species";
@@ -118,6 +119,7 @@ async function load(first: boolean) {
     /* keep the last drawing */
   }
   render();
+  scheduleCards();
 }
 
 petBtn.addEventListener("click", () => {
@@ -139,6 +141,7 @@ quickBtn.addEventListener("click", () => {
       const res = await performCare(action, Date.now(), { lang: lang() });
       const now = Date.now();
       apply(await readSnapshot(now, lang()));
+      scheduleCards();
       if (res.ok && pet) {
         override = { text: actionLine(pet.species, lang(), action), until: nowMs() + 2400 };
         window.clearTimeout(restoreTimer);
@@ -167,7 +170,11 @@ function refreshClock() {
 }
 
 nt.on("data", () => void load(false));
-nt.on("context", () => { override = null; render(); });
+nt.on("context", () => {
+  override = null;
+  render();
+  scheduleCards();
+});
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) void load(false);
 });
