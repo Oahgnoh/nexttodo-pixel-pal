@@ -951,22 +951,39 @@ nt-button {
   margin-top: 0;
 }
 
-/* The tab strip moves as a single opaque header. Keeping the surface on the sticky wrapper avoids
-   any translucency while scrolling and leaves the host segmented control's own look intact. */
+/* The page itself never scrolls. The tabs are a normal flex header outside the scrolling pane,
+   so they stay still on every mobile browser and need no backing colour of their own: the host's
+   surface (including paper, glass and cover themes) remains visible around the segmented control. */
 #viewArchive {
-  padding-top: 0;
+  padding: 0;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0;
 }
 .arch-sticky {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  flex: none;
+  position: relative;
+  z-index: 2;
   padding: calc(var(--pd-space) * 0.625) var(--nt-card-margin) 2px;
-  background: var(--nt-surface);
 }
 #viewArchive .arch-sticky { margin-top: 0; }
 
 #viewArchive > :last-child {
   margin-bottom: 0;
+}
+
+.arch-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pd-space) * 0.75);
+  padding-bottom: var(--pd-space);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Start a new companion from the growth-file page. Quiet but tappable, sits below both panes. */
@@ -2497,19 +2514,13 @@ button.codexItem:focus-visible {
   opacity: 0.8;
 }
 
-/* Segmented archive tabs stay pinned while a long history list scrolls.
-   The host track is translucent in the glass theme, so the sticky host gets
-   its own near-opaque backing; scrolled content no longer shows through.
-   Opaque themes already paint the child track, which covers this backing. */
+/* Segmented archive tabs sit above the scrolling pane. The host segmented control keeps its
+   own theme treatment; no wrapper background is needed, so decorative page themes stay intact. */
 #archTabs {
   display: flex;
   position: static;
   margin: 0;
   border-radius: calc(var(--pd-radius-button) + 2px);
-  background: var(--nt-surface);
-  background: color-mix(in srgb, var(--nt-surface) 96%, transparent);
-  -webkit-backdrop-filter: var(--nt-card-backdrop);
-  backdrop-filter: var(--nt-card-backdrop);
 }
 
 /* The name field is a plain host text input with no skin of ours: cap its corner and keep
