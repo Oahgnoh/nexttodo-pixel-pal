@@ -2300,6 +2300,514 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
       }
     }
   },
+  // >>> Roco World winter-and-stone residents (v2.28.0): snowbird / stoneliz / boulder families
+  snowbird: {
+    id: "snowbird",
+    world: "roco",
+    color: "#5B9BD5",
+    tag: {
+      zh: "翼",
+      en: "Wing"
+    },
+    names: {
+      zh: [
+        "雪绒鸟",
+        "冬羽雀",
+        "岚鸟"
+      ],
+      en: [
+        "Snowplume",
+        "Winterquill",
+        "Galewing"
+      ]
+    },
+    intro: {
+      zh: "诞生于雪天的小鸟，浑身软绒，喜欢啄食新雪，行动轻盈迅速。",
+      en: "A little bird born on a snowy day, soft with down, fond of pecking at fresh powder, and quick and light on the wing."
+    },
+    lines: {
+      zh: {
+        greet: [
+          "啾？你就是每天陪我完成事项的人吗？我、我有点怕生……",
+          "刚下过雪，你的手心一定很暖和吧。"
+        ],
+        pat: [
+          "啾……羽毛被摸得蓬起来了。",
+          "轻一点，我头上那撮软绒最怕痒。",
+          "你回来啦。我刚刚在数窗外的雪花。"
+        ],
+        dream: [
+          "……梦见一片松松软软的新雪……",
+          "（缩成一小团）……再睡一小会儿……"
+        ],
+        lift: [
+          "哇——飞、飞起来了？",
+          "你的手好稳。从上面看，屋顶白白的。"
+        ],
+        drop: [
+          "轻轻落进草地里了。",
+          "脚踩到实地，心里也踏实了。"
+        ],
+        eat: [
+          "新雪的味道，凉凉的，甜甜的。",
+          "啾！这一小口最好吃，给你也留一点。",
+          "吃饱了，羽毛都变得亮亮的。"
+        ],
+        play: [
+          "来追我呀！看谁先跑到那棵树。",
+          "一小阵风而已，别怕，我会稳稳落回来。",
+          "啾！雪花被我啄成小星星啦。"
+        ],
+        clean: [
+          "洗得干干净净，像刚落下的一场新雪。",
+          "这儿也有、那儿也有……把细雪都梳开。",
+          "抖一抖，羽毛又轻又软了。"
+        ],
+        hungry: [
+          "啾……肚子空了，连翅膀都轻飘飘的。",
+          "有新雪吗？一小口就好。"
+        ],
+        bored: [
+          "窗外的风真安静，我们出去玩一会儿吧？",
+          "我数到一百片雪花了……你忙完了吗？"
+        ],
+        dirty: [
+          "羽毛沾了泥，飞不起来啦。",
+          "软绒打结了，能帮我梳一梳吗？"
+        ],
+        evolve: [
+          "我长高啦！羽毛也厚了，靠在一起就不怕冷。",
+          "眼睛周围多了软软的羽毛，以后换我替你挡风。",
+          "翅膀变得又硬又利，振翅能掀起好大的风！"
+        ],
+        level: [
+          "翅膀更有力气了。",
+          "好像能飞得再高一点点了。"
+        ],
+        dizzy: [
+          "啾……怎么有好多雪花在绕圈……",
+          "天旋地转了，快让我停一下……"
+        ],
+        ok: [
+          "饱饱的，暖暖的，今天状态很好。",
+          "羽毛干干爽爽，随时可以出发。"
+        ],
+        max: [
+          "雪再大我也不怕了。以后你每一次抬头，我都在风里陪着你。",
+          "谢谢你把这么怕生的小鸟带回家。现在，我能飞过整片天空了。"
+        ]
+      },
+      en: {
+        greet: [
+          "Chirp? Are you the one who finishes tasks with me every day? I-I'm a little shy...",
+          "It snowed just now. Your hands must be so warm."
+        ],
+        pat: [
+          "Chirp... my feathers puffed right up.",
+          "Easy there—the soft tuft on my head is the tickliest part.",
+          "You're back. I was counting snowflakes outside."
+        ],
+        dream: [
+          "...Dreaming of soft, fresh powder...",
+          "(curls into a tiny ball) ...Just a little longer..."
+        ],
+        lift: [
+          "Whoa—I'm f-flying?",
+          "Your hands are so steady. The roofs look so white from up here."
+        ],
+        drop: [
+          "A soft landing in the grass.",
+          "Feet on solid ground. That feels better."
+        ],
+        eat: [
+          "Fresh snow tastes cool and sweet.",
+          "Chirp! This bite's the best—I saved some for you.",
+          "All full. Even my feathers look brighter."
+        ],
+        play: [
+          "Catch me! First one to that tree wins.",
+          "It's only a little breeze. Don't worry—I'll land right back.",
+          "Chirp! I pecked the snowflake into a tiny star."
+        ],
+        clean: [
+          "Clean as a fresh fall of snow.",
+          "Here too, and there too... let's comb out every wisp of down.",
+          "One shake, and my feathers are light and soft again."
+        ],
+        hungry: [
+          "Chirp... my tummy's empty, and my wings feel all floaty.",
+          "Any fresh snow? Just a little bite."
+        ],
+        bored: [
+          "The wind outside is so quiet. Want to go play for a bit?",
+          "I counted a hundred snowflakes... are you almost done?"
+        ],
+        dirty: [
+          "There's mud on my feathers. I can't fly like this.",
+          "My down is all tangled. Could you help me comb it?"
+        ],
+        evolve: [
+          "I'm taller now! My feathers are thick, so we can keep each other warm.",
+          "Soft down rings my eyes now. From here on, I'll be the one to shield you from the wind.",
+          "My wings are hard and sharp now—one flap can stir up quite a gale!"
+        ],
+        level: [
+          "My wings feel stronger.",
+          "I think I can fly a little higher now."
+        ],
+        dizzy: [
+          "Chirp... why are all these snowflakes spinning...?",
+          "The whole sky is turning. Let me stop for a moment..."
+        ],
+        ok: [
+          "Full and warm. I feel great today.",
+          "My feathers are dry and fluffy. Ready whenever you are."
+        ],
+        max: [
+          "Even the heaviest snow doesn't scare me now. Whenever you look up, I'll be there in the wind.",
+          "Thank you for taking such a shy little bird home. Now I can fly across the whole sky."
+        ]
+      }
+    }
+  },
+  stoneliz: {
+    id: "stoneliz",
+    world: "roco",
+    color: "#7C6CC0",
+    tag: {
+      zh: "地",
+      en: "Ground"
+    },
+    names: {
+      zh: [
+        "石肤蜥",
+        "石刺蜥",
+        "石冠王蜥"
+      ],
+      en: [
+        "Stonehide",
+        "Spikecrag",
+        "Crowncrag"
+      ]
+    },
+    intro: {
+      zh: "独居在山腰，收集碎石筑巢，背上石质突起由体内生成，摩擦会变锋利。",
+      en: "A solitary hillside dweller that gathers pebbles for its nest; the stone growths on its back form from within and sharpen with friction."
+    },
+    lines: {
+      zh: {
+        greet: [
+          "……你站那儿就好。山腰很安静，我习惯一个人。",
+          "这块小石子给你。收了它，就算打过招呼了。"
+        ],
+        pat: [
+          "别碰背上的突起，还没磨好……手倒是可以。",
+          "嗯。只准摸一下。",
+          "你今天来得比风还轻。我听见了。"
+        ],
+        dream: [
+          "……巢里的碎石，被太阳晒得暖暖的……",
+          "（蜷成一团）……别滚下山坡……"
+        ],
+        lift: [
+          "喂——放我下去，爪子够不着地了。",
+          "你手心好暖……但这样很没面子。"
+        ],
+        drop: [
+          "落地，站稳。还行。",
+          "嗯，还是贴着石头的踏实。"
+        ],
+        eat: [
+          "碎石？……不是，原来是小石子饼。",
+          "咬起来咯吱咯吱的，正合我意。",
+          "吃饱了。背上的小突起好像也硬了一点。"
+        ],
+        play: [
+          "来比谁先把石子丢进那个坑。",
+          "尾巴扫过去——看，碎石排成一条线。",
+          "只陪你玩一会儿。就一会儿。"
+        ],
+        clean: [
+          "把石头缝里的灰都冲掉了，清爽。",
+          "别用力搓，刚长出来的石刺还嫩。",
+          "洗干净的硬壳，会反光的。"
+        ],
+        hungry: [
+          "肚子饿的时候，连挪一步都嫌重。",
+          "巢里没有存的石子了……有吃的吗？"
+        ],
+        bored: [
+          "山腰就这么点大，我都数完每一块石头了。",
+          "你忙你的，我看云……看了好久了。"
+        ],
+        dirty: [
+          "灰尘卡在石缝里，难受。",
+          "刚磨好的刺上沾了泥，快帮我洗洗。"
+        ],
+        evolve: [
+          "背上的尖刺更突出了，脾气……也许也急了一点。",
+          "壳又硬了一层，现在没那么容易被吓到了。",
+          "头顶的晶石亮起来了——这片山坡，交给我守着。"
+        ],
+        level: [
+          "体内好像又凝出了一小块石头。",
+          "脚步更稳了，石刺也更利了。"
+        ],
+        dizzy: [
+          "……怎么这些石头都在转……",
+          "山、山在晃……我得扶一下。"
+        ],
+        ok: [
+          "晒过太阳的石头暖烘烘的，正好。",
+          "壳很干净，刺也很利，随时能巡山。"
+        ],
+        max: [
+          "现在我全身的棘刺都像一顶王冠。不过在你面前，我还是那只爱收集碎石的小蜥蜴。",
+          "这片山地，我会守好；你，我也会护好。"
+        ]
+      },
+      en: {
+        greet: [
+          "...Just stay right there. The hillside is quiet. I'm used to being alone.",
+          "Here, this little stone is for you. Take it, and we've said hello."
+        ],
+        pat: [
+          "Don't touch the growths on my back—they're not sharpened yet... Your hand, though. That's fine.",
+          "Mm. One pat. That's all.",
+          "Your steps were lighter than the wind today. I heard them."
+        ],
+        dream: [
+          "...The pebbles in my nest are warm from the sun...",
+          "(curls into a ball) ...Don't roll down the slope..."
+        ],
+        lift: [
+          "Hey—put me down. My claws can't reach anything.",
+          "Your palms are warm... but this is very undignified."
+        ],
+        drop: [
+          "Landed. Steady. Fine.",
+          "Mm. Closer to the stone where I belong."
+        ],
+        eat: [
+          "Pebbles? ...Oh. Little stone biscuits.",
+          "Crunchy. Just the way I like it.",
+          "All full. The bumps on my back feel a little harder too."
+        ],
+        play: [
+          "Bet I can land a stone in that hollow before you.",
+          "One sweep of my tail—see? The pebbles line up neatly.",
+          "I'll play along for a little while. Just a little while."
+        ],
+        clean: [
+          "All the dust between my stones is gone. That's better.",
+          "Not so hard—the newest spikes are still tender.",
+          "A clean hard shell shines, you know."
+        ],
+        hungry: [
+          "When I'm hungry, even one step feels too heavy.",
+          "My nest has no pebbles left... Do you have anything to eat?"
+        ],
+        bored: [
+          "The hillside is only so big. I've counted every stone.",
+          "Go on with your work. I'll watch the clouds... I've been at it a while."
+        ],
+        dirty: [
+          "Dust is stuck between the stones. Uncomfortable.",
+          "Mud on my freshly sharpened spikes. Wash them, quickly."
+        ],
+        evolve: [
+          "The spikes on my back stand out more now. My temper... may have gotten a little shorter too.",
+          "Another hard layer on my shell. It takes more than that to scare me now.",
+          "The crystal on my head is glowing—leave this hillside to me."
+        ],
+        level: [
+          "I think another little stone is forming inside.",
+          "A steadier step. Sharper spikes."
+        ],
+        dizzy: [
+          "...Why is every stone spinning...?",
+          "The h-hill is swaying... I need something to lean on."
+        ],
+        ok: [
+          "The sun-warmed stone feels just right.",
+          "Clean shell, sharp spikes. Ready to patrol the ridge."
+        ],
+        max: [
+          "Now every spike on me stands like a crown. But in front of you, I'm still that little lizard collecting pebbles.",
+          "This mountain is mine to guard—and so are you."
+        ]
+      }
+    }
+  },
+  boulder: {
+    id: "boulder",
+    world: "roco",
+    color: "#6FA99A",
+    tag: {
+      zh: "地",
+      en: "Ground"
+    },
+    names: {
+      zh: [
+        "布是石",
+        "布是岩",
+        "布克棱岩"
+      ],
+      en: [
+        "Boulderoll",
+        "Cragroll",
+        "Prismcrag"
+      ]
+    },
+    intro: {
+      zh: "形似碎石团子，外壳坚硬，喜欢成群顺着山坡滚落玩耍。",
+      en: "A little dumpling of loose rock with a hard shell that loves rolling down the hillside with its friends."
+    },
+    lines: {
+      zh: {
+        greet: [
+          "咕噜噜——你好呀！我是从山坡上滚下来的。",
+          "你听，我肚子里的小石子在响，像不像在打招呼？"
+        ],
+        pat: [
+          "嘿嘿，硬壳被摸得暖暖的。",
+          "轻一点摸，我容易一路滚到坡底去。",
+          "你来啦！我刚滚完一圈回来。"
+        ],
+        dream: [
+          "……咕噜咕噜……滚进一片草地里……",
+          "（整个团子静止不动）……梦到好多小石子……"
+        ],
+        lift: [
+          "哇，离开山坡了！",
+          "你的手像一条稳稳的坡道，我可以滚一下吗？"
+        ],
+        drop: [
+          "咚——弹性不错。",
+          "落地啦！下次要滚更远一点。"
+        ],
+        eat: [
+          "啊呜——有小石子脆脆的。",
+          "外壳又结实了一点，谢谢款待！",
+          "吃饱了，滚起来更有劲。"
+        ],
+        play: [
+          "来比谁滚得远！",
+          "我先把身子缩圆——嘿，滚起来啦！",
+          "尾尖的小绿芽一甩一甩的，追我呀！"
+        ],
+        clean: [
+          "咕噜咕噜，洗得壳都发亮了。",
+          "缝里的泥冲掉了，滚起来更快啦！",
+          "洗完像刚从山泉里捞出来的石头。"
+        ],
+        hungry: [
+          "肚子咕噜噜……不是滚的，是真饿了。",
+          "壳都饿扁了……有吃的吗？"
+        ],
+        bored: [
+          "坡上安安静静的，没人跟我比滚了。",
+          "你再不来，我就要自己滚一千圈啦。"
+        ],
+        dirty: [
+          "壳上糊了泥，滚一下粘一下。",
+          "我的绿芽上都是灰，快帮我擦擦。"
+        ],
+        evolve: [
+          "我的头越来越硬了，撞到石头也不怎么疼。",
+          "身子壮了一圈，晶石也亮起来了——现在被我撞一下，可不好受哦。",
+          "没关系，我滚得慢一点，但一定能陪你走得很远。"
+        ],
+        level: [
+          "好像滚得更远了一点。",
+          "身体更结实了，晶石也更亮了。"
+        ],
+        dizzy: [
+          "咕噜咕噜咕噜……世界在转圈……",
+          "停、停不下来啦……谁来帮我踩个刹车……"
+        ],
+        ok: [
+          "外壳干干净净，心情也圆滚滚的。",
+          "吃饱睡足，今天的坡道格外顺！"
+        ],
+        max: [
+          "我变成一颗稳稳的大岩石啦！以后再猛烈的撞击，我都替你扛住。",
+          "谢谢你愿意等一颗慢吞吞的石头。你是我最想守着的人。"
+        ]
+      },
+      en: {
+        greet: [
+          "Rumble-rumble—hello! I rolled all the way down the hill to see you.",
+          "Listen! The little stones inside me rattle when I say hello."
+        ],
+        pat: [
+          "Hehe, my hard shell feels so warm.",
+          "Easy there—one little push and I'll roll all the way to the bottom.",
+          "You're here! I just got back from a roll."
+        ],
+        dream: [
+          "...Rumble, rumble... rolling into a field...",
+          "(the whole dumpling goes still) ...Dreaming of lots of little pebbles..."
+        ],
+        lift: [
+          "Whoa, off the hillside I go!",
+          "Your hands feel like a nice smooth slope. Mind if I roll down them?"
+        ],
+        drop: [
+          "Thump—nice bounce!",
+          "Touchdown! Next time I'll roll even farther."
+        ],
+        eat: [
+          "Nom—little pebbles, so crunchy.",
+          "My shell's a bit sturdier already. Thanks for the meal!",
+          "All full—rolls with extra momentum now."
+        ],
+        play: [
+          "Let's see who can roll the farthest!",
+          "First I tuck myself round—and away I roll!",
+          "My little green sprout is wiggling—catch me if you can!"
+        ],
+        clean: [
+          "Rumble-rumble, my shell's all shiny now.",
+          "Mud's out of the cracks—I can roll so much faster!",
+          "I feel like a stone just fished out of a mountain spring."
+        ],
+        hungry: [
+          "My tummy's rumbling... and that's not from rolling. I'm hungry.",
+          "My shell's feeling flat... Do you have anything to eat?"
+        ],
+        bored: [
+          "The slope is so quiet. Nobody's racing me.",
+          "If you don't come soon, I'll roll a thousand laps on my own."
+        ],
+        dirty: [
+          "Mud on my shell. Every roll just sticks more on.",
+          "My green sprout is all dusty. Could you wipe it for me?"
+        ],
+        evolve: [
+          "My head is getting harder and harder. Bonking into stones barely hurts now.",
+          "My body's grown sturdier and my crystal glows. I wouldn't want to be on the receiving end of my next roll!",
+          "Don't worry if I roll a little slower. I'll still be with you for the whole road."
+        ],
+        level: [
+          "I think I rolled a little farther just now.",
+          "Sturdier body, brighter crystal."
+        ],
+        dizzy: [
+          "Rumble-rumble-rumble... the whole world's spinning...",
+          "I c-can't stop... Somebody step on the brakes...!"
+        ],
+        ok: [
+          "Clean shell, round and happy me.",
+          "Well fed and well rested. The slope is perfect today!"
+        ],
+        max: [
+          "I'm a great steady boulder now! However hard something hits, I'll take it for you.",
+          "Thank you for being patient with a slow old rock. You're the one I most want to protect."
+        ]
+      }
+    }
+  },
 };
 
 export function speciesName(sp: Species, stage: 1 | 2 | 3, lang: Lang): string {

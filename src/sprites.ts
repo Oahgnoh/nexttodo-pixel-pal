@@ -60,6 +60,10 @@ export const PAL: Record<Species, Pal> = {
   shell: { base: "#80BD97", shade: "#5BA5B3", outline: "#192F3D", belly: "#E9F5F0", cheek: "#E67D94" },
   sheep: { base: "#FEFEFE", shade: "#D1CCD9", outline: "#1F152C", belly: "#F6F0F0", cheek: "#E78599" },
   mushroom: { base: "#9590EF", shade: "#524D88", outline: "#1D1834", belly: "#F6F0FF", cheek: "#F07F93" },
+  // Roco winter-and-stone newcomers: snowbird, stone lizard and rolling boulder trios.
+  snowbird: { base: "#95C6E6", shade: "#375B98", outline: "#182337", belly: "#FFFFFF", cheek: "#F1AC60" },
+  stoneliz: { base: "#D2C2A8", shade: "#534778", outline: "#241C2E", belly: "#94F6F8", cheek: "#8B8BC7" },
+  boulder: { base: "#80C1A8", shade: "#566887", outline: "#192F37", belly: "#C8EFBC", cheek: "#BF7462" },
   // Gen IV families from the fourth Pokémon world.
   turt: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   chimp: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },

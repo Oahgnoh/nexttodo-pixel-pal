@@ -2,7 +2,9 @@
 
 [中文](README.md)
 
-A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
+A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 31 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
+
+> **v2.28.0**: Roco World gains nine more pals in three families: Wing "Snowplume → Winterquill → Galewing", Ground "Stonehide → Spikecrag → Crowncrag", and Ground "Boulderoll → Cragroll → Prismcrag". The nine supplied pictures were recovered on the 14px pixel grid, background removed, and aligned into 24 / 28 / 32px transparent frames with matching white silhouettes. Chinese and English introductions, full dialogue, dex entries and hatch cards are included. Roco World grows from 6 to 9 pals and the roster from 28 to 31; its cover still shows Miao, Spark and Bubble, and existing pals, growth values, saves and backdrops are unchanged.
 
 > **v2.27.2**: The Up next card's portrait goes back from 56px to 48px (42px sprite). At 56px the sprite almost filled the row and drew more attention than the name and status line; at 48px a two-line status sentence (about 54px) sits level with the portrait, so the row reads evenly. Single-line cards drop from 66px to 60px tall at 380px. Longer sentences still grow the card instead of being cut: two-line Chinese is 66px, three-line English is 84px, and the longest at 320px is about 101px. The tray stays at 107px; portrait styling, level badge, copy, values and interactions are unchanged.
 
@@ -36,10 +38,10 @@ A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and 
 
 ## How to use
 
-- **Pick a pal**: choose a world, pick a first-meeting companion, name it and welcome it, all on one hatch screen. There are five worlds: three original worlds of three (The First Home, Rainlamp and Windloom), the merged Poke World with 13 pals, and Roco World with 6; use the world entry in the top right to switch from a radio-list bottom sheet, which you can also pull down by its top handle. The pal's name in its heading is editable; the separate bottom name field is gone. The hatch page only shows first forms; later looks and names wait for you to unlock in the dex.
+- **Pick a pal**: choose a world, pick a first-meeting companion, name it and welcome it, all on one hatch screen. There are five worlds: three original worlds of three (The First Home, Rainlamp and Windloom), the merged Poke World with 13 pals, and Roco World with 9; use the world entry in the top right to switch from a radio-list bottom sheet, which you can also pull down by its top handle. The pal's name in its heading is editable; the separate bottom name field is gone. The hatch page only shows first forms; later looks and names wait for you to unlock in the dex.
 - **Grow together**: each finished task gives +10 XP. Feed gives +30 satiety, Play +25 mood and Clean +40 cleanliness, plus +5 XP each; every care action has its own cooldown and daily limit. Stats never drop below 20, and nothing bad happens if you forget.
 - **Evolve and graduate**: Lv.5 evolves to the middle form; Lv.12 reaches the final form and **graduates with a gold frame**. Gold graduates are saved to Memories, and reaching max level plays a short evolution-and-graduation scene.
-- **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 28 species to become a Dex Master.
+- **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 31 species to become a Dex Master.
 - **Raise the next one**: choose "Raise a new pal" on the Current pal tab. After you confirm, the old pal is replaced immediately and the new one starts at Lv.1; only gold graduates are kept in Memories. The dex and Memories are never cleared by raising a new pal.
 - **Your room**: the backdrop follows your local clock through six light palettes; The First Home, Rainlamp and Windloom each have their own scene. Tap, pat, pick up or put your pal down and it responds; you can also care for it from Up Next, the tray and the task detail line. Names and growth data live in NextTodo's plugin storage.
 
