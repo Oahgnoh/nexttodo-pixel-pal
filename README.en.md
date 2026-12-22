@@ -4,6 +4,8 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, 25 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.19.0**: the three Silk-tail and three Shear-tail species of Windloom received a second art pass. Their silhouettes are cleaner, and the ear tips, crest, tail tips and wing edges were refined. The six scattered light specks now sit inside the silhouette; backdrops, values and text are unchanged.
+
 ## How to use
 
 - **Pick a pal**: choose a world pack on the hatch page, then a companion and a name. Three original worlds each have three: The First Home, Rainlamp and Windloom. Poke World and Roco World are also here.
