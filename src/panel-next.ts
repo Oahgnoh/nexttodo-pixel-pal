@@ -11,6 +11,7 @@ const card = document.querySelector<HTMLElement>("#card")!;
 const petBtn = document.querySelector<HTMLButtonElement>("#pet")!;
 const portrait = document.querySelector<HTMLCanvasElement>("#portrait")!;
 const nameEl = document.querySelector<HTMLElement>("#pnName")!;
+const lvEl = document.querySelector<HTMLElement>("#pnLv")!;
 const lineEl = document.querySelector<HTMLElement>("#pnLine")!;
 const quickBtn = document.querySelector<HTMLElement>("#quick")!;
 
@@ -61,7 +62,8 @@ function render() {
     drawnKey = key;
     drawPortrait(portrait, sp, stage, { expr: "normal" });
   }
-  nameEl.textContent = `${pet.name} · ${fmt(T.home.level, { lv: level })}`;
+  nameEl.textContent = pet.name;
+  lvEl.textContent = fmt(T.home.level, { lv: level });
   const now = nowMs();
   if (override && now < override.until) lineEl.textContent = override.text;
   else {

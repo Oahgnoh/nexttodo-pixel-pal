@@ -11,10 +11,12 @@ const card = document.querySelector<HTMLElement>("#card")!;
 const petBtn = document.querySelector<HTMLButtonElement>("#pet")!;
 const portrait = document.querySelector<HTMLCanvasElement>("#portrait")!;
 const nameEl = document.querySelector<HTMLElement>("#ptName")!;
+const lvEl = document.querySelector<HTMLElement>("#ptLv")!;
 const lineEl = document.querySelector<HTMLElement>("#ptLine")!;
 const quickBtn = document.querySelector<HTMLElement>("#quick")!;
 const rows = STAT_KEYS.map((k) => ({
   k,
+  stat: document.querySelector<HTMLElement>(`.pt-stat[data-stat="${k}"]`)!,
   seg: document.querySelector<HTMLElement>(`[data-seg="${k}"]`)!,
   word: document.querySelector<HTMLElement>(`[data-word="${k}"]`)!
 }));
@@ -71,7 +73,8 @@ function render() {
     drawnKey = key;
     drawPortrait(portrait, sp, stage, { expr: "normal" });
   }
-  nameEl.textContent = `${pet.name} · ${fmt(T.home.level, { lv: level })}`;
+  nameEl.textContent = pet.name;
+  lvEl.textContent = fmt(T.home.level, { lv: level });
   const now = nowMs();
   if (override && now < override.until) lineEl.textContent = override.text;
   else {
@@ -85,8 +88,8 @@ function render() {
     const filled = Math.round(((Math.max(MIN, Math.min(MAX, v)) - MIN) / (MAX - MIN)) * 5);
     // Five blocks over 20–100: full at 100, empty at 20 (the floor), so low never looks like zero care.
     setSegs(row.seg, Math.max(1, filled));
-    row.seg.classList.toggle("low", tier === 2);
-    const nameEl = row.seg.closest(".pt-stat")?.querySelector<HTMLElement>(".pt-sname");
+    row.stat.classList.toggle("low", tier === 2);
+    const nameEl = row.stat.querySelector<HTMLElement>(".pt-sname");
     if (nameEl) nameEl.textContent = T.home.stats[row.k];
     row.word.textContent = T.home.words[row.k][tier];
   }

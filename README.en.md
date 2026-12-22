@@ -4,6 +4,8 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.26.0**: The pal cards at the top of the tray and the Up next page are more compact. The tray card shrinks from 215px to 107px (about −50%): the quick care button moves up beside the name, and the three stats now sit side by side in three columns, each with its label, five-pixel bar and status word; the status sentence is visible again too. The Up next card goes from 72px to 66px for short and two-line sentences, its portrait grows from 48px to 56px, and the level becomes a small chip beside the name. Status sentences are never cut: very long ones let the card grow (up to 82px in English at 380px). Both cards share the same portrait tile and level badge, and the button is still a native `nt-button`; status colours, values, care rules and other pages stay the same.
+
 > **v2.25.2**: The Raise a new pal hint in the growth archive now uses the full line width again. At 390px and the default type scale it fits on one line, nearly matching the button's right edge above it; on narrower screens or larger type it wraps only between clauses, never inside a word or as a half-width block with a large empty right side. Everything else stays the same.
 
 > **v2.25.1**: Fixed the line break in the growth archive's Raise a new pal hint: a `24em` cap ends the first line at the comma, so the Chinese phrase for "not graduated" no longer splits across lines. The copy, alignment and everything else stay the same.

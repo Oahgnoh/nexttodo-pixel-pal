@@ -12,28 +12,37 @@
               <canvas id="portrait" aria-hidden="true"></canvas>
             </button>
             <div class="pt-info">
-              <div id="ptName" class="pt-name"></div>
+              <div class="pt-name">
+                <span id="ptName" class="pt-petname"></span>
+                <span id="ptLv" class="pt-lv"></span>
+              </div>
               <div id="ptLine" class="pt-line" aria-live="polite"></div>
             </div>
+            <nt-button id="quick"></nt-button>
           </div>
           <div class="pt-stats">
-            <div class="pt-stat">
-              <span class="pt-sname"></span>
-              <span class="pt-segs" data-seg="satiety"></span>
+            <div class="pt-stat" data-stat="satiety">
+              <div class="pt-srow">
+                <span class="pt-sname"></span>
+                <span class="pt-segs" data-seg="satiety"></span>
+              </div>
               <span class="pt-sword" data-word="satiety"></span>
             </div>
-            <div class="pt-stat">
-              <span class="pt-sname"></span>
-              <span class="pt-segs" data-seg="mood"></span>
+            <div class="pt-stat" data-stat="mood">
+              <div class="pt-srow">
+                <span class="pt-sname"></span>
+                <span class="pt-segs" data-seg="mood"></span>
+              </div>
               <span class="pt-sword" data-word="mood"></span>
             </div>
-            <div class="pt-stat">
-              <span class="pt-sname"></span>
-              <span class="pt-segs" data-seg="clean"></span>
+            <div class="pt-stat" data-stat="clean">
+              <div class="pt-srow">
+                <span class="pt-sname"></span>
+                <span class="pt-segs" data-seg="clean"></span>
+              </div>
               <span class="pt-sword" data-word="clean"></span>
             </div>
           </div>
-          <nt-button id="quick"></nt-button>
         </div>
       </nt-card>
     </section>
