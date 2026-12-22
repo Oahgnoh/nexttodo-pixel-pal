@@ -4,6 +4,8 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.24.2**: A cleaner world picker. The subtitle under its title and the hint under the list are gone, leaving the world name, the world list and the asset notice. Everything else stays the same.
+
 > **v2.24.1**: Reverted the keyboard-follow rename behaviour added in v2.24.0; renaming on the hatch screen works as it did in v2.23.0 again, without the page scrolling itself when the keyboard opens. The growth archive's fixed header, independent scrolling pane and theme-following background are kept.
 
 > **v2.24.0**: The growth archive's "Current pal / Dex / Memories" tabs now sit in their own fixed header while only the pane below scrolls, so neither the dex nor memories shift as you scroll and each tab starts at the top. The header paints no extra background, so it stays part of the current theme surface. Everything else is unchanged. The keyboard-follow rename behaviour originally added in v2.24.0 was reverted in v2.24.1.

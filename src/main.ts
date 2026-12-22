@@ -121,9 +121,7 @@ const worldSheet = $<HTMLElement>("#worldSheet");
 const sheetGrab = $("#sheetGrab");
 const sheetScroll = $("#sheetScroll");
 const sheetTitle = $("#sheetTitle");
-const sheetSub = $("#sheetSub");
 const sheetList = $("#sheetList");
-const sheetFoot = $("#sheetFoot");
 
 const stage = $<HTMLCanvasElement>("#stage");
 const ctx = stage.getContext("2d")!;
@@ -1570,8 +1568,6 @@ function renderHatch() {
   hatchPetFoot.textContent = T.hatch.petFoot;
   hatchLegal.textContent = T.legal.notice;
   sheetTitle.textContent = T.hatch.worldLabel;
-  sheetSub.textContent = T.hatch.sheetSub;
-  sheetFoot.textContent = T.hatch.sheetFoot;
   renderWorldButton();
   renderPetChooser();
   if (worldSheetOpen) renderWorldSheet();
