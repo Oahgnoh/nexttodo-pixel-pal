@@ -2479,13 +2479,21 @@ button.codexItem:focus-visible {
   opacity: 0.8;
 }
 
-/* Segmented archive tabs stay pinned while a long history list scrolls. */
+/* Segmented archive tabs stay pinned while a long history list scrolls.
+   The host track is translucent in the glass theme, so the sticky host gets
+   its own near-opaque backing; scrolled content no longer shows through.
+   Opaque themes already paint the child track, which covers this backing. */
 #archTabs {
   display: flex;
   position: sticky;
   top: 0;
   z-index: 4;
   margin: 4px var(--nt-card-margin);
+  border-radius: calc(var(--pd-radius-button) + 2px);
+  background: var(--nt-surface);
+  background: color-mix(in srgb, var(--nt-surface) 96%, transparent);
+  -webkit-backdrop-filter: var(--nt-card-backdrop);
+  backdrop-filter: var(--nt-card-backdrop);
 }
 
 /* The name field is a plain host text input with no skin of ours: cap its corner and keep
