@@ -585,9 +585,7 @@
 .pn-pet,
 .pt-top .pt-pet {
   border-radius: var(--pd-radius-button);
-  background:
-    repeating-conic-gradient(color-mix(in srgb, var(--nt-primary) 10%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 6px 6px,
-    var(--nt-surface-container);
+  background: color-mix(in srgb, var(--nt-primary) 10%, var(--nt-surface-container));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 30%, transparent);
 }
 
