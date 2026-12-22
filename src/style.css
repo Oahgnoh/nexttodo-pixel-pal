@@ -996,7 +996,8 @@ nt-button {
 }
 
 .newpal-hint {
-  max-width: min(100%, 25em);
+  /* 24em ends the Chinese first line at the comma; 25em pulls the "未" of "未毕业" onto it. */
+  max-width: min(100%, 24em);
   font-size: calc(var(--nt-font-size, 15px) * 0.767);
   line-height: 1.45;
   text-align: left;
