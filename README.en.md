@@ -2,16 +2,16 @@
 
 [中文](README.md)
 
-A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Two original worlds, 22 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
+A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, 25 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
 ## How to use
 
-- **Pick a pal**: choose a world pack on the hatch page, then a companion and a name. Two original worlds each have three: The First Home and Rainlamp. Poke World and Roco World are also here.
+- **Pick a pal**: choose a world pack on the hatch page, then a companion and a name. Three original worlds each have three: The First Home, Rainlamp and Windloom. Poke World and Roco World are also here.
 - **Grow together**: each finished task gives +10 XP. Feed gives +30 satiety, Play +25 mood and Clean +40 cleanliness, plus +5 XP each; every care action has its own cooldown and daily limit. Stats never drop below 20, and nothing bad happens if you forget.
 - **Evolve and graduate**: Lv.5 evolves to the middle form; Lv.12 reaches the final form and **graduates with a gold frame**. Gold graduates are saved to Memories, and reaching max level plays a short evolution-and-graduation scene.
-- **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 22 species to become a Dex Master.
+- **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 25 species to become a Dex Master.
 - **Raise the next one**: choose "Raise a new pal" on the Current pal tab. After you confirm, the old pal is replaced immediately and the new one starts at Lv.1; only gold graduates are kept in Memories. The dex and Memories are never cleared by raising a new pal.
-- **Your room**: the backdrop follows your local clock through six light palettes; The First Home and Rainlamp have their own scenes. Tap, pat, pick up or put your pal down and it responds; you can also care for it from Up Next, the tray and the task detail line. Names and growth data live in NextTodo's plugin storage.
+- **Your room**: the backdrop follows your local clock through six light palettes; The First Home, Rainlamp and Windloom each have their own scene. Tap, pat, pick up or put your pal down and it responds; you can also care for it from Up Next, the tray and the task detail line. Names and growth data live in NextTodo's plugin storage.
 
 ## Permissions and privacy
 
@@ -39,6 +39,6 @@ Every original companion's type tag is a **single Chinese character**, checked b
 ## Assets and license
 
 - Plugin code: MIT License.
-- Companion artwork and backdrops in the two original worlds (The First Home and Rainlamp) were drawn for this project and ship under the same MIT License.
+- Companion artwork and backdrops in the three original worlds (The First Home, Rainlamp and Windloom) were drawn for this project and ship under the same MIT License.
 - Character artwork in the third-party world packs (Poke World I–IV and Roco World) belongs to its rights holders. Cropping, outline recolouring and framing here are technical processing only, not a claim of rights or a grant of authorisation.
 - This is a non-commercial, fan-made open-source project. Rights holders may request removal via [GitHub Issues](https://github.com/Oahgnoh/nexttodo-pixel-pal/issues); we will act within 48 hours.

@@ -11,6 +11,8 @@ import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
 import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
+import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
+import { WINDLOOM_BACKDROPS } from "./windloom-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
 export type Expr = "normal" | "happy" | "eat" | "sleep" | "blink" | "surprised" | "dizzy" | "sad";
@@ -62,6 +64,10 @@ export const PAL: Record<Species, Pal> = {
   dew: { base: "#57BFAF", shade: "#38959A", outline: "#20323F", belly: "#FFF0C9", cheek: "#F3928D" },
   lamp: { base: "#FFD05C", shade: "#F1A345", outline: "#20323F", belly: "#FFF2BF", cheek: "#F18A80" },
   parasol: { base: "#F49497", shade: "#DB7184", outline: "#20323F", belly: "#FFF0CD", cheek: "#FFD16B" },
+  // Windloom world: a silk-tail weasel, a kite-swallow and a cloud-fleece lamb.
+  thread: { base: "#6E8CB8", shade: "#4A6796", outline: "#1C2A42", belly: "#F4E9C9", cheek: "#E7A39C" },
+  kite: { base: "#F1B24F", shade: "#CF7C3C", outline: "#3A222F", belly: "#FFEFBF", cheek: "#E98972" },
+  fleece: { base: "#8FCABD", shade: "#5FA8A1", outline: "#1B3738", belly: "#F7EBCF", cheek: "#EAA59C" },
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -77,6 +83,7 @@ type LoadedFrame = {
 /** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
 const POKE_IMGS: Record<string, LoadedFrame> = {};
 const ORIGIN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
+const WINDLOOM_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -108,6 +115,9 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of RAINLAMP_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, RAINLAMP_SPRITES[fam][st]]);
+  }
+  for (const fam of WINDLOOM_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, WINDLOOM_SPRITES[fam][st]]);
   }
   return list;
 }
@@ -157,6 +167,11 @@ export function preloadSprites(): Promise<void> {
   for (const part of Object.keys(ORIGIN_BACKDROPS) as DayPart[]) {
     jobs.push(loadImage(ORIGIN_BACKDROPS[part]).then((img) => {
       ORIGIN_BACKDROP_IMGS[part] = img;
+    }));
+  }
+  for (const part of Object.keys(WINDLOOM_BACKDROPS) as DayPart[]) {
+    jobs.push(loadImage(WINDLOOM_BACKDROPS[part]).then((img) => {
+      WINDLOOM_BACKDROP_IMGS[part] = img;
     }));
   }
   pokeReady = Promise.all(jobs).then(() => undefined);
@@ -774,6 +789,15 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   // The First Home has its own six-part sunny meadow, preloaded with the sprites above.
   if (world === "origin") {
     const bg = ORIGIN_BACKDROP_IMGS[part];
+    if (bg && bg.complete && bg.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bg, 0, 0, 160, 100);
+      return;
+    }
+  }
+  // Windloom companions bring the sun-warmed dye terrace and its six cloth-drying colours.
+  if (world === "windloom") {
+    const bg = WINDLOOM_BACKDROP_IMGS[part];
     if (bg && bg.complete && bg.naturalWidth) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(bg, 0, 0, 160, 100);
