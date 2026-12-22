@@ -4,13 +4,15 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.22.0**: The hatch flow feels like Pocket Den again. The dark Pocket Den brand bar, flat paper surfaces and NextTodo's buttons, focus rings and bottom sheet make it sit naturally beside the rest of the app. Choosing a world, picking a first-meeting pal, naming it and welcoming it all happen on one screen: the world entry is in the top right and opens a radio-list bottom sheet; worlds of 3 and 6 use three-column cards while Poke World's 13 tighten into a five-column grid. Only first forms are shown; worlds, pals, numbers, saves and backdrops are unchanged.
+
 > **v2.21.0**: The hatch flow is now one page for the world and one for the pal. Worlds only show their first-meeting forms, and each cover shows just the three first pals; later forms and names stay out of the hatch flow and wait to be unlocked in the dex. The four Poke World packs are now one "Poke World" with 13 pals, led by Bulbasaur, Charmander and Squirtle; Roco World's cover now shows Miao, Spark and Bubble. Five worlds and 28 pals in all; growth rules, existing saves and backdrops are unchanged.
 
 > **v2.20.0**: Roco World gains three new families of three. Water: Panshell → Clackshell → Bubblehelm. Ghost: Conetail → Lilybell → Bloomgazelle, and Wispcap → Phantcap → Umbralume. Each of the nine supplied pictures was restored pixel by pixel into a clean transparent frame at 24 / 28 / 32 px, with full Chinese and English introductions, dialogue, dex entries and hatch cards. The roster is now 28 species, and Roco World grows from three to six.
 
 ## How to use
 
-- **Pick a pal**: choose a world first on the hatch page, then your first-meeting companion and a name. There are five worlds: three original worlds of three (The First Home, Rainlamp and Windloom), the merged Poke World with 13 pals, and Roco World with 6. The hatch page only shows first forms; later looks and names wait for you to unlock in the dex.
+- **Pick a pal**: choose a world, pick a first-meeting companion, name it and welcome it, all on one hatch screen. There are five worlds: three original worlds of three (The First Home, Rainlamp and Windloom), the merged Poke World with 13 pals, and Roco World with 6; use the world entry in the top right to switch from a radio-list bottom sheet. The hatch page only shows first forms; later looks and names wait for you to unlock in the dex.
 - **Grow together**: each finished task gives +10 XP. Feed gives +30 satiety, Play +25 mood and Clean +40 cleanliness, plus +5 XP each; every care action has its own cooldown and daily limit. Stats never drop below 20, and nothing bad happens if you forget.
 - **Evolve and graduate**: Lv.5 evolves to the middle form; Lv.12 reaches the final form and **graduates with a gold frame**. Gold graduates are saved to Memories, and reaching max level plays a short evolution-and-graduation scene.
 - **A two-tier dex**: Lv.5 lights a species (green rim), and Lv.12 adds its gold frame (★). Lights and gold frames survive raising a new pal; light all 28 species to become a Dex Master.

@@ -6,65 +6,79 @@
   <body>
     <main id="app" class="shell">
       <!-- 孵化引导 -->
-      <section id="viewHatch" class="view hatch hflow" hidden>
-        <div class="h-shell">
-          <header class="h-top">
-            <button id="hatchBack" class="h-icon" type="button" aria-label=""><span aria-hidden="true">←</span></button>
-            <span id="hatchTopTitle" class="h-top-title"></span>
-            <span class="h-new" aria-hidden="true">NEW GAME</span>
-          </header>
-          <div id="hatchWorldPane" class="h-pane">
-            <div class="h-intro">
-              <p id="hatchWorldKicker" class="h-kicker"></p>
-              <h1 id="hatchWorldTitle" class="h-title"></h1>
-              <p id="hatchWorldSub" class="h-sub"></p>
-            </div>
-            <div id="hatchWorldGroups" class="h-world-groups"></div>
-            <p id="hatchWhisper" class="h-whisper"></p>
-            <footer class="h-dock">
-              <div class="h-dock-copy">
-                <span id="hatchDockLabel" class="h-dock-label"></span>
-                <strong id="hatchDockValue" class="h-dock-value"></strong>
-                <span id="hatchDockSub" class="h-dock-sub"></span>
-              </div>
-              <nt-button id="hatchNext" class="h-go"><span id="hatchNextLabel"></span><span aria-hidden="true">→</span></nt-button>
-            </footer>
+      <section id="viewHatch" class="view" hidden>
+        <header class="brandbar" aria-label="口袋小屋">
+          <span class="cart" aria-hidden="true"></span>
+          <span class="b-id">
+            <span class="b-name" id="hatchBrandName"></span>
+            <span class="b-tag" id="hatchBrandTag"></span>
+          </span>
+          <span class="b-new" aria-hidden="true">NEW GAME</span>
+        </header>
+        <div class="h-flow">
+          <div class="hatch-head">
+            <h1 id="hatchTitle"></h1>
+            <p id="hatchSub"></p>
           </div>
-          <div id="hatchPetPane" class="h-pane" hidden>
-            <div class="h-intro">
-              <p id="hatchPetKicker" class="h-kicker"></p>
-              <h1 id="hatchPetTitle" class="h-title"></h1>
-              <p id="hatchPetSub" class="h-sub"></p>
-            </div>
-            <div id="cards" class="h-cards" role="radiogroup"></div>
-            <div id="hatchEmpty" class="h-empty">
-              <span class="h-empty-mark" aria-hidden="true">✦</span>
-              <p id="hatchEmptyText"></p>
-            </div>
-            <section id="hatchDetail" class="h-detail" hidden>
-              <div class="h-face">
-                <div class="h-face-art"><canvas id="hatchBig" aria-hidden="true"></canvas></div>
-                <div class="h-face-copy">
-                  <div class="h-face-name"><h2 id="hatchBigName"></h2><span id="hatchBigEn" class="h-roman"></span></div>
-                  <p id="hatchBigIntro"></p>
+          <button class="world-select" id="worldOpen" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="worldSheet">
+            <span class="wt-covers" id="worldCover" aria-hidden="true"></span>
+            <span class="wt-copy">
+              <span class="wt-line">
+                <span class="wt-name" id="worldName"></span>
+                <span class="wt-count" id="worldCount"></span>
+              </span>
+              <span class="wt-desc" id="worldDesc"></span>
+            </span>
+            <span class="wt-switch">
+              <span class="wt-switch-label" id="worldSwitchLabel"></span>
+              <span class="wt-chevron" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></span>
+            </span>
+          </button>
+          <div class="pick-head">
+            <span class="pk-label" id="pickLabel"></span>
+            <span class="pk-count" id="pickCount"></span>
+          </div>
+          <div class="pet-grid" id="petGrid" role="radiogroup" aria-labelledby="pickLabel"></div>
+          <section class="pick-detail" id="pickDetail" aria-live="polite">
+            <div class="pd-top">
+              <span class="pd-art" id="pdArt"><img id="pdImg" width="58" height="58" alt=""></span>
+              <div class="pd-copy">
+                <div class="pd-heading">
+                  <span class="pd-name" id="pdName"></span>
+                  <span class="pd-en" id="pdEn" lang="en"></span>
+                  <span class="pd-kind" id="pdKind"><i aria-hidden="true"></i><span id="pdKindText"></span></span>
                 </div>
+                <p class="pd-intro" id="pdIntro"></p>
               </div>
-              <div class="h-mystery">
-                <span class="h-mystery-mark" aria-hidden="true">?</span>
-                <div class="h-mystery-copy"><b id="hatchMysteryTitle"></b><p id="hatchMysteryText"></p></div>
-              </div>
-              <div class="h-name-field">
-                <label id="hatchNameLabel" for="nameInput" class="h-name-label"></label>
-                <input id="nameInput" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
-                <small id="nameErr" class="err" role="alert"></small>
-              </div>
-            </section>
-            <div class="h-pet-cta">
-              <p id="hatchPetFoot" class="h-footnote"></p>
-              <nt-button id="hatchBtn" disabled><span class="hatch-in"><span id="hatchLabel"></span><span aria-hidden="true">→</span></span></nt-button>
             </div>
-          </div>
-          <p id="hatchLegal" class="legal-note h-legal"></p>
+            <label class="name-row" for="nameInput">
+              <span class="name-label" id="hatchNameLabel"></span>
+              <input id="nameInput" name="nameInput" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            </label>
+            <small id="nameErr" class="name-err" role="alert"></small>
+          </section>
+          <footer class="hatch-foot">
+            <p class="foot-hint"><i aria-hidden="true"></i><span id="hatchPetFoot"></span></p>
+            <button class="hatch-btn" id="hatchBtn" type="button" disabled>
+              <span id="hatchLabel"></span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+            <p class="legal" id="hatchLegal"></p>
+          </footer>
+        </div>
+
+        <div class="sheet-layer" id="sheetLayer" hidden>
+          <div class="sheet-scrim" id="sheetScrim"></div>
+          <section class="sheet" id="worldSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+            <div class="grab" aria-hidden="true"></div>
+            <div class="sheet-head">
+              <h2 id="sheetTitle"></h2>
+              <button class="icon-btn" id="sheetClose" type="button" aria-label="">×</button>
+            </div>
+            <p class="sheet-sub" id="sheetSub"></p>
+            <div class="sheet-list" id="sheetList" role="radiogroup" aria-labelledby="sheetTitle"></div>
+            <p class="sheet-foot" id="sheetFoot"></p>
+          </section>
         </div>
       </section>
 
