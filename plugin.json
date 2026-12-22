@@ -10,7 +10,7 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.22.0",
+  "version": "2.23.0",
   "api": "1.2",
   "categories": [
     "tool"
@@ -23,9 +23,9 @@
   "screenshots": [
     "screenshots/home.png",
     "screenshots/hatch.png",
+    "screenshots/hatch-world-sheet.png",
     "screenshots/home-rainlamp.png",
-    "screenshots/archive.png",
-    "screenshots/home-cooldown.png"
+    "screenshots/archive.png"
   ],
   "permissions": [
     "read",

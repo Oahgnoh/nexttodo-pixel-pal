@@ -105,12 +105,10 @@ const pickCountEl = $("#pickCount");
 const petGrid = $("#petGrid");
 const pdArt = $("#pdArt");
 const pdImg = $<HTMLImageElement>("#pdImg");
-const pdName = $("#pdName");
 const pdEn = $("#pdEn");
 const pdKind = $("#pdKind");
 const pdKindText = $("#pdKindText");
 const pdIntro = $("#pdIntro");
-const hatchNameLabel = $("#hatchNameLabel");
 const hatchPetFoot = $("#hatchPetFoot");
 const hatchLegal = $("#hatchLegal");
 const nameInput = $<HTMLInputElement>("#nameInput");
@@ -120,8 +118,9 @@ const hatchLabel = $("#hatchLabel");
 const sheetLayer = $("#sheetLayer");
 const sheetScrim = $("#sheetScrim");
 const worldSheet = $<HTMLElement>("#worldSheet");
+const sheetGrab = $("#sheetGrab");
+const sheetScroll = $("#sheetScroll");
 const sheetTitle = $("#sheetTitle");
-const sheetClose = $<HTMLButtonElement>("#sheetClose");
 const sheetSub = $("#sheetSub");
 const sheetList = $("#sheetList");
 const sheetFoot = $("#sheetFoot");
@@ -1234,6 +1233,17 @@ function coverStrip(w: World, avClass: "wt-av" | "wo-av", size: number): HTMLSpa
 let worldSheetOpen = false;
 let sheetReturnFocus: HTMLElement | null = null;
 let sheetPrevOverflow: string | null = null;
+type SheetDrag = {
+  pointerId: number;
+  startY: number;
+  startTop: number;
+  y: number;
+  top: number;
+  lastY: number;
+  lastT: number;
+  velocity: number;
+};
+let sheetDrag: SheetDrag | null = null;
 
 /** The compact current-world card opens the full five-world picker as a bottom sheet. */
 function renderWorldButton() {
@@ -1307,9 +1317,12 @@ function renderWorldSheet() {
 
 function openWorldSheet() {
   if (S.hatching || worldSheetOpen) return;
-  sheetReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : worldOpen;
+  const active = document.activeElement;
+  sheetReturnFocus = active instanceof HTMLElement && active !== document.body ? active : worldOpen;
   renderWorldSheet();
   setHidden(sheetLayer, false);
+  sheetScroll.scrollTop = 0;
+  worldSheet.style.transform = "";
   worldSheetOpen = true;
   worldOpen.setAttribute("aria-expanded", "true");
   sheetPrevOverflow = document.body.style.overflow;
@@ -1317,12 +1330,22 @@ function openWorldSheet() {
   pushModalBack(() => closeWorldSheet(), T.hatch.worldLabel);
   window.requestAnimationFrame(() => {
     if (!worldSheetOpen) return;
-    (sheetList.querySelector<HTMLElement>('.world-opt[aria-checked="true"]') ?? sheetClose).focus({ preventScroll: true });
+    (sheetList.querySelector<HTMLElement>('.world-opt[aria-checked="true"]') ?? sheetList.querySelector<HTMLElement>(".world-opt"))?.focus({ preventScroll: true });
   });
 }
 
 function closeWorldSheet(restoreFocus = true) {
   if (!worldSheetOpen) return;
+  if (sheetDrag) {
+    try {
+      sheetGrab.releasePointerCapture(sheetDrag.pointerId);
+    } catch {
+      /* pointer already released */
+    }
+    sheetDrag = null;
+  }
+  worldSheet.classList.remove("dragging");
+  worldSheet.style.transform = "";
   worldSheetOpen = false;
   setHidden(sheetLayer, true);
   worldOpen.setAttribute("aria-expanded", "false");
@@ -1336,6 +1359,64 @@ function closeWorldSheet(restoreFocus = true) {
     target.focus({ preventScroll: true });
   }
   sheetReturnFocus = null;
+}
+
+/** The handle drags the sheet with the finger; a short flick or a clear pull down dismisses it. */
+function startSheetDrag(e: PointerEvent) {
+  if (!worldSheetOpen || S.hatching || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const rect = worldSheet.getBoundingClientRect();
+  sheetDrag = {
+    pointerId: e.pointerId,
+    startY: e.clientY,
+    startTop: rect.top,
+    y: e.clientY,
+    top: rect.top,
+    lastY: e.clientY,
+    lastT: e.timeStamp,
+    velocity: 0
+  };
+  worldSheet.classList.add("dragging");
+  try {
+    sheetGrab.setPointerCapture(e.pointerId);
+  } catch {
+    /* capture is best-effort; pointer moves still reach the handle */
+  }
+  e.preventDefault();
+}
+
+function moveSheetDrag(e: PointerEvent) {
+  if (!sheetDrag || sheetDrag.pointerId !== e.pointerId) return;
+  const drag = sheetDrag;
+  drag.top = Math.max(drag.startTop, drag.startTop + e.clientY - drag.startY);
+  const elapsed = e.timeStamp - drag.lastT;
+  if (elapsed > 0) {
+    drag.velocity = (e.clientY - drag.lastY) / elapsed;
+    drag.lastY = e.clientY;
+    drag.lastT = e.timeStamp;
+  }
+  drag.y = e.clientY;
+  worldSheet.style.transform = `translateY(${Math.round(drag.top - drag.startTop)}px)`;
+}
+
+function endSheetDrag(e: PointerEvent) {
+  if (!sheetDrag || sheetDrag.pointerId !== e.pointerId) return;
+  const drag = sheetDrag;
+  sheetDrag = null;
+  worldSheet.classList.remove("dragging");
+  try {
+    sheetGrab.releasePointerCapture(e.pointerId);
+  } catch {
+    /* pointer already released */
+  }
+  const travel = drag.top - drag.startTop;
+  // A finger held still before lifting is not a flick, even if the last movement was fast.
+  if (e.timeStamp - drag.lastT > 80) drag.velocity = 0;
+  if (e.type === "pointerup" && (travel > Math.max(96, window.innerHeight * 0.24) || (travel > 12 && drag.velocity > 0.6))) {
+    worldSheet.style.transform = "";
+    closeWorldSheet();
+    return;
+  }
+  worldSheet.style.transform = "";
 }
 
 /** Choosing a world persists it as the hatch-time setting; the current companion is never moved. */
@@ -1386,7 +1467,21 @@ function drawHatchCard(sp: Species): HTMLButtonElement {
   return btn;
 }
 
+const nameMeasure = document.createElement("canvas").getContext("2d")!;
+
+/** Keeps the editable name exactly as wide as its text, so the heading reads like a name, not a field. */
+function fitNameInput() {
+  const cs = getComputedStyle(nameInput);
+  nameMeasure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const text = nameInput.value || nameInput.placeholder || "";
+  const spacing = Number.parseFloat(cs.letterSpacing) || 0;
+  const measured = nameMeasure.measureText(text).width + Math.max(0, text.length - 1) * spacing;
+  const minimum = Number.parseFloat(cs.fontSize) * 2.1;
+  nameInput.style.width = `${Math.ceil(Math.max(minimum, measured + 4))}px`;
+}
+
 function refreshHatchLabel() {
+  fitNameInput();
   if (!S.hatchSpecies) {
     hatchLabel.textContent = "";
     hatchBtn.disabled = true;
@@ -1422,7 +1517,6 @@ function refreshHatchSelection() {
   pdArt.style.setProperty("--c", info.color);
   pdImg.src = hatchArt(sp);
   pdImg.alt = fmt(T.hatch.detailAlt, { name: nm });
-  pdName.textContent = nm;
   pdEn.textContent = (lang === "en" ? info.tag.en : info.names.en[0]).toUpperCase();
   pdEn.lang = "en";
   pdEn.hidden = lang === "en";
@@ -1469,14 +1563,14 @@ function renderHatch() {
   hatchSub.textContent = T.hatch.worldSub;
   worldSwitchLabel.textContent = T.hatch.switchLabel;
   pickLabel.textContent = T.hatch.pickLabel;
-  hatchNameLabel.textContent = T.hatch.nameLabel;
   nameInput.placeholder = T.hatch.namePlaceholder;
+  nameInput.setAttribute("aria-label", T.hatch.nameLabel);
+  nameInput.title = T.hatch.nameLabel;
   hatchPetFoot.textContent = T.hatch.petFoot;
   hatchLegal.textContent = T.legal.notice;
   sheetTitle.textContent = T.hatch.worldLabel;
   sheetSub.textContent = T.hatch.sheetSub;
   sheetFoot.textContent = T.hatch.sheetFoot;
-  sheetClose.setAttribute("aria-label", T.hatch.closeLabel);
   renderWorldButton();
   renderPetChooser();
   if (worldSheetOpen) renderWorldSheet();
@@ -2169,6 +2263,8 @@ async function onHatchClick() {
     S.ready = true;
     S.expr = "happy";
     S.exprUntil = nowMs() + 900;
+    // The hatch greeting is this day part's greeting; the ambient line must not follow it immediately.
+    S.timeGreetedPart = dayPart(Date.now());
     say(pick(SPECIES[sp].lines[lang].greet, ""), 2600);
     playSound("tap");
     void cancelTodayReminder(now);
@@ -2207,7 +2303,10 @@ petGrid.addEventListener("keydown", (e) => {
 });
 
 worldOpen.addEventListener("click", openWorldSheet);
-sheetClose.addEventListener("click", () => closeWorldSheet());
+sheetGrab.addEventListener("pointerdown", startSheetDrag);
+sheetGrab.addEventListener("pointermove", moveSheetDrag);
+sheetGrab.addEventListener("pointerup", endSheetDrag);
+sheetGrab.addEventListener("pointercancel", endSheetDrag);
 sheetScrim.addEventListener("click", () => closeWorldSheet());
 sheetList.addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".world-opt");
@@ -2366,8 +2465,12 @@ async function boot() {
     window.setTimeout(() => startEvolution(), 380);
   } else {
     const sp = pet.species;
+    // Reserve this day part's greeting now, before the first frame can ask for an ambient line.
+    S.timeGreetedPart = dayPart(Date.now());
     window.setTimeout(() => {
-      if (S.view === "home" && !S.anim) say(pick(SPECIES[sp].lines[lang].greet, S.lastLine), 2600);
+      if (S.view === "home" && !S.anim) {
+        say(pick(SPECIES[sp].lines[lang].greet, S.lastLine), 2600);
+      }
       if (S.view === "home") {
         S.expr = "happy";
         S.exprUntil = nowMs() + 850;

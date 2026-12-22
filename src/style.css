@@ -951,6 +951,20 @@ nt-button {
   margin-top: 0;
 }
 
+/* The tab strip moves as a single opaque header. Keeping the surface on the sticky wrapper avoids
+   any translucency while scrolling and leaves the host segmented control's own look intact. */
+#viewArchive {
+  padding-top: 0;
+}
+.arch-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: calc(var(--pd-space) * 0.625) var(--nt-card-margin) 2px;
+  background: var(--nt-surface);
+}
+#viewArchive .arch-sticky { margin-top: 0; }
+
 #viewArchive > :last-child {
   margin-bottom: 0;
 }
@@ -2489,10 +2503,8 @@ button.codexItem:focus-visible {
    Opaque themes already paint the child track, which covers this backing. */
 #archTabs {
   display: flex;
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  margin: 4px var(--nt-card-margin);
+  position: static;
+  margin: 0;
   border-radius: calc(var(--pd-radius-button) + 2px);
   background: var(--nt-surface);
   background: color-mix(in srgb, var(--nt-surface) 96%, transparent);

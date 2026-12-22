@@ -44,17 +44,16 @@
               <span class="pd-art" id="pdArt"><img id="pdImg" width="58" height="58" alt=""></span>
               <div class="pd-copy">
                 <div class="pd-heading">
-                  <span class="pd-name" id="pdName"></span>
+                  <label class="pd-name-edit" for="nameInput">
+                    <input id="nameInput" name="nameInput" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                    <svg class="pd-name-pencil" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 1.9 10.1 4.1 4.2 10H2V7.8L7.9 1.9Z"/><path d="m6.8 3 2.2 2.2"/></svg>
+                  </label>
                   <span class="pd-en" id="pdEn" lang="en"></span>
                   <span class="pd-kind" id="pdKind"><i aria-hidden="true"></i><span id="pdKindText"></span></span>
                 </div>
                 <p class="pd-intro" id="pdIntro"></p>
               </div>
             </div>
-            <label class="name-row" for="nameInput">
-              <span class="name-label" id="hatchNameLabel"></span>
-              <input id="nameInput" name="nameInput" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" />
-            </label>
             <small id="nameErr" class="name-err" role="alert"></small>
           </section>
           <footer class="hatch-foot">
@@ -63,21 +62,22 @@
               <span id="hatchLabel"></span>
               <span class="btn-arrow" aria-hidden="true">→</span>
             </button>
-            <p class="legal" id="hatchLegal"></p>
           </footer>
         </div>
 
         <div class="sheet-layer" id="sheetLayer" hidden>
           <div class="sheet-scrim" id="sheetScrim"></div>
           <section class="sheet" id="worldSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
-            <div class="grab" aria-hidden="true"></div>
-            <div class="sheet-head">
-              <h2 id="sheetTitle"></h2>
-              <button class="icon-btn" id="sheetClose" type="button" aria-label="">×</button>
+            <div class="sheet-grab" id="sheetGrab" aria-hidden="true"><span class="handle"></span></div>
+            <div class="sheet-scroll" id="sheetScroll">
+              <div class="sheet-head">
+                <h2 id="sheetTitle"></h2>
+              </div>
+              <p class="sheet-sub" id="sheetSub"></p>
+              <div class="sheet-list" id="sheetList" role="radiogroup" aria-labelledby="sheetTitle"></div>
+              <p class="sheet-foot" id="sheetFoot"></p>
+              <p class="legal sheet-legal" id="hatchLegal"></p>
             </div>
-            <p class="sheet-sub" id="sheetSub"></p>
-            <div class="sheet-list" id="sheetList" role="radiogroup" aria-labelledby="sheetTitle"></div>
-            <p class="sheet-foot" id="sheetFoot"></p>
           </section>
         </div>
       </section>
@@ -156,11 +156,13 @@
 
       <!-- 成长档案 -->
       <section id="viewArchive" class="view" hidden>
-        <nt-segmented id="archTabs" value="current">
-          <option id="tabCurrent" value="current"></option>
-          <option id="tabDex" value="dex"></option>
-          <option id="tabHistory" value="history"></option>
-        </nt-segmented>
+        <div class="arch-sticky">
+          <nt-segmented id="archTabs" value="current">
+            <option id="tabCurrent" value="current"></option>
+            <option id="tabDex" value="dex"></option>
+            <option id="tabHistory" value="history"></option>
+          </nt-segmented>
+        </div>
         <div id="paneCurrent" class="arch-pane" role="tabpanel">
           <div class="arch-hero">
             <div class="arch-ava">
