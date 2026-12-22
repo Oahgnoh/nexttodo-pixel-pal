@@ -4,6 +4,8 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 28 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.25.2**: The Raise a new pal hint in the growth archive now uses the full line width again. At 390px and the default type scale it fits on one line, nearly matching the button's right edge above it; on narrower screens or larger type it wraps only between clauses, never inside a word or as a half-width block with a large empty right side. Everything else stays the same.
+
 > **v2.25.1**: Fixed the line break in the growth archive's Raise a new pal hint: a `24em` cap ends the first line at the comma, so the Chinese phrase for "not graduated" no longer splits across lines. The copy, alignment and everything else stay the same.
 
 > **v2.25.0**: Pocket Den has a new icon: a cat-ear pocket with one-pixel pointed ears, two square eyes and a softly rounded base. The single-colour `currentColor` glyph keeps its 12×12 pixel outline, follows the current NextTodo theme automatically, and appears consistently in the plugin list, page title and menus. Worlds, pals, care rules, saves and pages are unchanged.

@@ -1675,7 +1675,14 @@ async function renderArchive() {
   tabDex.textContent = T.home.tabDex;
   tabHistory.textContent = T.home.tabHistory;
   newPalBtn.textContent = T.home.newPal;
-  newPalHint.textContent = T.home.newPalHint;
+  newPalHint.replaceChildren(
+    ...T.home.newPalHint.split(/(?<=[，；])/).map((part) => {
+      const clause = document.createElement("span");
+      clause.className = "newpal-clause";
+      clause.textContent = part;
+      return clause;
+    }),
+  );
   const sp = pet.species;
   drawPortrait(archBig, sp, S.stage, { expr: "normal" });
   archName.textContent = pet.name;
