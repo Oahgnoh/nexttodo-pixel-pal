@@ -14,6 +14,7 @@ import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
 import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
 import { JOJO_BACKDROPS } from "./jojo-backdrop";
+import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
 import { WINDLOOM_BACKDROPS } from "./windloom-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
@@ -210,6 +211,7 @@ export function preloadSprites(): Promise<void> {
       JOJO_BACKDROP_IMGS[part] = img;
     }));
   }
+  jobs.push(preloadRocoBackdrop());
   pokeReady = Promise.all(jobs).then(() => undefined);
   return pokeReady;
 }
@@ -856,6 +858,8 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
       return;
     }
   }
+  // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
+  if (world === "roco" && drawRocoBackdrop(ctx, part, t)) return;
   // Rainlamp companions bring their own rainy-town yard (with all six local day parts);
   // every other world keeps the familiar meadow below.
   if (world === "rainlamp") {
