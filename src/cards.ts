@@ -2,8 +2,8 @@
 // Visible frames and the background both call scheduleCards() after anything that may change the save.
 import type { Card } from "@nexttodo/plugin";
 import { cardSprite } from "./card-sprites";
-import { MAX_LEVEL, graduatedCount, litCount, readSnapshot, threshold, type Snapshot } from "./core";
-import { fmt, ui, type Lang, type Ui } from "./i18n";
+import { MAX_LEVEL, formCount, graduatedCount, litCount, readSnapshot, threshold, type Snapshot } from "./core";
+import { fmt, stageLabel, ui, type Lang, type Ui } from "./i18n";
 import { SPECIES, SPECIES_IDS, type World } from "./species";
 
 /** Names other plugins write in <nt-plugin-card name="...">. */
@@ -42,7 +42,7 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
   if (!pet) return null;
   const T = ui(lang);
   const d = snap.derived;
-  const stageName = T.home.stageNames[d.stage - 1];
+  const stageName = stageLabel(T, formCount(pet.species), d.stage);
   const title = clipTitle(`${pet.name} · ${worldName(SPECIES[pet.species].world, T)}`);
 
   let xpLine: string;

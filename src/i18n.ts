@@ -1,4 +1,5 @@
 /** All interface text in Chinese and English. */
+import type { StageNo } from "./core";
 
 export type Lang = "zh" | "en";
 
@@ -56,6 +57,8 @@ const ZH = {
     level: "Lv.{lv}",
     statusTitle: "状态",
     stageNames: ["幼体", "成长期", "完全体"],
+    stageFinal: "最终形态",
+    stageOnly: "初遇形态",
     done: "已完成 {n} 件事",
     hint: "再完成 {n} 件事到 Lv.{lv}",
     hintFull: "满级啦",
@@ -98,7 +101,7 @@ const ZH = {
     codexGold: "金框毕业 {n}/{total}",
     awardTitle: "{total} 种伙伴全部相遇",
     awardNote: "喜欢哪只，就再把它养到 Lv.12，为它加上金框。",
-    codexOpen: "点击查看完整进化图",
+    codexOpen: "点击查看它的成长形态",
     codexClose: "关闭",
     master: "图鉴大师",
     masterDesc: "{total} 种伙伴全部相遇，图鉴集齐啦！",
@@ -139,7 +142,7 @@ const ZH = {
   },
   grad: {
     title: "{name} 金框毕业啦！",
-    desc: "{name} 已长成完全体，图鉴为它镶上金框。",
+    desc: "{name} 已陪你走到 Lv.12，图鉴为它镶上金框。",
     badge: "金框毕业",
     lit: "已点亮",
     gold: "金框",
@@ -248,6 +251,8 @@ const EN: typeof ZH = {
     level: "Lv.{lv}",
     statusTitle: "Status",
     stageNames: ["Hatchling", "Growing", "Fully grown"],
+    stageFinal: "Final form",
+    stageOnly: "First form",
     done: "{n} tasks done",
     hint: "{n} more tasks to Lv.{lv}",
     hintFull: "Max level",
@@ -290,7 +295,7 @@ const EN: typeof ZH = {
     codexGold: "Gold grads {n}/{total}",
     awardTitle: "All {total} companions met",
     awardNote: "Raise any favourite to Lv.12 to add its gold frame.",
-    codexOpen: "Open the full evolution line",
+    codexOpen: "View its growth forms",
     codexClose: "Close",
     master: "Dex Master",
     masterDesc: "All {total} companions met. Dex complete!",
@@ -331,7 +336,7 @@ const EN: typeof ZH = {
   },
   grad: {
     title: "{name} · Gold graduation!",
-    desc: "{name} reached full form. The dex has added its gold frame.",
+    desc: "{name} reached Lv.12. The dex has added its gold frame.",
     badge: "Gold graduate",
     lit: "Lit",
     gold: "Gold",
@@ -390,6 +395,13 @@ export type Ui = typeof ZH;
 
 export function ui(lang: Lang): Ui {
   return lang === "en" ? EN : ZH;
+}
+
+/** Labels only the forms a species actually has: a Lv.12 level-up is not always an evolution. */
+export function stageLabel(t: Ui, forms: StageNo, stage: StageNo): string {
+  if (forms === 3) return t.home.stageNames[stage - 1] ?? t.home.stageNames[0];
+  if (forms === 2) return stage >= 2 ? t.home.stageFinal : t.home.stageNames[0];
+  return t.home.stageOnly;
 }
 
 /** Replaces `{key}` placeholders. */

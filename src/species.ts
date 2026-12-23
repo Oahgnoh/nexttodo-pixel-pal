@@ -47,6 +47,8 @@ export interface SpeciesInfo {
   color: string;
   tag: Record<Lang, string>;
   names: Record<Lang, [string, string, string]>;
+  /** Levels that change the visible form; omitted keeps the original two evolutions at Lv.5 and Lv.12. */
+  evolvesAt?: readonly [] | readonly [number] | readonly [number, number];
   intro: Record<Lang, string>;
   lines: Record<Lang, SpeciesLines>;
 }

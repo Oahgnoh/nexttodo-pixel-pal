@@ -17,6 +17,8 @@ import {
   dayPart,
   dayStr,
   CARE_PREFIX,
+  evolutionLevels,
+  formCount,
   PET_KEY,
   STATE_KEY,
   graduatedCount,
@@ -27,11 +29,13 @@ import {
   litCount,
   markGraduated,
   markMet,
+  nextEvolution,
   performCare,
   readSnapshot,
   saveSettings,
   settleOnOpen,
   statTier,
+  stageLevel,
   threshold,
   updatePet,
   type CareAction,
@@ -44,7 +48,7 @@ import {
   type Snapshot
 } from "./core";
 import { scheduleCards } from "./cards";
-import { fmt, ui, type Lang } from "./i18n";
+import { fmt, stageLabel, ui, type Lang } from "./i18n";
 import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
 import { SPECIES, SPECIES_IDS, WORLD_COVERS, WORLDS, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
@@ -598,7 +602,7 @@ function drawStage(c: CanvasRenderingContext2D, now: number) {
     if (Math.abs(S.petX - 80) < 0.4) S.petX = 80;
   }
 
-  drawBackdrop(c, part, reduceMotion ? 0 : now, S.stage === 3 && pet ? pet.species : null, pet ? SPECIES[pet.species].world : null);
+  drawBackdrop(c, part, reduceMotion ? 0 : now, pet && S.stage === formCount(pet.species) ? pet.species : null, pet ? SPECIES[pet.species].world : null);
 
   const a = S.anim;
   const e = a ? now - a.t0 : 0;
@@ -1111,7 +1115,7 @@ function updateHUD(now: number) {
     });
   }
 
-  const stageName = T.home.stageNames[S.stage - 1];
+  const stageName = stageLabel(T, formCount(pet.species), S.stage);
   setText(titleEl, `${pet.name} · Lv.${S.level} · ${stageName}`);
 
   const t0 = threshold(S.level);
@@ -1123,7 +1127,7 @@ function updateHUD(now: number) {
   if (S.level >= MAX_LEVEL) {
     setText(xpHint, T.home.hintFull);
   } else {
-    const node = S.level < 5 ? 5 : 12;
+    const node = nextEvolution(pet.species, S.stage)?.atLevel ?? MAX_LEVEL;
     const needTasks = Math.max(1, Math.ceil((threshold(node) - S.totalXp) / 10));
     setText(xpHint, fmt(T.home.hint, { n: needTasks, lv: node }));
   }
@@ -1687,11 +1691,12 @@ async function renderArchive() {
   const sp = pet.species;
   drawPortrait(archBig, sp, S.stage, { expr: "normal" });
   archName.textContent = pet.name;
-  archLevel.textContent = `Lv.${S.level} · ${T.home.stageNames[S.stage - 1]}`;
+  const forms = formCount(sp);
+  archLevel.textContent = `Lv.${S.level} · ${stageLabel(T, forms, S.stage)}`;
 
   dexLabel.textContent = T.home.dex;
   const items: HTMLElement[] = [];
-  ([1, 2, 3] as Stage[]).forEach((st) => {
+  ([1, 2, 3] as Stage[]).filter((st) => st <= forms).forEach((st) => {
     const locked = st > pet.seenStage;
     const item = document.createElement("div");
     item.className = "dexItem" + (locked ? " locked" : "") + (st === S.stage ? " now" : "");
@@ -1704,7 +1709,7 @@ async function renderArchive() {
     nm.textContent = locked ? T.home.unknownName : speciesName(sp, st, lang);
     const note = document.createElement("span");
     note.className = "dnote";
-    note.textContent = locked ? fmt(T.hatch.stageUnlock, { lv: st === 2 ? 5 : 12 }) : T.home.stageNames[st - 1];
+    note.textContent = locked ? fmt(T.hatch.stageUnlock, { lv: stageLevel(sp, st) }) : stageLabel(T, forms, st);
     item.append(cv, nm, note);
     if (st === S.stage && !locked) {
       const tag = document.createElement("span");
@@ -1723,9 +1728,12 @@ async function renderArchive() {
   factEls.care[0].textContent = T.home.totalCare;
   factEls.care[1].textContent = String(S.careTotal);
 
-  // Evolution date lives next to the level, not in the stats grid (it is a point in time, not a count).
+  // Evolution date lives next to the level; species that never change form have no such date.
+  setHidden(archEvo, evolutionLevels(sp).length === 0);
   const stamps = Object.values(pet.evolvedAt);
-  if (stamps.length) {
+  if (evolutionLevels(sp).length === 0) {
+    archEvo.textContent = "";
+  } else if (stamps.length) {
     const latest = Math.max(...stamps);
     const day = dayStr(latest);
     let shown = day;
@@ -1783,14 +1791,15 @@ async function renderDex() {
       // Unlocked entries are real buttons that open the species' full evolution line.
       const item = document.createElement(done ? "button" : "div");
       item.className = "codexItem" + (done ? " done" : " locked") + (gold ? " gold" : "");
-      item.title = (done ? SPECIES[id].names[lang][2] + " · " : "") + (done ? (gold ? T.home.codexGrad : T.home.codexMet) : T.home.codexLocked);
+      const last = formCount(id);
+      item.title = (done ? speciesName(id, last, lang) + " · " : "") + (done ? (gold ? T.home.codexGrad : T.home.codexMet) : T.home.codexLocked);
       const cv = document.createElement("canvas");
       cv.setAttribute("aria-hidden", "true");
-      drawPortrait(cv, id, 3, done ? { expr: "happy" } : { sil: true, expr: "happy" });
+      drawPortrait(cv, id, last, done ? { expr: "happy" } : { sil: true, expr: "happy" });
       if (!done) cv.classList.add("sil");
       const nm = document.createElement("span");
       nm.className = "cname";
-      nm.textContent = done ? SPECIES[id].names[lang][2] : T.home.unknownName;
+      nm.textContent = done ? speciesName(id, last, lang) : T.home.unknownName;
       const note = document.createElement("span");
       note.className = "cnote";
       if (done) {
@@ -1821,15 +1830,16 @@ async function renderDex() {
   codexWorlds.replaceChildren(...groups);
 }
 
-/** Fills the dex detail layer with one species' three stages and names. */
+/** Fills the dex detail layer with only the forms this species actually has. */
 function fillDexModal(species: Species, shownDate: string) {
   T = ui(lang);
-  setText(dexModalTitle, speciesName(species, 3, lang));
+  const forms = formCount(species);
+  setText(dexModalTitle, speciesName(species, forms, lang));
   const dateLine = fmt(isGraduated(S.dex, species) ? T.home.codexDate : T.home.codexMetDate, { d: shownDate });
   setText(dexModalDesc, `${SPECIES[species].tag[lang]} · ${dateLine}`);
   setText(dexClose, T.home.codexClose);
   const cells: HTMLElement[] = [];
-  ([1, 2, 3] as Stage[]).forEach((st, i) => {
+  ([1, 2, 3] as Stage[]).filter((st) => st <= forms).forEach((st, i) => {
     if (i > 0) {
       const arrow = document.createElement("span");
       arrow.className = "dex-arrow";
@@ -1841,16 +1851,17 @@ function fillDexModal(species: Species, shownDate: string) {
     cell.className = "dex-stage";
     const cv = document.createElement("canvas");
     cv.setAttribute("aria-hidden", "true");
-    drawPortrait(cv, species, st, { expr: st === 3 ? "happy" : "normal" });
+    drawPortrait(cv, species, st, { expr: st === forms ? "happy" : "normal" });
     const stage = document.createElement("span");
     stage.className = "ds-stage";
-    stage.textContent = T.home.stageNames[st - 1];
+    stage.textContent = stageLabel(T, forms, st);
     const name = document.createElement("span");
     name.className = "ds-name";
     name.textContent = speciesName(species, st, lang);
     cell.append(cv, stage, name);
     cells.push(cell);
   });
+  dexStages.dataset.forms = String(forms);
   dexStages.replaceChildren(...cells);
 }
 
@@ -1860,7 +1871,7 @@ function showDexModal(species: Species, day: string, shownDate: string) {
   S.dexModalDate = shownDate;
   fillDexModal(species, shownDate);
   dexOverlay.hidden = false;
-  pushModalBack(() => hideDexModal(true), speciesName(species, 3, lang));
+  pushModalBack(() => hideDexModal(true), speciesName(species, formCount(species), lang));
   dexClose.focus({ preventScroll: true });
 }
 
@@ -1925,7 +1936,8 @@ async function renderHistory() {
     ava.width = 40;
     ava.height = 40;
     ava.setAttribute("aria-hidden", "true");
-    drawPortrait(ava, e.species, 3, { expr: "happy" });
+    const last = formCount(e.species);
+    drawPortrait(ava, e.species, last, { expr: "happy" });
 
     const body = document.createElement("div");
     body.className = "hi-body";
@@ -1935,7 +1947,7 @@ async function renderHistory() {
     const sub = document.createElement("div");
     sub.className = "hi-sub";
     const wLabel = worldName(SPECIES[e.species].world);
-    sub.textContent = speciesName(e.species, 3, lang) + " · " + fmt(T.home.historyWorld, { name: wLabel });
+    sub.textContent = speciesName(e.species, last, lang) + " · " + fmt(T.home.historyWorld, { name: wLabel });
     const date = document.createElement("div");
     date.className = "hi-date";
     let shown = dayStr(e.graduatedAt);
@@ -2025,7 +2037,7 @@ function showGraduationModal(species: Species) {
   setText(gradMedalText, T.grad.badge);
   setText(gradNext, T.grad.next);
   setText(gradStay, T.grad.stay);
-  drawPortrait(gradArt, species, 3, { expr: "happy" });
+  drawPortrait(gradArt, species, formCount(species), { expr: "happy" });
 
   const dots: HTMLElement[] = [];
   let lit = 0;
@@ -2550,7 +2562,7 @@ function redrawForLanguage() {
     const species = S.dexModalSpecies;
     const day = S.dexModalDay;
     fillDexModal(species, S.dexModalDate);
-    pushModalBack(() => hideDexModal(true), speciesName(species, 3, lang));
+    pushModalBack(() => hideDexModal(true), speciesName(species, formCount(species), lang));
     void (async () => {
       let shown = day;
       try {

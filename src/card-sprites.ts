@@ -14,7 +14,7 @@ import type { Species } from "./species";
 type Stage = "1" | "2" | "3";
 type NormalFrame = { normal: string };
 
-const FRAMES: Record<Species, Record<Stage, NormalFrame>> = {
+const FRAMES: Record<Species, Partial<Record<Stage, NormalFrame>>> = {
   ...ORIGIN_SPRITES,
   ...RAINLAMP_SPRITES,
   ...WINDLOOM_SPRITES,
@@ -27,5 +27,11 @@ const FRAMES: Record<Species, Record<Stage, NormalFrame>> = {
 
 /** PNG data URL of the species' plain frame for this stage. */
 export function cardSprite(species: Species, stage: StageNo): string {
-  return FRAMES[species][String(stage) as Stage].normal;
+  const frames = FRAMES[species];
+  // Sparse species reuse their last drawn form until the next configured form is supplied.
+  for (let st = Math.min(3, stage); st >= 1; st--) {
+    const frame = frames[String(st) as Stage];
+    if (frame) return frame.normal;
+  }
+  throw new Error("Missing sprite frames for " + species);
 }

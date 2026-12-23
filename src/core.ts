@@ -217,12 +217,30 @@ export function levelFromXp(xp: number): number {
   return lv;
 }
 
-export function stageFromLevel(lv: number): StageNo {
-  return lv >= 12 ? 3 : lv >= 5 ? 2 : 1;
+const CLASSIC_EVOLUTION_LEVELS = [5, 12] as const;
+
+/** The levels where a species visibly changes form. Graduation at Lv.12 is not an evolution by itself. */
+export function evolutionLevels(species: Species): readonly number[] {
+  return SPECIES[species].evolvesAt ?? CLASSIC_EVOLUTION_LEVELS;
 }
 
-export function stageLevel(stage: StageNo): number {
-  return stage === 3 ? 12 : stage === 2 ? 5 : 1;
+export function formCount(species: Species): StageNo {
+  return (evolutionLevels(species).length + 1) as StageNo;
+}
+
+export function stageFromLevel(species: Species, lv: number): StageNo {
+  let stage = 0;
+  for (const at of evolutionLevels(species)) if (lv >= at) stage++;
+  return (stage + 1) as StageNo;
+}
+
+export function stageLevel(species: Species, stage: StageNo): number {
+  return stage > 1 ? evolutionLevels(species)[stage - 2] ?? MAX_LEVEL : 1;
+}
+
+export function nextEvolution(species: Species, stage: StageNo): { stage: StageNo; atLevel: number } | null {
+  const atLevel = evolutionLevels(species)[stage - 1];
+  return atLevel === undefined ? null : { stage: (stage + 1) as StageNo, atLevel };
 }
 
 /* ----------------------------------------------------------- parse helpers */
@@ -282,12 +300,14 @@ function parsePet(raw: unknown, now: number, lang: Lang): { pet: Pet | null; cor
   const name = clean && clean.ok ? clean.name : defaultName(species, lang);
   const hatchedAt = typeof o.hatchedAt === "number" && Number.isFinite(o.hatchedAt) && o.hatchedAt > 0 ? o.hatchedAt : now;
   const xpFloor = Math.max(0, num(o.xpFloor, 0));
+  const forms = formCount(species);
   const seen = Math.trunc(num(o.seenStage, 1));
-  const seenStage = (seen >= 3 ? 3 : seen === 2 ? 2 : 1) as StageNo;
+  const seenStage = Math.min(forms, Math.max(1, seen)) as StageNo;
   const evolvedAt: Record<string, number> = {};
   if (o.evolvedAt && typeof o.evolvedAt === "object" && !Array.isArray(o.evolvedAt)) {
     for (const [k, v] of Object.entries(o.evolvedAt as Record<string, unknown>)) {
-      if (typeof v === "number" && Number.isFinite(v) && v > 0) evolvedAt[k] = v;
+      const st = Number(k);
+      if (Number.isInteger(st) && st >= 2 && st <= forms && typeof v === "number" && Number.isFinite(v) && v > 0) evolvedAt[k] = v;
     }
   }
   const baseCompletions = o.baseCompletions === undefined ? -1 : Math.max(0, Math.trunc(num(o.baseCompletions, 0)));
@@ -553,7 +573,7 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   const floor = pet ? (legacyBase ? 0 : pet.xpFloor) : 0;
   const totalXp = Math.max(floor, petXp + careXp);
   const level = levelFromXp(totalXp);
-  const stage = stageFromLevel(level);
+  const stage = pet ? stageFromLevel(pet.species, level) : 1;
   const days = pet ? Math.max(1, Math.round((startOfDay(now) - startOfDay(pet.hatchedAt)) / 86400_000) + 1) : 0;
 
   const derived: Derived = {
@@ -993,8 +1013,8 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
     }
     const totalXp = Math.max(snap.pet.xpFloor, d.petXp + d.careXp + CARE_XP);
     const level = levelFromXp(totalXp);
-    const stage = stageFromLevel(level);
-    const prevStage = stageFromLevel(d.level);
+    const stage = stageFromLevel(snap.pet.species, level);
+    const prevStage = stageFromLevel(snap.pet.species, d.level);
     return {
       ok: true,
       action,
@@ -1035,7 +1055,7 @@ export async function claimTaskMood(now = Date.now()): Promise<{ mood: number; l
     await writeState(nextState);
     const totalXp = Math.max(snap.pet.xpFloor, d.petXp + d.careXp);
     const level = levelFromXp(totalXp);
-    return { mood: d.mood, level, stage: stageFromLevel(level), leveledTo: level > d.level ? level : null, totalXp, applied: d.pendingTasks };
+    return { mood: d.mood, level, stage: stageFromLevel(snap.pet.species, level), leveledTo: level > d.level ? level : null, totalXp, applied: d.pendingTasks };
   });
 }
 
@@ -1044,15 +1064,17 @@ export async function updatePet(patch: { xpFloor?: number; seenStage?: StageNo; 
   return serial(async () => {
     const snap = await readSnapshot(now);
     if (!snap.pet) return null;
+    const forms = formCount(snap.pet.species);
     const evolvedAt = { ...snap.pet.evolvedAt };
     for (const [k, v] of Object.entries(patch.evolvedAt ?? {})) {
-      if (evolvedAt[k] === undefined || v < evolvedAt[k]) evolvedAt[k] = v;
+      const st = Number(k);
+      if (Number.isInteger(st) && st >= 2 && st <= forms && (evolvedAt[k] === undefined || v < evolvedAt[k])) evolvedAt[k] = v;
     }
     const next: Pet = {
       ...snap.pet,
       xpFloor: Math.max(snap.derived.legacyBase ? 0 : snap.pet.xpFloor, snap.derived.totalXp, patch.xpFloor ?? 0),
       baseCompletions: snap.derived.baseCompletions,
-      seenStage: Math.max(snap.pet.seenStage, patch.seenStage ?? 1) as StageNo,
+      seenStage: Math.min(forms, Math.max(snap.pet.seenStage, patch.seenStage ?? 1)) as StageNo,
       evolvedAt
     };
     await writePet(next);

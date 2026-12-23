@@ -1,8 +1,8 @@
 // Runs while NextTodo is open: keeps the daily reminder in order and answers the agent's two actions.
 import type { Json } from "@nexttodo/plugin";
 import { scheduleCards } from "./cards";
-import { MAX_LEVEL, TASK_XP, performCare, readSnapshot, threshold, type CareAction } from "./core";
-import { ui } from "./i18n";
+import { MAX_LEVEL, TASK_XP, formCount, nextEvolution, performCare, readSnapshot, threshold, type CareAction } from "./core";
+import { stageLabel, ui } from "./i18n";
 import { syncReminders } from "./reminders";
 import { SPECIES, type Lang } from "./species";
 
@@ -18,12 +18,13 @@ async function status() {
   const pet = snap.pet;
   if (!pet) return { hatched: false };
   const d = snap.derived;
+  const next = nextEvolution(pet.species, d.stage);
   return {
     hatched: true,
     name: pet.name,
     species: pet.species,
     stage: d.stage,
-    stageName: ui(l).home.stageNames[d.stage - 1],
+    stageName: stageLabel(ui(l), formCount(pet.species), d.stage),
     level: d.level,
     xp: d.totalXp,
     nextThreshold: d.nextThreshold,
@@ -35,7 +36,7 @@ async function status() {
     seenStage: pet.seenStage,
     maxLevel: MAX_LEVEL,
     xpPerTask: TASK_XP,
-    nextEvolution: d.stage >= 3 ? null : { stage: (d.stage + 1) as 2 | 3, atLevel: d.stage + 1 === 2 ? 5 : 12, atXp: threshold(d.stage + 1 === 2 ? 5 : 12) }
+    nextEvolution: next ? { ...next, atXp: threshold(next.atLevel) } : null
   };
 }
 

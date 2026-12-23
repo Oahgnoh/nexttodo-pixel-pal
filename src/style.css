@@ -1218,9 +1218,10 @@ nt-button {
 }
 
 .dex {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(var(--pd-space) * 0.5);
+  --dex-gap: calc(var(--pd-space) * 0.5);
+  display: flex;
+  justify-content: center;
+  gap: var(--dex-gap);
 }
 
 .dexItem {
@@ -1228,6 +1229,9 @@ nt-button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: calc((100% - var(--dex-gap) * 2) / 3);
   gap: calc(var(--pd-space) * 0.1875);
   padding: calc(var(--pd-space) * 0.5) calc(var(--pd-space) * 0.25) calc(var(--pd-space) * 0.4375);
   border-radius: var(--pd-radius);
@@ -1587,11 +1591,11 @@ button.codexItem:focus-visible {
   box-shadow: 1px 1px 0 color-mix(in srgb, var(--nt-primary) 45%, transparent);
 }
 
-/* Dex detail: one species' three stages, left to right, with pixel arrows between them. */
+/* Dex detail: only the existing forms sit in one centred row, with pixel arrows between them. */
 .dex-stages {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: calc(var(--pd-space) * 0.1875);
   width: 100%;
   margin: calc(var(--pd-space) * 0.125) 0;
@@ -1601,6 +1605,7 @@ button.codexItem:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex: 1 1 0;
   gap: 1px;
   min-width: 0;
   padding: calc(var(--pd-space) * 0.4375) 2px calc(var(--pd-space) * 0.375);
@@ -1609,6 +1614,11 @@ button.codexItem:focus-visible {
   background: var(--nt-surface-container);
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-text) 10%, transparent);
   text-align: center;
+}
+
+.dex-stages[data-forms="1"] .dex-stage,
+.dex-stages[data-forms="2"] .dex-stage {
+  max-width: 132px;
 }
 
 .dex-stage canvas {
@@ -1632,6 +1642,7 @@ button.codexItem:focus-visible {
 }
 
 .dex-arrow {
+  flex: none;
   font-size: calc(var(--nt-font-size, 15px) * 0.867);
   font-weight: 700;
   line-height: 1;
