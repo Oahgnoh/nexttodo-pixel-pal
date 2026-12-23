@@ -10,7 +10,7 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.30.0",
+  "version": "2.31.0",
   "api": "1.5",
   "categories": [
     "tool"
@@ -66,8 +66,8 @@
   "background": "background.html",
   "agent": {
     "about": {
-      "zh": "一只陪你完成事项的像素伙伴：完成得经验，喂食、玩耍、清洁陪它长大；三个原创世界与宝可、洛克世界，共 31 种伙伴，Lv.5 点亮图鉴，Lv.12 金框毕业。",
-      "en": "A pixel pal that grows as you finish tasks: feed, play and clean, meet 31 companions across three original worlds, Poke World and Roco World, light the dex at Lv.5 and graduate in gold at Lv.12."
+      "zh": "一只陪你完成事项的像素伙伴：完成得经验，喂食、玩耍、清洁陪它长大；三个原创世界与宝可、洛克世界，共 35 种伙伴，Lv.5 点亮图鉴，Lv.12 金框毕业。",
+      "en": "A pixel pal that grows as you finish tasks: feed, play and clean, meet 35 companions across three original worlds, Poke World and Roco World, light the dex at Lv.5 and graduate in gold at Lv.12."
     },
     "actions": [
       {

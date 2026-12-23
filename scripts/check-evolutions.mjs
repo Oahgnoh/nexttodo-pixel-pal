@@ -17,9 +17,13 @@ try {
   const T = ui("zh");
   const E = ui("en");
 
-  // All existing companions keep their exact original timeline and names.
-  assert.equal(SPECIES_IDS.length, 31);
-  for (const id of SPECIES_IDS) {
+  // All earlier companions keep their exact original timeline and names.
+  const singleForm = ["dimo", "abu", "demonding", "dingdemon"];
+  const legacy = SPECIES_IDS.filter((id) => !singleForm.includes(id));
+  assert.equal(SPECIES_IDS.length, 35);
+  assert.equal(legacy.length, 31);
+  assert.deepEqual(SPECIES_IDS.slice(-4), singleForm, "new Roco pals follow the existing roster");
+  for (const id of legacy) {
     assert.deepEqual(levels(id), [5, 12], `${id} timeline`);
     assert.equal(core.formCount(id), 3, `${id} forms`);
     for (const lv of [1, 4, 5, 11, 12]) assert.equal(core.stageFromLevel(id, lv), lv >= 12 ? 3 : lv >= 5 ? 2 : 1, `${id} Lv.${lv}`);
@@ -29,6 +33,21 @@ try {
     assert.equal(stageLabel(E, 3, 1), "Hatchling");
     assert.equal(stageLabel(E, 3, 2), "Growing");
     assert.equal(stageLabel(E, 3, 3), "Fully grown");
+  }
+
+  // v2.31.0's four new Roco pals keep one real form from first meeting through gold graduation.
+  for (const id of singleForm) {
+    assert.deepEqual(levels(id), [], `${id} has no evolution levels`);
+    assert.equal(core.formCount(id), 1, `${id} has one form`);
+    for (const lv of [1, 4, 5, 11, 12]) assert.equal(core.stageFromLevel(id, lv), 1, `${id} Lv.${lv}`);
+    assert.equal(core.nextEvolution(id, 1), null, `${id} never evolves`);
+    assert.equal(core.stageLevel(id, 1), 1, `${id} first form starts at Lv.1`);
+    assert.equal(stageLabel(T, 1, 1), "初遇形态");
+    assert.equal(stageLabel(E, 1, 1), "First form");
+    await withStorage(core, async () => {
+      const care = await feedFromLevel(core, 11, id);
+      assert.deepEqual([care.level, care.stage, care.evolvedTo], [12, 1, null], `${id} graduates without evolving`);
+    });
   }
 
   // Same label helper for sparse species, in both languages.
@@ -126,7 +145,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 31 legacy companions unchanged; 0/1/2-evolution timelines and saves checked.");
+  console.log("Evolution rules passed: 31 legacy companions unchanged; 4 single-form Roco pals stay in one form through Lv.12; 0/1/2-evolution timelines and saves checked.");
 } finally {
   await server.close();
 }
@@ -168,11 +187,11 @@ function setPet(core, patch = {}) {
   return pet;
 }
 
-async function feedFromLevel(core, lv) {
+async function feedFromLevel(core, lv, species = "sprout") {
   // One earlier care (+5 XP) and tasks (+10 XP each) put this five XP short of the next level;
   // one more care (+5 XP) crosses exactly that boundary.
   const target = core.threshold(lv + 1);
-  setPet(core);
+  setPet(core, { species });
   completions = Array.from({ length: (target - 10) / core.TASK_XP }, (_, i) => ({ id: "task-" + i, deleted: false, completedAt: NOW() - 1000 }));
   store.set("care/2020-01-01", { feed: 1, play: 0, clean: 0 });
   assert.equal((await core.readSnapshot(NOW(), "zh")).derived.level, lv, "test setup level");
