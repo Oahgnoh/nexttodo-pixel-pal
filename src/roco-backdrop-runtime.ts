@@ -23,8 +23,7 @@ const CLOUD_SPEED: Record<RocoCloudLayer, number> = { far: 40, mid: 80, near: 16
 // (18, 58) is left out: the canopy leaf texture is painted over it in the reference.
 const HOLLOW_GLOW: readonly (readonly [number, number])[] = [[10, 58], [13, 76], [15, 76]];
 const RUNE_GLOW: readonly (readonly (readonly [number, number])[])[] = [
-  [[27, 76], [37, 78], [28, 81], [36, 82]],
-  [[126, 77], [136, 79], [127, 82], [135, 83]]
+  [[27, 76], [37, 78], [28, 81], [36, 82]]
 ];
 const SLAB_VERTICES: readonly (readonly [number, number])[] = [[80, 80], [90, 84], [80, 89], [69, 84]];
 const CRYSTAL_SPARKS: readonly (readonly [number, number])[] = [[126, 30], [143, 37], [116, 48], [153, 34], [135, 24], [121, 35]];
