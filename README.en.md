@@ -4,6 +4,8 @@
 
 A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World and Roco World bring the roster to 34 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
 
+> **v2.31.2**: Corrected the Roco World art for "Demon Ding" and "Ding Demon": the round, dark hatchling is Demon Ding, while the horned, long-eared imp is Ding Demon after its Lv.5 evolution. Each RGB frame and its white silhouette were swapped together. Roco World now introduces itself as "Old friends from Roco Kingdom, all here". The roster, growth rules, saves and other worlds are unchanged.
+
 > **v2.31.1**: Corrected the names, portraits and form mapping of Roco World's three new pals. In the order of the supplied art, the last four pictures are Dragon "Abu", the Dark+Wing "Demon Ding" → "Ding Demon", and Light "Dimo". Abu and Dimo never change form; Demon Ding evolves once at Lv.5 into Ding Demon, keeps that final form, and graduates in gold at Lv.12. Roco World has 12 pals and the roster has 34; the hatch cards, pal card, dex, archive and graduation all show only the forms each species really has. The art is still recovered on a 14px pixel grid into transparent 28×28 frames with white silhouettes, dual attribute tags remain, and growth values and other worlds are unchanged.
 
 > **v2.31.0**: Added dual attribute tags and three new Roco World pals. This version paired the names, art and forms incorrectly; use v2.31.1 instead.
