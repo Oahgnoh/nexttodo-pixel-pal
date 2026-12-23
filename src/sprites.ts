@@ -13,6 +13,7 @@ import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
 import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
+import { JOJO_BACKDROPS } from "./jojo-backdrop";
 import { WINDLOOM_BACKDROPS } from "./windloom-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
@@ -106,6 +107,7 @@ type LoadedFrame = {
 const POKE_IMGS: Record<string, LoadedFrame> = {};
 const ORIGIN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 const WINDLOOM_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
+const JOJO_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -201,6 +203,11 @@ export function preloadSprites(): Promise<void> {
   for (const part of Object.keys(WINDLOOM_BACKDROPS) as DayPart[]) {
     jobs.push(loadImage(WINDLOOM_BACKDROPS[part]).then((img) => {
       WINDLOOM_BACKDROP_IMGS[part] = img;
+    }));
+  }
+  for (const part of Object.keys(JOJO_BACKDROPS) as DayPart[]) {
+    jobs.push(loadImage(JOJO_BACKDROPS[part]).then((img) => {
+      JOJO_BACKDROP_IMGS[part] = img;
     }));
   }
   pokeReady = Promise.all(jobs).then(() => undefined);
@@ -834,6 +841,15 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   // Windloom companions bring the sun-warmed dye terrace and its six cloth-drying colours.
   if (world === "windloom") {
     const bg = WINDLOOM_BACKDROP_IMGS[part];
+    if (bg && bg.complete && bg.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bg, 0, 0, 160, 100);
+      return;
+    }
+  }
+  // JOJO companions bring the star-crest piazza and its six local palettes.
+  if (world === "jojo") {
+    const bg = JOJO_BACKDROP_IMGS[part];
     if (bg && bg.complete && bg.naturalWidth) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(bg, 0, 0, 160, 100);
