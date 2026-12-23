@@ -13,7 +13,7 @@ import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
 import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
-import { JOJO_BACKDROPS } from "./jojo-backdrop";
+import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
 import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
 import { WINDLOOM_BACKDROPS } from "./windloom-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
@@ -108,7 +108,6 @@ type LoadedFrame = {
 const POKE_IMGS: Record<string, LoadedFrame> = {};
 const ORIGIN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 const WINDLOOM_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
-const JOJO_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -206,12 +205,8 @@ export function preloadSprites(): Promise<void> {
       WINDLOOM_BACKDROP_IMGS[part] = img;
     }));
   }
-  for (const part of Object.keys(JOJO_BACKDROPS) as DayPart[]) {
-    jobs.push(loadImage(JOJO_BACKDROPS[part]).then((img) => {
-      JOJO_BACKDROP_IMGS[part] = img;
-    }));
-  }
   jobs.push(preloadRocoBackdrop());
+  jobs.push(preloadJojoBackdrop());
   pokeReady = Promise.all(jobs).then(() => undefined);
   return pokeReady;
 }
@@ -849,15 +844,8 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
       return;
     }
   }
-  // JOJO companions bring the star-crest piazza and its six local palettes.
-  if (world === "jojo") {
-    const bg = JOJO_BACKDROP_IMGS[part];
-    if (bg && bg.complete && bg.naturalWidth) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(bg, 0, 0, 160, 100);
-      return;
-    }
-  }
+  // JOJO companions bring the Golden Wind canal; plates and FX layers run on the shared stage clock.
+  if (world === "jojo" && drawJojoBackdrop(ctx, part, t)) return;
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
   if (world === "roco" && drawRocoBackdrop(ctx, part, t)) return;
   // Rainlamp companions bring their own rainy-town yard (with all six local day parts);
