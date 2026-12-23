@@ -614,9 +614,12 @@
   border-radius: var(--pd-radius-small);
   background: var(--pd-console-bg);
   color: var(--pd-console-ink);
+  font-family: inherit;
   font-size: calc(var(--nt-font-size, 15px) * 0.9);
   font-weight: 800;
   letter-spacing: 0.04em;
+  line-height: 1.2;
+  cursor: pointer;
   box-shadow: 0 2px 0 var(--pd-console-accent);
   transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
 }
@@ -628,13 +631,20 @@
   color: var(--pd-console-accent);
 }
 
-#viewHome #openArchive:hover {
-  background: color-mix(in srgb, var(--pd-console-bg) 88%, var(--nt-inverse-primary));
+@media (hover: hover) {
+  #viewHome #openArchive:hover {
+    background: color-mix(in srgb, var(--pd-console-bg) 88%, var(--nt-inverse-primary));
+  }
 }
 
 #viewHome #openArchive:active {
   transform: translateY(2px);
   box-shadow: 0 0 0 var(--pd-console-accent);
+}
+
+#viewHome #openArchive:focus-visible {
+  outline: 2px solid var(--nt-primary);
+  outline-offset: 2px;
 }
 
 #viewHome #xpValue {
