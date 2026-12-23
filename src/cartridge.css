@@ -576,7 +576,8 @@
 @media (prefers-reduced-motion: reduce) {
   .care,
   .hatch-pack,
-  .pcard {
+  .pcard,
+  #viewHome #openArchive {
     transition: none;
   }
 }
@@ -603,6 +604,37 @@
   flex: 0 0 auto;
   margin-left: auto;
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: var(--pd-radius-small);
+  background: var(--pd-console-bg);
+  color: var(--pd-console-ink);
+  font-size: calc(var(--nt-font-size, 15px) * 0.9);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 0 var(--pd-console-accent);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+}
+
+#viewHome #openArchive .arch-ico {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--pd-console-accent);
+}
+
+#viewHome #openArchive:hover {
+  background: color-mix(in srgb, var(--pd-console-bg) 88%, var(--nt-inverse-primary));
+}
+
+#viewHome #openArchive:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--pd-console-accent);
 }
 
 #viewHome #xpValue {
@@ -692,10 +724,6 @@
 
   html[lang="en"] #viewHome .head-row .title {
     font-size: calc(var(--nt-font-size, 15px) * 1.067);
-  }
-
-  #viewHome #openArchive {
-    padding-inline: var(--pd-s1);
   }
 
   .cares {
