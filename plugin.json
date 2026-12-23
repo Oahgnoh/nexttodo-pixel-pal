@@ -10,7 +10,7 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.32.1",
+  "version": "2.32.2",
   "api": "1.5",
   "categories": [
     "tool"
@@ -66,8 +66,8 @@
   "background": "background.html",
   "agent": {
     "about": {
-      "zh": "一只陪你完成事项的像素伙伴：完成得经验，喂食、玩耍、清洁陪它长大；三个原创世界与宝可、洛克、JOJO世界，共 42 种伙伴，Lv.5 点亮图鉴，Lv.12 金框毕业。",
-      "en": "A pixel pal that grows as you finish tasks: feed, play and clean, meet 42 companions across three original worlds, Poke World, Roco World and JOJO World, light the dex at Lv.5 and graduate in gold at Lv.12."
+      "zh": "一只陪你完成事项的像素伙伴，作者在交流群里，@Oahgnoh。完成任务得经验，喂食、玩耍、清洁陪它长大；六个世界、42 种伙伴等你收集。",
+      "en": "A pixel pal that grows as you finish tasks — its author is in the community group: @Oahgnoh. Feed, play and clean to raise 42 companions across six worlds."
     },
     "actions": [
       {

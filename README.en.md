@@ -2,7 +2,9 @@
 
 [中文](README.md)
 
-A pixel pal that lives inside NextTodo: finish tasks for XP, and feed, play and clean to help it grow. Three original worlds, Poke World, Roco World and JOJO World bring the roster to 42 companions; light the dex at Lv.5 and graduate in gold at Lv.12.
+A pixel pal that grows as you finish tasks — its author is in the community group: @Oahgnoh. Feed, play and clean to raise 42 companions across six worlds.
+
+> **v2.32.2**: Simplified the plugin introduction in both languages and added its author's community handle, @Oahgnoh. The README opening now matches the plugin listing. Gameplay, values, interface and saves are unchanged.
 
 > **v2.32.1**: Corrected the JOJO World art mapping: all eight companions now use the supplied artwork meant for their names, with frames, silhouettes, palettes, tag colours and the world cover updated together. Their attribute tags are now two Han glyphs each: 波纹 (Ripple), 探知 (Sense), 时停 (Time), 复原 (Fix), 创生 (Life), 丝化 (Thread), 回转 (Spin) and 剥取 (Pluck); only these eight labels are exempt from the single-glyph rule. No other worlds, values, saves or backdrops changed. This supersedes the mismatched mapping and single-glyph tags in v2.32.0.
 
