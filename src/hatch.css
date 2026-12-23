@@ -213,6 +213,9 @@
 #viewHatch .pet-grid[data-compact="true"] .pet-kind { font-size: 9px; line-height: 1.3; gap: 3px; }
 #viewHatch .pet-grid[data-compact="true"] .pet-card.on { box-shadow: 0 0 0 1px var(--nt-primary), 2px 2px 0 color-mix(in srgb, var(--nt-primary) 26%, transparent); }
 :root[lang="en"] #viewHatch .pet-grid[data-compact="true"] .pet-name { font-size: 10.3px; letter-spacing: -.012em; }
+#viewHatch .pet-grid[data-count="8"] { --cols: 4; }
+#viewHatch .pet-grid[data-compact="true"][data-count="8"] .pet-name { font-size: 10.4px; letter-spacing: -.015em; }
+:root[lang="en"] #viewHatch .pet-grid[data-compact="true"][data-count="8"] .pet-name { font-size: 8.3px; letter-spacing: -.025em; }
 
 #viewHatch .pick-detail {
   display: flex;
@@ -438,6 +441,8 @@
 #viewHatch .wt-desc { font-size: 10.2px; }
 #viewHatch .pet-grid { gap: 7px; }
 #viewHatch .pet-grid[data-compact="true"] { gap: 5px; }
+#viewHatch .pet-grid[data-compact="true"][data-count="8"] .pet-name { font-size: 9.2px; letter-spacing: -.02em; }
+:root[lang="en"] #viewHatch .pet-grid[data-compact="true"][data-count="8"] .pet-name { font-size: 7.8px; letter-spacing: -.03em; }
 #viewHatch .pd-en { display: none; }
 #viewHatch .sheet-legal { font-size: 9px; }
 #viewHatch .sheet-scroll { padding-left: 14px; padding-right: 14px; }

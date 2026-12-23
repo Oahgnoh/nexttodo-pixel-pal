@@ -12,6 +12,7 @@ import { POKEMON4_FAMILIES, POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
+import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
 import { WINDLOOM_BACKDROPS } from "./windloom-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
@@ -68,6 +69,15 @@ export const PAL: Record<Species, Pal> = {
   abu: { base: "#E9ECF4", shade: "#B9C2D8", outline: "#222A48", belly: "#FFFFFF", cheek: "#F09AA0" },
   demonding: { base: "#594653", shade: "#382D39", outline: "#30242E", belly: "#F3E2AE", cheek: "#E89846" },
   dimo: { base: "#4A97EE", shade: "#2F63BF", outline: "#1E2A44", belly: "#F4F4F6", cheek: "#D7899A" },
+  // JOJO World: eight single-form pals; these palettes only feed egg spots and shared typing.
+  jonathan: { base: "#A958D9", shade: "#5E2A86", outline: "#1C1230", belly: "#FFD0B4", cheek: "#FCA986" },
+  joseph: { base: "#1663BF", shade: "#0E3F7C", outline: "#141B2B", belly: "#FFFFFF", cheek: "#F6A88C" },
+  jotaro: { base: "#115CBA", shade: "#0B3B76", outline: "#11151F", belly: "#FFFFFF", cheek: "#F6A88C" },
+  josuke: { base: "#636171", shade: "#3B3440", outline: "#0C0A10", belly: "#FEEC34", cheek: "#F6A88C" },
+  giorno: { base: "#441B6B", shade: "#2A1246", outline: "#120A1C", belly: "#FFD0B1", cheek: "#FBA984" },
+  jolyne: { base: "#AC28B5", shade: "#6A186E", outline: "#170B1C", belly: "#FFD2B5", cheek: "#FBA984" },
+  johnny: { base: "#FED82B", shade: "#C79A14", outline: "#191514", belly: "#FEF84E", cheek: "#FFCAAB" },
+  gappy: { base: "#1DBC61", shade: "#0E7A3E", outline: "#08130E", belly: "#FECAAE", cheek: "#F6A88C" },
   // Gen IV families from the fourth Pokémon world.
   turt: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   chimp: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },
@@ -133,6 +143,10 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of WINDLOOM_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, WINDLOOM_SPRITES[fam][st]]);
+  }
+  for (const fam of JOJO_FAMILIES) {
+    const frame = JOJO_SPRITES[fam]["1"];
+    if (frame) list.push([fam, "1", frame]);
   }
   return list;
 }

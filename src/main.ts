@@ -1170,15 +1170,16 @@ function updateHUD(now: number) {
 
 /* ---------------------------------------------------- hatching & view flow */
 
-/** The five hatch worlds in two editorial groups: our own three, then the two guest worlds. */
+/** The six hatch worlds in two editorial groups: our own three, then the three guest worlds. */
 const ORIGINAL_WORLDS: World[] = ["origin", "rainlamp", "windloom"];
-const GUEST_WORLDS: World[] = ["pokemon", "roco"];
+const GUEST_WORLDS: World[] = ["pokemon", "roco", "jojo"];
 
 function worldName(w: World): string {
   if (w === "origin") return T.hatch.worldOrigin;
   if (w === "rainlamp") return T.hatch.worldRainlamp;
   if (w === "windloom") return T.hatch.worldWindloom;
   if (w === "roco") return T.hatch.worldRoco;
+  if (w === "jojo") return T.hatch.worldJojo;
   return T.hatch.worldPokemon;
 }
 
@@ -1187,6 +1188,7 @@ function worldTag(w: World): string {
   if (w === "rainlamp") return T.hatch.worldTagRainlamp;
   if (w === "windloom") return T.hatch.worldTagWindloom;
   if (w === "roco") return T.hatch.worldTagRoco;
+  if (w === "jojo") return T.hatch.worldTagJojo;
   return T.hatch.worldTagPokemon;
 }
 
@@ -1195,6 +1197,7 @@ function worldShortTag(w: World): string {
   if (w === "rainlamp") return T.hatch.worldShortRainlamp;
   if (w === "windloom") return T.hatch.worldShortWindloom;
   if (w === "roco") return T.hatch.worldShortRoco;
+  if (w === "jojo") return T.hatch.worldShortJojo;
   return T.hatch.worldShortPokemon;
 }
 
@@ -1249,7 +1252,7 @@ type SheetDrag = {
 };
 let sheetDrag: SheetDrag | null = null;
 
-/** The compact current-world card opens the full five-world picker as a bottom sheet. */
+/** The compact current-world card opens the full six-world picker as a bottom sheet. */
 function renderWorldButton() {
   const w = S.settings.world;
   const name = worldName(w);

@@ -18,7 +18,8 @@ function worldName(world: World, T: Ui): string {
   if (world === "rainlamp") return T.hatch.worldRainlamp;
   if (world === "windloom") return T.hatch.worldWindloom;
   if (world === "pokemon") return T.hatch.worldPokemon;
-  return T.hatch.worldRoco;
+  if (world === "roco") return T.hatch.worldRoco;
+  return T.hatch.worldJojo;
 }
 
 /** Card titles are one line of at most 20 characters; the host refuses anything longer. */

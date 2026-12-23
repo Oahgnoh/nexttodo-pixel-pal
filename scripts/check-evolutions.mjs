@@ -19,11 +19,22 @@ try {
 
   // All earlier companions keep their exact original timeline and names.
   const newcomers = ["abu", "demonding", "dimo"];
-  const singleForm = ["abu", "dimo"];
-  const legacy = SPECIES_IDS.filter((id) => !newcomers.includes(id));
-  assert.equal(SPECIES_IDS.length, 34);
+  const jojo = ["jonathan", "joseph", "jotaro", "josuke", "giorno", "jolyne", "johnny", "gappy"];
+  const singleForm = ["abu", "dimo", ...jojo];
+  const legacy = SPECIES_IDS.filter((id) => !newcomers.includes(id) && !jojo.includes(id));
+  assert.equal(SPECIES_IDS.length, 42);
   assert.equal(legacy.length, 31);
-  assert.deepEqual(SPECIES_IDS.slice(-3), newcomers, "Abu, Demon Ding and Dimo follow the existing roster");
+  assert.deepEqual(SPECIES_IDS.slice(-11, -8), newcomers, "Abu, Demon Ding and Dimo follow the existing roster");
+  assert.deepEqual(SPECIES_IDS.slice(-8), jojo, "the eight JOJO companions keep story-arc order");
+  for (const id of jojo) {
+    assert.deepEqual(levels(id), [], `${id} has no evolution levels`);
+    assert.equal(core.formCount(id), 1, `${id} has one form`);
+    assert.equal(core.stageFromLevel(id, 1), 1, `${id} starts in its only form`);
+    await withStorage(core, async () => {
+      const care = await feedFromLevel(core, 11, id);
+      assert.deepEqual([care.level, care.stage, care.evolvedTo], [12, 1, null], `${id} graduates without evolving`);
+    });
+  }
   for (const id of legacy) {
     assert.deepEqual(levels(id), [5, 12], `${id} timeline`);
     assert.equal(core.formCount(id), 3, `${id} forms`);
@@ -165,7 +176,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 31 legacy companions unchanged; Abu and Dimo stay in one form; Demon Ding evolves once at Lv.5 into Ding Demon; 0/1/2-evolution timelines and saves checked.");
+  console.log("Evolution rules passed: 31 legacy companions unchanged; Abu, Dimo and the eight JOJO companions stay in one form; Demon Ding evolves once at Lv.5 into Ding Demon; 0/1/2-evolution timelines and saves checked.");
 } finally {
   await server.close();
 }

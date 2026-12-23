@@ -6,17 +6,19 @@ import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES } from "./windloom-sprites";
+import { JOJO_FAMILIES } from "./jojo-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
 /** Hatch worlds. The four Poke families share one world since v2.21.0; older saves map through normalizeWorld(). */
-export type World = "origin" | "rainlamp" | "windloom" | "pokemon" | "roco";
+export type World = "origin" | "rainlamp" | "windloom" | "pokemon" | "roco" | "jojo";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
+export type JojoId = (typeof JOJO_FAMILIES)[number];
 export type RainId = (typeof RAINLAMP_FAMILIES)[number];
 export type WindloomId = (typeof WINDLOOM_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = OriginId | PokeId | RocoId | RainId | WindloomId;
+export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -54,15 +56,16 @@ export interface SpeciesInfo {
 }
 
 // Original world packs always come before third-party packs.
-export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "pokemon", "roco"];
+export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "pokemon", "roco", "jojo"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
   windloom: [...WINDLOOM_FAMILIES],
   pokemon: [...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES],
-  roco: [...ROCO_FAMILIES]
+  roco: [...ROCO_FAMILIES],
+  jojo: [...JOJO_FAMILIES]
 };
 
 /** The three first-meeting silhouettes shown on a world's cover and in the world picker.
@@ -72,7 +75,8 @@ export const WORLD_COVERS: Record<World, Species[]> = {
   rainlamp: [...RAINLAMP_FAMILIES],
   windloom: [...WINDLOOM_FAMILIES],
   pokemon: ["bulba", "char", "squirtle"],
-  roco: ["miao", "spark", "bubbl"]
+  roco: ["miao", "spark", "bubbl"],
+  jojo: ["jonathan", "joseph", "jotaro"]
 };
 
 /** True for species backed by embedded sprite frames (all worlds, including the original home since v2.11.0). */
@@ -84,13 +88,14 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (POKEMON3_FAMILIES as readonly string[]).includes(sp) ||
     (POKEMON4_FAMILIES as readonly string[]).includes(sp) ||
     (ROCO_FAMILIES as readonly string[]).includes(sp) ||
+    (JOJO_FAMILIES as readonly string[]).includes(sp) ||
     (RAINLAMP_FAMILIES as readonly string[]).includes(sp) ||
     (WINDLOOM_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "pokemon" || v === "roco";
+  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "pokemon" || v === "roco" || v === "jojo";
 }
 
 /** v2.20 and earlier stored four separate Poke worlds. All map to the merged Poke World on read. */
@@ -2951,6 +2956,383 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
       }
     }
   },
+  jonathan: {
+    id: "jonathan",
+    world: "jojo",
+    color: "#A958D9",
+    tag: { zh: "波", en: "Ripple" },
+    names: { zh: ["乔纳森·乔斯达", "乔纳森·乔斯达", "乔纳森·乔斯达"], en: ["Jonathan Joestar", "Jonathan Joestar", "Jonathan Joestar"] },
+    evolvesAt: [],
+    intro: { zh: "乔斯达血脉的起点，以绅士的意志驾驭波纹，直面吸血鬼。", en: "The starting point of the Joestar bloodline, wielding the Ripple with a gentleman's will against vampires." },
+    lines: {
+      zh: {
+        greet: ["你好，我叫乔纳森·乔斯达。从今天起，请让我以绅士的方式陪在你身边。", "只要心中还有勇气，就没有跨不过去的黑夜——我们走吧。"],
+        pat: ["被摸头的感觉……很温暖，像阳光照在乔斯达家的庭院里。", "我会更努力地成为配得上你信任的绅士。", "谢谢你的鼓励，这比任何波纹都让我安心。"],
+        dream: ["梦里我在开满花的小路上练习波纹，脚步越来越稳了。", "（握了握拳头）……别担心，我会保护身边的人。"],
+        lift: ["哇——原来从这里能看见这么远的地方！", "举得这么高，我可不能露出慌张的样子……我可是绅士。"],
+        drop: ["稳稳落地，绅士可不能摔倒。", "回到地面了，谢谢你一直托着我。"],
+        eat: ["这顿饭真香，吃饱了才有力气继续修行。", "每一口都像你给的鼓励，我会全部收下的。", "慢慢地吃、细细地尝，这是绅士的礼节。"],
+        play: ["来比试一下吧！我会用波纹让水里的硬币停住。", "追着我跑可没那么容易，我可是每天都在锻炼的。", "和你一起笑的时候，连疲劳都消失得一干二净。"],
+        clean: ["擦干净了，整个人都精神了不少。", "仪表整洁也是绅士的修养，谢谢你。"],
+        hungry: ["肚子有点饿了……能先吃点东西再继续修行吗？", "咕噜……看来绅士也抵挡不住饥饿呢。"],
+        bored: ["要不要一起去散散步？我正好想听你说说今天的事。", "一个人待着有些闷，来陪我练一会儿波纹吧。"],
+        dirty: ["身上沾了土……这可不太像一位绅士。", "别、别笑我，我这就去整理干净。"],
+        evolve: ["我会把这股力量用来守护重要的人。", "波纹在体内流动，我感觉自己的意志比以前更坚定了。"],
+        level: ["我又进步了一点点，这正是坚持修行的结果。", "力量增长了，但绅士的初心不会变。"],
+        dizzy: ["唔……眼前的花园怎么在转圈……", "波纹一下子乱了……让我缓一缓。"],
+        ok: ["精神饱满，波纹也很顺畅，随时可以出发！", "今天的我状态很好，想为你多做一点事。"],
+        max: ["谢谢你陪我走过这么多日子。能遇见你，是我最珍贵的礼物。", "从今往后，我仍会以绅士的意志守护你，直到最后一刻。"]
+      },
+      en: {
+        greet: ["Hello, I'm Jonathan Joestar. From today on, let me stay by your side like a true gentleman.", "As long as there is courage in our hearts, no dark night is too long—let's go."],
+        pat: ["A pat on the head... so warm, like sunlight on the Joestar garden.", "I'll work even harder to be a gentleman worthy of your trust.", "Thank you for your encouragement; it steadies me more than any Ripple."],
+        dream: ["I dreamt I was practising the Ripple on a flower-lined path, my steps growing surer.", "(clenches a fist)... Don't worry. I will protect the people around me."],
+        lift: ["Whoa—I can see so far from up here!", "At this height I must not look flustered... I am a gentleman, after all."],
+        drop: ["A steady landing. A gentleman never falls.", "Back on the ground. Thank you for holding me up."],
+        eat: ["This meal is delicious. A full stomach gives me strength to keep training.", "Every bite feels like your encouragement. I'll take it all to heart.", "Eating slowly and savouring each bite—that is a gentleman's courtesy."],
+        play: ["Let's have a contest! I'll use the Ripple to stop a coin in the water.", "Catching me isn't easy; I train every single day.", "Laughing with you washes away all my tiredness."],
+        clean: ["All cleaned up, and I feel much more refreshed.", "A tidy appearance is part of being a gentleman. Thank you."],
+        hungry: ["I'm a little hungry... may I have something to eat before we keep training?", "Grumble... even a gentleman cannot resist hunger."],
+        bored: ["Shall we take a walk? I'd love to hear how your day went.", "It's a little quiet alone. Come practise the Ripple with me for a while."],
+        dirty: ["I've got soil on me... that's hardly gentlemanly.", "D-don't laugh. I'll go tidy myself up right away."],
+        evolve: ["I will use this strength to protect the people who matter.", "I can feel the Ripple flowing stronger than ever—and my will is firmer too."],
+        level: ["I've improved a little—that's what steady training brings.", "My strength has grown, but my gentleman's heart stays the same."],
+        dizzy: ["Ugh... why is the garden spinning in circles...", "My Ripple is all out of rhythm... give me a moment."],
+        ok: ["Full of energy and my Ripple is flowing smoothly. Ready to set off!", "I'm in great shape today and want to do a little more for you."],
+        max: ["Thank you for walking with me through so many days. Meeting you is my most precious gift.", "From now on I will keep protecting you with a gentleman's will, until the very end."]
+      }
+    }
+  },
+  joseph: {
+    id: "joseph",
+    world: "jojo",
+    color: "#1663BF",
+    tag: { zh: "探", en: "Sense" },
+    names: { zh: ["乔瑟夫·乔斯达", "乔瑟夫·乔斯达", "乔瑟夫·乔斯达"], en: ["Joseph Joestar", "Joseph Joestar", "Joseph Joestar"] },
+    evolvesAt: [],
+    intro: { zh: "足智多谋的波纹战士，依靠隐者之紫探查情报，擅长出奇制胜。", en: "A resourceful Ripple warrior who uses Hermit Purple to scout and wins by surprise." },
+    lines: {
+      zh: {
+        greet: ["哟，我是乔瑟夫·乔斯达。别紧张，跟着我总会有办法的。", "你猜我下一步要做什么？猜不到吧——那就一起走着瞧！"],
+        pat: ["哈哈，摸头？可以可以，不过下一次就轮到我出招了。", "被你这么一鼓励，我的鬼点子又多了一箩筐。", "再多摸两下吧，就当给这位天才一点奖励。"],
+        dream: ["嘿嘿……梦里我好像又在谁的口袋里藏了点什么……", "（说梦话）下一个计划……一定天衣无缝……"],
+        lift: ["呜哇！突然升空！——不过这种高度可吓不到我。", "视角不错嘛，让我看看接下来怎么走。"],
+        drop: ["稳稳落地！这种小事，我乔瑟夫早就计算好了。", "好险好险……幸好我反应够快。"],
+        eat: ["唔，真香！吃饱了脑袋才转得更快。", "这顿算你请客，等会我请你见识我的最新计划。", "吃慢点……没人跟我抢吧？那就再夹一筷子。"],
+        play: ["来玩个游戏吧！输的人要帮忙出下一个主意。", "我的隐者之紫可是很灵的，你藏在哪里我都能找到。", "哈哈哈，你这表情太有意思了，再来一次！"],
+        clean: ["哎哟，擦得这么干净，我都快不好意思捣乱了。", "整顿完毕，本天才看起来精神多了吧？"],
+        hungry: ["喂喂，肚子在抗议了，有什么能吃的快拿出来。", "再不吃点东西，我的天才头脑就要停摆了。"],
+        bored: ["好无聊，来点惊喜吧？没有的话我就自己制造一个。", "嘿，我们来想想下一个恶作剧……啊不，是计划。"],
+        dirty: ["啧，弄脏了……看着可不像个可靠的大人。", "先帮我擦干净吧，我保证下次会注意。"],
+        evolve: ["怎么样？隐者之紫传来的信息越来越清晰了。", "靠小聪明可走不远，关键时刻还是得靠真本事。"],
+        level: ["我好像又变强了，下一步的计划可以更大胆一点。", "嘿嘿，别小看这位天才的成长速度。"],
+        dizzy: ["哎呀……隐者之紫怎么打结了……", "头好晕，我需要一点时间重新想个办法。"],
+        ok: ["状态绝佳！有我在，什么麻烦都能想出办法。", "头脑清醒，浑身是劲，随时听候差遣。"],
+        max: ["跟你在一起的日子总是这么有意思。谢谢你愿意陪着爱耍小聪明的我。", "我这一生都在靠脑子和运气过关，但遇见你，是我最不用算计的好运。"]
+      },
+      en: {
+        greet: ["Yo, I'm Joseph Joestar. Don't worry—stick with me and there's always a way.", "Guess what I'll do next? No idea? Then let's find out together!"],
+        pat: ["Haha, a head pat? Sure, but next move is mine.", "With your encouragement my head is already full of new tricks.", "A couple more pats, why not—just give this genius his reward."],
+        dream: ["Heh-heh... I think I hid something in someone's pocket again...", "(talking in his sleep) Now that plan... is flawless..."],
+        lift: ["Whoa! Up we go! ...But this height doesn't scare me.", "Not a bad view. Let's see where to go from here."],
+        drop: ["A clean landing! I, Joseph, calculated that one already.", "Close call... good thing my reflexes are quick."],
+        eat: ["Mmm, delicious! A full stomach makes my mind move faster.", "This one's on you; later I'll show you my newest plan.", "Slow down... nobody's taking it from me, right? One more bite."],
+        play: ["Let's play a game! Loser has to come up with the next idea.", "My Hermit Purple is sharp—I can find you wherever you hide.", "Haha, the look on your face is priceless. Again!"],
+        clean: ["Oh, wiped so clean—I almost feel bad about causing trouble now.", "All tidied up. Don't I look like a sharp young genius?"],
+        hungry: ["Hey hey, my stomach is protesting. Quick, something to eat.", "One more bite or my brilliant brain will grind to a halt."],
+        bored: ["So bored. Got a surprise for me? No? Then I'll make one myself.", "Hey, let's think up the next prank... I mean, plan."],
+        dirty: ["Tsk, all dirty... I don't look like a dependable adult.", "Wipe me clean first and I promise to be careful next time."],
+        evolve: ["How's that? The signals from Hermit Purple are getting clearer and clearer.", "Clever tricks can only take you so far; in a pinch you need real strength."],
+        level: ["Looks like I've grown stronger; my next plan can be a little bolder.", "Heh, don't underestimate this genius's growth."],
+        dizzy: ["Oops... why has Hermit Purple tied itself in a knot...", "My head is spinning. I need a moment to think of a new way."],
+        ok: ["In top form! With me around, there's a way out of any trouble.", "Clear head, plenty of energy—ready for anything."],
+        max: ["Days with you are always this fun. Thanks for putting up with a cunning trickster like me.", "I've lived my whole life on wits and luck, but meeting you is the one lucky break I never had to calculate."]
+      }
+    }
+  },
+  jotaro: {
+    id: "jotaro",
+    world: "jojo",
+    color: "#115CBA",
+    tag: { zh: "时", en: "Time" },
+    names: { zh: ["空条承太郎", "空条承太郎", "空条承太郎"], en: ["Jotaro Kujo", "Jotaro Kujo", "Jotaro Kujo"] },
+    evolvesAt: [],
+    intro: { zh: "沉默强大的硬汉，白金之星掌控时间停止，是JOJO里标志性的强者。", en: "A quiet, powerful tough guy; Star Platinum stops time, making him an iconic JoJo powerhouse." },
+    lines: {
+      zh: {
+        greet: ["空条承太郎。……以后有什么事，叫我就行。", "别担心，交给我。……走吧。"],
+        pat: ["……随你。", "别得寸进尺。……哼，也不是不行。", "这种动作……倒不讨厌。"],
+        dream: ["……（压低了帽子，沉默不语）……梦里也在走路。", "……哼。"],
+        lift: ["喂，别突然把人举起来。……不过算了。", "……高度不错。"],
+        drop: ["……站稳了。", "落地而已，别大惊小怪。"],
+        eat: ["……味道还行。", "吃得干净点，别浪费。", "……再来一份。"],
+        play: ["我没什么闲工夫玩闹。……就陪你一会儿。", "想比试？我不会手下留情。", "……你笑起来倒是挺有意思。"],
+        clean: ["干净了。……谢谢。", "擦得还挺仔细。……嗯。"],
+        hungry: ["……有点饿。", "喂，肚子叫了。……有吃的吗。"],
+        bored: ["……有点闲。你在做什么。", "没事可做的话，就坐在旁边待一会儿。"],
+        dirty: ["……沾了灰。", "帮个忙。……我不想这样出门。"],
+        evolve: ["……时间停下来的那一刻，我也看清了很多东西。", "我会继续变强。为了不再失去重要的人。"],
+        level: ["……又变强了一点。", "别担心，这种程度还很轻松。"],
+        dizzy: ["……时间怎么在打转。", "啧……头有点晕。"],
+        ok: ["状态不错。……随时可以。", "好。出发吧。"],
+        max: ["……谢谢你一直在我身边。这种话我不常说，但都是真的。", "不管时间走到哪里，我都会站在你这一边。"]
+      },
+      en: {
+        greet: ["Jotaro Kujo. ...Call on me whenever you need me.", "Don't worry. Leave it to me. ...Let's go."],
+        pat: ["...Whatever you want.", "Don't push your luck. ...Hmph. Fine.", "Hm. ...I don't mind that, actually."],
+        dream: ["...(pulls his hat down, silent)... walking in my dream too.", "...Hmph."],
+        lift: ["Hey, don't pick people up out of nowhere. ...Never mind.", "...Not a bad view."],
+        drop: ["...Landed.", "It was just a drop. Don't make a fuss."],
+        eat: ["...Tastes fine.", "Eat it all. Don't waste food.", "...I'll have another."],
+        play: ["I don't have time for games. ...I'll keep you company for a bit.", "You want a match? I won't go easy.", "...You've got an interesting laugh."],
+        clean: ["Clean now. ...Thanks.", "You're thorough. ...Mm."],
+        hungry: ["...I'm hungry.", "Hey, my stomach's growling. ...Got anything to eat?"],
+        bored: ["...A bit idle. What are you doing?", "If there's nothing to do, just sit beside me for a while."],
+        dirty: ["...Got dust on me.", "Lend a hand. ...I don't want to go out like this."],
+        evolve: ["...In the moment time stopped, I saw a lot more clearly.", "I'll keep getting stronger. So I never lose what matters again."],
+        level: ["...A little stronger.", "Don't worry. I'm used to this level of strain."],
+        dizzy: ["...Why is time spinning like this?", "Tch... my head hurts a little."],
+        ok: ["In good shape. ...Ready whenever.", "Good. Let's go."],
+        max: ["...Thanks for staying by my side. I don't say this often, but I mean it.", "No matter where time leads, I will stand on your side."]
+      }
+    }
+  },
+  josuke: {
+    id: "josuke",
+    world: "jojo",
+    color: "#636171",
+    tag: { zh: "复", en: "Fix" },
+    names: { zh: ["东方仗助", "东方仗助", "东方仗助"], en: ["Josuke Higashikata", "Josuke Higashikata", "Josuke Higashikata"] },
+    evolvesAt: [],
+    intro: { zh: "温柔热血的少年，疯狂钻石能修复万物，守护杜王町的日常。", en: "A gentle, hot-blooded boy; Crazy Diamond can restore anything and protects daily life in Morioh." },
+    lines: {
+      zh: {
+        greet: ["嘿，我是东方仗助！有什么坏了的东西，尽管交给我吧。", "杜王町的日常，就由我来守护——也顺便帮你一把！"],
+        pat: ["哇，突然摸头……嘿嘿，还挺舒服的。", "别客气嘛！你可是我的重要伙伴。", "这样被摸头，好像一整天都会顺顺利利的。"],
+        dream: ["梦里我把整条街都修得漂漂亮亮的……连路灯都不歪了。", "（翻了个身）……发型不能被压乱……"],
+        lift: ["哇啊，突然这么高！……不过还不错，视野很开阔。", "举高高！好，看我的——平稳着陆！"],
+        drop: ["稳稳落地！刚才那是故意练的平衡感啦。", "吓我一跳……还好没摔着。"],
+        eat: ["好吃！吃饱了才有力气帮大家修理东西嘛。", "这一口真幸福……谢谢你！", "再来一点吧，我还可以再吃一轮！"],
+        play: ["来啊，比比谁跑得快！输了可不许耍赖。", "看我的疯狂钻石——把打碎的球全都修好，再陪你玩一次！", "哈哈，和你在一起，怎么玩都不觉得累。"],
+        clean: ["这下清爽多了！我的发型没乱吧？", "谢谢你，干干净净的感觉真棒。"],
+        hungry: ["肚子咕咕叫了……那什么，能先吃点东西吗？", "没力气的话，连疯狂钻石都使不出来了……"],
+        bored: ["有点闲啊……要不要一起出去转转？", "喂，陪我聊聊天嘛，讲讲今天的事也可以。"],
+        dirty: ["唔啊！头发上沾灰了！快帮我弄干净！", "这样不行，这样不行……我的发型可是很重要的！"],
+        evolve: ["无论何时，我都想用这份力量守护你的日常。", "修复的不只是东西，还有大家安心的笑容。"],
+        level: ["成长了！现在能修复更大、更复杂的东西了。", "嘿嘿，我也在一点点变可靠吧？"],
+        dizzy: ["等、等等，世界怎么在转……是疯狂钻石用过头了吗？", "头晕眼花……让我扶着墙站一会儿。"],
+        ok: ["状态极佳！今天也一起把不顺心的东西都修好吧。", "精神百倍！有事尽管叫我。"],
+        max: ["能和你一起守护日常，真的很开心。谢谢你一直支持我。", "不管遇到什么，我都会把重要的东西修好，再回到你身边。"]
+      },
+      en: {
+        greet: ["Hey, I'm Josuke Higashikata! Anything broken, just bring it to me.", "I'll protect everyday life in Morioh—and lend you a hand too!"],
+        pat: ["Whoa, a surprise head pat... hehe, actually that feels nice.", "No need to be polite! You're an important friend of mine.", "A pat like that makes it feel like the whole day will go smoothly."],
+        dream: ["I dreamt I fixed up the whole street... even the streetlamps stood straight.", "(rolls over)... Mustn't let my hair get squished..."],
+        lift: ["Whoa, up this high all of a sudden! ...Not bad, the view is great.", "Up high! Okay, watch me—clean landing!"],
+        drop: ["A solid landing! That was deliberate balance practice.", "Phew, that startled me... glad I didn't trip."],
+        eat: ["Delicious! A full stomach gives me the strength to fix things for everyone.", "This bite is pure happiness... thank you!", "Just a little more—I can go another round!"],
+        play: ["Come on, race you! No cheating if you lose.", "Watch Crazy Diamond restore this broken ball, then we play again!", "Haha, with you I never get tired of having fun."],
+        clean: ["Much fresher now! My hair's still okay, right?", "Thank you. Being clean feels great."],
+        hungry: ["My tummy's rumbling... um, may I eat something first?", "With no energy I can't even use Crazy Diamond..."],
+        bored: ["Kinda free right now... want to go for a walk together?", "Hey, keep me company. You can tell me about your day."],
+        dirty: ["Agh! There's dust in my hair! Quick, help me clean it!", "No, no, this won't do... my hair is important!"],
+        evolve: ["I always want to use this strength to protect your everyday life.", "What I restore isn't just things—it's everyone's peace of mind."],
+        level: ["I've grown! I can restore bigger, more complicated things now.", "Heh, I'm getting a little more dependable, aren't I?"],
+        dizzy: ["W-wait, why is the world spinning... did I overuse Crazy Diamond?", "Dizzy and blurry... let me lean on the wall for a moment."],
+        ok: ["In great shape! Let's fix everything that's been bothering you today.", "Full of energy! Call on me anytime."],
+        max: ["It makes me really happy to protect everyday life together with you. Thanks for always supporting me.", "Whatever happens, I'll restore what matters and come back to your side."]
+      }
+    }
+  },
+  giorno: {
+    id: "giorno",
+    world: "jojo",
+    color: "#441B6B",
+    tag: { zh: "生", en: "Life" },
+    names: { zh: ["乔鲁诺·乔巴纳", "乔鲁诺·乔巴纳", "乔鲁诺·乔巴纳"], en: ["Giorno Giovanna", "Giorno Giovanna", "Giorno Giovanna"] },
+    evolvesAt: [],
+    intro: { zh: "立志成为黑帮明星，黄金体验赋予万物生命，镇魂曲能归零一切结果。", en: "Aiming to become a gang-star; Gold Experience gives life to all things, and Requiem can reset every outcome to zero." },
+    lines: {
+      zh: {
+        greet: ["我是乔鲁诺·乔巴纳。从今天起，我会和你一起实现心中的梦想。", "我有想要成为的人，也有必须守护的事。……请多指教。"],
+        pat: ["被人这样温柔地对待，感觉心里都亮起来了。", "我不会让这份信任白费的，放心吧。", "……嗯，这种感觉不坏。"],
+        dream: ["梦里，我把一颗灰尘变成了一朵盛开的花。", "（安静地睡着）……目标，还远着呢……"],
+        lift: ["被举得这么高……原来你眼中的世界是这样的。", "我不会慌张的——不过，还是谢谢你温柔地托着我。"],
+        drop: ["落地很稳。每一个细节都决定成败。", "嗯，回到地面了。谢谢你接住我。"],
+        eat: ["食物是生命的恩惠……很好吃。", "如果这是你为我准备的，我会认真地吃完。", "谢谢款待，我会把这份能量用在正确的地方。"],
+        play: ["要试试看吗？我可以把石子变成一只小甲虫。", "和你在一起的时光，像黄金体验赋予万物生命一样珍贵。", "别小看我……在游戏里我可是很认真的。"],
+        clean: ["整洁的姿态，能让人更冷静地做出判断。", "擦干净了……谢谢你注意到这些小事。"],
+        hungry: ["……失礼了，我的肚子有些饿。", "没有食物的话，连梦想的力气都使不出来了。"],
+        bored: ["没有计划的时候，就静静想一想下一步吧。", "可以陪我坐一会儿吗？我想听听你的想法。"],
+        dirty: ["弄脏了……这可不是我想要的姿态。", "麻烦你帮我清理一下，我不想以这个样子示人。"],
+        evolve: ["黄金体验的力量，会帮助我守护重要的目标。", "镇魂曲能归零一切结果——但我更想用双手创造未来。"],
+        level: ["我又前进了一步。离心目中的自己更近了。", "力量增长了，但我的决心没有一丝动摇。"],
+        dizzy: ["……看来我需要重新整理一下思维的节奏。", "唔，整个世界好像在打转……让我冷静片刻。"],
+        ok: ["一切准备就绪，可以开始行动了。", "状态很好。接下来该做什么，我已经想清楚了。"],
+        max: ["谢谢你把这么多时间交给我。能和你一起成长，是我的幸运。", "我梦想成为的人，正在因为你的陪伴而一步一步变成现实。"]
+      },
+      en: {
+        greet: ["I'm Giorno Giovanna. From today, I'll chase my dream together with you.", "There's someone I want to become, and things I must protect. ...I look forward to it."],
+        pat: ["Being treated so gently makes my heart feel brighter.", "I won't let that trust go to waste. Don't worry.", "...Hmm. That's not a bad feeling."],
+        dream: ["I dreamt I turned a speck of dust into a blooming flower.", "(sleeping quietly)... The goal... is still far away..."],
+        lift: ["Up this high... so this is the world as you see it.", "I won't panic—still, thank you for holding me so gently."],
+        drop: ["A stable landing. Every detail decides success or failure.", "Hm, back on the ground. Thank you for catching me."],
+        eat: ["Food is a gift of life... It's delicious.", "If you prepared this for me, I'll finish every bit of it seriously.", "Thank you for the meal. I'll put this energy to good use."],
+        play: ["Want to try? I can turn a pebble into a little beetle.", "Time with you is as precious as the life Gold Experience gives to all things.", "Don't underestimate me... I play games seriously too."],
+        clean: ["A tidy appearance helps one think more calmly.", "All clean... thank you for noticing these small things."],
+        hungry: ["...Excuse me, but I'm a little hungry.", "Without food I can't even muster the energy to chase my dream."],
+        bored: ["When I have no plan, I quietly think about the next step.", "Would you sit with me for a while? I'd like to hear your thoughts."],
+        dirty: ["I've got dirty... this isn't the figure I wish to present.", "Please help me clean up. I don't want to be seen like this."],
+        evolve: ["The power of Gold Experience will help me protect what matters.", "Requiem can reset every outcome to zero—but I'd rather build the future with my own hands."],
+        level: ["I've taken another step forward, closer to who I want to become.", "My strength has grown, but my resolve hasn't wavered a bit."],
+        dizzy: ["...I think I need to reorganize the rhythm of my thoughts.", "Ugh, the whole world seems to be spinning... let me stay calm for a moment."],
+        ok: ["Everything is ready. We can begin.", "I'm in good shape. I already know what to do next."],
+        max: ["Thank you for giving me so much of your time. Growing together with you is my good fortune.", "The person I dream of becoming is turning real, step by step, thanks to your company."]
+      }
+    }
+  },
+  jolyne: {
+    id: "jolyne",
+    world: "jojo",
+    color: "#AC28B5",
+    tag: { zh: "丝", en: "Thread" },
+    names: { zh: ["空条徐伦", "空条徐伦", "空条徐伦"], en: ["Jolyne Cujoh", "Jolyne Cujoh", "Jolyne Cujoh"] },
+    evolvesAt: [],
+    intro: { zh: "首位女性JOJO，石之自由化为丝线，在石之海奋力反抗命运。", en: "The first female JoJo; Stone Free turns into threads as she fights fate in Stone Ocean." },
+    lines: {
+      zh: {
+        greet: ["我是空条徐伦。别担心，再难的局面我也能撕开一条路。", "嘿，带我走吧——我可不会乖乖听命运摆布。"],
+        pat: ["嗯……还行，你手法可比那些狱警温柔多了。", "别小看我。……不过，偶尔被摸摸头也不赖。", "喂，再摸一下我可要收费了哦——开玩笑的。"],
+        dream: ["梦里我把整面墙都变成了丝线，飞得又高又远。", "（嘟囔）……谁也别想困住我……"],
+        lift: ["喂喂，突然这么高！……哼，我才不怕。", "视野不错嘛。谢了，接下来看我的。"],
+        drop: ["漂亮落地！这点高度算不了什么。", "呼……还好没摔，我头发都乱了没有？"],
+        eat: ["啊，好吃！吃饱了才有力气冲破困境。", "这一份我可不客气了，谢谢你。", "再来一口……唔，感觉整个人都活过来了。"],
+        play: ["来追我啊！我的石之自由能把丝线铺到任何地方。", "嘿，别小看我的反应速度，你那招我早就看穿了。", "和你玩的时候，好像什么牢笼都关不住我。"],
+        clean: ["清爽多了！这下看起来利落吧？", "谢谢你，虽然我不太习惯被人照顾。"],
+        hungry: ["喂……肚子饿了，有没有吃的啊？", "没力气了……再不吃东西，连丝线都拉不动了。"],
+        bored: ["好无聊啊，陪我活动一下筋骨？", "喂，光坐着多没意思，不如聊聊你的故事。"],
+        dirty: ["啧，怎么弄脏了……真让人不爽。", "快帮我弄干净。我讨厌身上乱糟糟的感觉。"],
+        evolve: ["丝线比以前更强韧了。不论前方是什么，我都不会退。", "命运想困住我？我就把它一根一根拆开。"],
+        level: ["又变强了！这感觉不错嘛。", "成长了一点，手脚也更利落了。"],
+        dizzy: ["唔……天旋地转的，比坐过山车还难受。", "头好晕……先让我靠一下。"],
+        ok: ["状态满分！今天也精神十足地上吧。", "感觉很好，随时可以行动。"],
+        max: ["能和你一起走过这么多难关，真的很谢谢你。我啊，最庆幸的就是遇见了你。", "就算命运再刁难，只要有你在，我就能一直往前冲。"]
+      },
+      en: {
+        greet: ["I'm Jolyne Cujoh. Don't worry—I can tear a path through even the worst mess.", "Hey, take me along. I'm not the type to obey fate without a fight."],
+        pat: ["Mm... not bad. Your touch is much gentler than those prison guards'.", "Don't underestimate me. ...Still, a head pat now and then isn't bad.", "Hey, one more pat and I'll charge you—just kidding."],
+        dream: ["I dreamt I turned a whole wall into thread and flew high and far.", "(mumbling)... Nobody's going to lock me up..."],
+        lift: ["Hey hey, up this high all of a sudden! ...Hmph, I'm not scared.", "Not a bad view. Thanks—watch what I can do next."],
+        drop: ["Nice landing! That height is nothing.", "Phew... glad I didn't fall. Is my hair a mess?"],
+        eat: ["Ah, tasty! A full stomach gives me the strength to break through walls.", "I'll help myself to this one—thank you.", "One more bite... mmm, I feel alive again."],
+        play: ["Catch me! Stone Free can stretch threads anywhere.", "Hey, don't underestimate my reflexes—I saw your move coming.", "Playing with you makes every cage feel like it can't hold me."],
+        clean: ["Much fresher! I look sharp now, right?", "Thanks. I'm not really used to being looked after."],
+        hungry: ["Hey... I'm hungry. Got anything to eat?", "No energy... without food I can't even pull my threads."],
+        bored: ["So bored. Keep me moving for a bit?", "Hey, sitting around is dull. Why not tell me your stories?"],
+        dirty: ["Tsk, how did I get dirty... what a pain.", "Quick, clean me up. I hate feeling messy."],
+        evolve: ["My threads are tougher than before. Whatever lies ahead, I won't back down.", "Fate wants to cage me? I'll pull it apart strand by strand."],
+        level: ["Stronger again! Feels pretty good.", "A little growth—my hands and feet feel quicker too."],
+        dizzy: ["Ugh... the whole world is spinning, worse than a roller coaster.", "So dizzy... let me lean on you for a moment."],
+        ok: ["Top condition! Let's go all out again today.", "Feeling great—ready to move anytime."],
+        max: ["Thank you for getting through so many tough spots with me. Honestly, meeting you is the luckiest part of my life.", "No matter how hard fate pushes back, as long as you're here, I can keep charging forward."]
+      }
+    }
+  },
+  johnny: {
+    id: "johnny",
+    world: "jojo",
+    color: "#FED82B",
+    tag: { zh: "转", en: "Spin" },
+    names: { zh: ["乔尼·乔斯达", "乔尼·乔斯达", "乔尼·乔斯达"], en: ["Johnny Joestar", "Johnny Joestar", "Johnny Joestar"] },
+    evolvesAt: [],
+    intro: { zh: "追寻奇迹的骑手，替身牙依靠骑兵回转，解锁无限回转的力量。", en: "A rider chasing miracles; his Stand Tusk harnesses the Horse's Spin to unlock the power of infinite rotation." },
+    lines: {
+      zh: {
+        greet: ["我是乔尼·乔斯达。……虽然站得不太稳，但我会朝着目标一直走下去。", "骑在马上，我就看得见更远的地方。带我一起吧。"],
+        pat: ["……轻轻拍拍就好。我可不是小孩子了。", "被人这样关心，感觉也没那么糟。", "谢谢你，这份温暖我会记在心里。"],
+        dream: ["梦里我骑着马越过山坡，马蹄声一直向前。", "（皱着眉）……还差一点……就快找到那个回旋了……"],
+        lift: ["喂、喂……别突然举起来啊，我会失去平衡的。", "虽然有点慌……不过，这高度能看到很远的风景。"],
+        drop: ["……呼，落地了。别吓我啊。", "这次站稳了……嗯，比上次强。"],
+        eat: ["谢谢……吃饱了，身体也有力气了。", "这味道不错。能让马儿跑得更远的东西，我都愿意吃。", "再给我一点吧，我想再多走一段路。"],
+        play: ["要不要来比一比回转的功夫？我的马蹄可不是吃素的。", "别看我这样，追赶目标的时候我可是很快的。", "和你一起努力的时候，连风都像是站在我这边。"],
+        clean: ["干净了不少……这样看起来精神些了吧。", "谢谢你，我不太擅长照顾自己。"],
+        hungry: ["……肚子饿了。稍微，给我点吃的吧。", "没有力气的话，连缰绳都握不稳了……"],
+        bored: ["有点闲。……你在旁边的话，就好多了。", "要不要一起想想下一个目标在哪里？"],
+        dirty: ["身上脏了……这可不太适合继续赶路。", "麻烦你了，帮我擦干净吧。"],
+        evolve: ["无限回转的力量……我好像又靠近了一点。", "不管目标多么遥远，我都会靠自己的意志抵达。"],
+        level: ["我前进了一步。回转也越来越稳了。", "又强了一点……要继续追下去。"],
+        dizzy: ["唔……视线在转，和无限回转不一样的那种晕……", "头有点昏……让我缓一缓。"],
+        ok: ["状态不错。马儿也准备好了，可以出发。", "身体很轻……今天能走到更远的地方。"],
+        max: ["因为有你陪着我，我才没有在半路放弃。谢谢你。", "朝着目标前进的每一步，我都想和你一起走。"]
+      },
+      en: {
+        greet: ["I'm Johnny Joestar. ...My balance isn't what it used to be, but I'll keep moving toward my goal.", "On horseback I can see farther. Take me along with you."],
+        pat: ["...Just a light pat is fine. I'm not a kid anymore.", "Being looked after like this doesn't feel so bad.", "Thank you. I'll remember this warmth."],
+        dream: ["I dreamt I rode over a hill, the sound of hooves moving ever forward.", "(frowning)... Almost... I'm so close to finding that rotation..."],
+        lift: ["H-hey... don't lift me up out of nowhere, I'll lose my balance.", "A bit flustered, but... I can see so far from up here."],
+        drop: ["...Phew, landed. Don't scare me like that.", "I stayed on my feet this time... better than before."],
+        eat: ["Thanks... with a full stomach I've got some strength.", "This tastes good. I'll eat anything that helps me go farther.", "Give me a little more. I want to travel another stretch."],
+        play: ["Want to see whose Spin is better? My horse has some serious kicks.", "Don't count me out—when I'm chasing a goal, I'm fast.", "When I'm working hard beside you, even the wind seems to be on my side."],
+        clean: ["Much cleaner... I look a bit more alive now, don't I?", "Thank you. I'm not good at looking after myself."],
+        hungry: ["...I'm hungry. Could you give me something to eat, just a little?", "Without strength I can't even hold the reins..."],
+        bored: ["A bit idle... it's easier when you're beside me.", "Shall we think about where our next goal is?"],
+        dirty: ["I'm dirty... not really fit to keep riding like this.", "Sorry to trouble you—wipe me clean."],
+        evolve: ["I think I've come a little closer to the power of infinite rotation.", "No matter how distant the goal, I'll reach it by my own will."],
+        level: ["I've moved forward a step. My Spin is steadier too.", "Stronger again... I'll keep chasing it."],
+        dizzy: ["Ugh... my sight is spinning, and not the infinite rotation kind...", "My head feels faint... give me a moment."],
+        ok: ["Feeling good. The horse is ready—let's go.", "My body feels light... I can go farther today."],
+        max: ["Because you stayed with me, I never gave up halfway. Thank you.", "Every step I take toward my goal, I want to take with you."]
+      }
+    }
+  },
+  gappy: {
+    id: "gappy",
+    world: "jojo",
+    color: "#1DBC61",
+    tag: { zh: "剥", en: "Pluck" },
+    names: { zh: ["东方定助", "东方定助", "东方定助"], en: ["Gappy Josuke", "Gappy Josuke", "Gappy Josuke"] },
+    evolvesAt: [],
+    intro: { zh: "身世成谜的融合之人，软又湿的泡泡可以夺走事物本身的属性。", en: "A fused being with a mysterious past; Soft & Wet's bubbles can steal the very properties of things." },
+    lines: {
+      zh: {
+        greet: ["我叫东方定助……虽然还有很多事弄不明白，但我会认真面对眼前的一切。", "交给我吧。我总能找到该守住的答案。"],
+        pat: ["嗯……感觉很安心，谢谢。", "被人这样关心，对我来说是很珍贵的体验。", "我会记住这份温柔，然后继续去寻找真相。"],
+        dream: ["梦里有个模糊的身影在等我……我要走过去看看。", "（低声梦呓）……我是谁……我一定会弄清楚。"],
+        lift: ["哇，飞起来一样……比自己想象的高。", "这样高的视角，说不定能发现之前没注意到的线索。"],
+        drop: ["稳稳落地。……嗯，还不错。", "回到地面了。谢谢……刚才有点心慌。"],
+        eat: ["唔，好吃……这种味道让人觉得很怀念。", "吃饱了，思路也清晰了不少。", "我还能再吃一点。……谢谢你照顾我。"],
+        play: ["来玩吧！我可以让泡泡轻轻把你托起来。", "别小看我的泡泡，它们能拿走甚至“摩擦”这样的东西。", "和你在一起很开心……好像暂时不用想那些复杂的事了。"],
+        clean: ["干净了……很舒服。谢谢你。", "被擦得这么仔细，有点不好意思。"],
+        hungry: ["……肚子饿了。可以吃点东西吗？", "空着肚子，连泡泡都使不上劲了。"],
+        bored: ["有点无聊……可以在你身边待一会儿吗？", "要不要一起去附近走走？说不定能发现什么。"],
+        dirty: ["身上沾了东西……先把它洗掉吧。", "脏兮兮的……你可别嫌弃我。"],
+        evolve: ["我的能力又变强了……我会保护好现在拥有的一切。", "心里好像更踏实了。不管过去如何，我会认真走下去。"],
+        level: ["我好像又成长了一点。", "力量增加了……这样就能更好地帮上忙了。"],
+        dizzy: ["唔……泡泡在眼前飘来飘去……", "头有点晕……让我静一静。"],
+        ok: ["状态很好……我们可以出发了。", "精神不错。今天也一起加油吧。"],
+        max: ["谢谢你一直陪在我身边。不管我是谁，这份感情都是真的。", "我想和你一起，找出属于我们的答案。"]
+      },
+      en: {
+        greet: ["I'm Josuke Higashikata... There's a lot I still don't understand, but I'll face whatever's in front of me.", "Leave it to me. I always find the answer worth protecting."],
+        pat: ["Mm... this feels safe. Thanks.", "Being cared for like this is precious to me.", "I'll remember this gentleness, and keep searching for the truth."],
+        dream: ["In my dream, a blurry figure is waiting for me... I want to walk over and see.", "(mumbling) ...Who am I... I'll find out for sure."],
+        lift: ["Whoa, it's almost like flying... higher than I imagined.", "From up here, maybe I'll spot a clue I missed before."],
+        drop: ["Steady landing. ...Mm, not bad.", "Back on the ground. Thank you... I panicked a little."],
+        eat: ["Mm, tasty... this taste feels nostalgic somehow.", "Now that I'm full, my thoughts are clearer too.", "I could eat a bit more. ...Thank you for caring for me."],
+        play: ["Let's play! My bubbles can gently lift you up.", "Don't underestimate my bubbles—they can steal even things like friction.", "I'm happy with you... it's as if I can briefly stop thinking about the complicated things."],
+        clean: ["Clean now... that feels good. Thank you.", "You wiped me so carefully, I'm a little embarrassed."],
+        hungry: ["...I'm hungry. May I have something to eat?", "On an empty stomach I can't even make my bubbles work."],
+        bored: ["A little bored... may I stay beside you for a while?", "Want to take a short walk? We might discover something."],
+        dirty: ["I've got something on me... let's wash it off first.", "All dirty... please don't look down on me."],
+        evolve: ["My ability has grown again... I'll protect everything I have now.", "My heart feels steadier. Whatever the past was, I'll keep walking forward."],
+        level: ["I think I've grown a little more.", "More power... that means I can help out better."],
+        dizzy: ["Ugh... the bubbles are floating in front of my eyes...", "A little dizzy... let me sit quietly for a moment."],
+        ok: ["Feeling good... we can set off.", "Good spirits. Let's do our best together today too."],
+        max: ["Thank you for always staying with me. Whoever I am, this feeling is real.", "I want to find the answer that belongs to us—together with you."]
+      }
+    }
+  }
+
 };
 
 export function speciesName(sp: Species, stage: 1 | 2 | 3, lang: Lang): string {

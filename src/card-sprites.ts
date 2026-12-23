@@ -9,6 +9,7 @@ import { POKEMON4_SPRITES } from "./pokemon4-sprites";
 import { RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { ROCO_SPRITES } from "./roco-sprites";
 import { WINDLOOM_SPRITES } from "./windloom-sprites";
+import { JOJO_SPRITES } from "./jojo-sprites";
 import type { Species } from "./species";
 
 type Stage = "1" | "2" | "3";
@@ -22,7 +23,8 @@ const FRAMES: Record<Species, Partial<Record<Stage, NormalFrame>>> = {
   ...POKEMON2_SPRITES,
   ...POKEMON3_SPRITES,
   ...POKEMON4_SPRITES,
-  ...ROCO_SPRITES
+  ...ROCO_SPRITES,
+  ...JOJO_SPRITES
 };
 
 /** PNG data URL of the species' plain frame for this stage. */
