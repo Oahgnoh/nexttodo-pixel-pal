@@ -2907,10 +2907,10 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
   demonding: {
     id: "demonding",
     world: "roco",
-    color: "#7A4D8F",
+    color: "#5A3D72",
     tag: { zh: "恶+翼", en: "Dark+Wing" },
-    names: { zh: ["恶魔叮", "恶魔叮", "恶魔叮"], en: ["Demon Ding", "Demon Ding", "Demon Ding"] },
-    evolvesAt: [],
+    names: { zh: ["恶魔叮", "叮叮恶魔", "叮叮恶魔"], en: ["Demon Ding", "Ding Demon", "Ding Demon"] },
+    evolvesAt: [5],
     intro: { zh: "满脑子鬼点子，总爱悄悄捉弄路过的洛克", en: "Full of mischievous ideas, always sneaking up to tease passing Rocos" },
     lines: {
       zh: {
@@ -2948,53 +2948,6 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         dizzy: ["Ugh... why are my wings spinning...? The sky and the ground have swapped!", "So d-dizzy... I'm not drunk, I just spun too fast!"],
         ok: ["Full of energy! Today's prank queue is waiting—just you watch.", "Wings ready, mischief at full charge! I feel amazing!"],
         max: ["I've hit the top! I know I'm always teasing you, but meeting you is the best surprise I've ever had.", "My greatest prank is sneaking into your daily life—no take-backs!"]
-      }
-    }
-  },
-  dingdemon: {
-    id: "dingdemon",
-    world: "roco",
-    color: "#3D78D0",
-    tag: { zh: "恶+翼", en: "Dark+Wing" },
-    names: { zh: ["叮叮恶魔", "叮叮恶魔", "叮叮恶魔"], en: ["Ding Demon", "Ding Demon", "Ding Demon"] },
-    evolvesAt: [],
-    intro: { zh: "爱恶作剧，却十分看重许下的约定", en: "Loves a good prank, but prizes a promise above all" },
-    lines: {
-      zh: {
-        greet: ["叮叮——恶魔叮……不对，是叮叮恶魔来啦！恶作剧可以，但约好的事，我一定做到。", "你好呀！我是叮叮恶魔。要不要和我来一场绝对不会反悔的小恶作剧？"],
-        pat: ["叮叮~ 摸摸头，约好了哦，只许你一个人这样摸我。", "嗯……再摸一下也没关系。反正我答应过不跑开的。"],
-        dream: ["呼呼……叮叮……梦里我把所有恶作剧都变成了惊喜……", "（耳朵一抖）……说好了要分你一半的……不能忘……"],
-        lift: ["哇——叮叮叮，我要飞到半空去啦！", "高一点，再高一点！放心，我会牢牢记住飞回来的路线。"],
-        drop: ["稳稳落地！叮叮——刚才说好会接住我的，你没忘吧？", "呼——老实说，刚刚还是有点紧张的。"],
-        eat: ["哇，好吃！吃饱了，力气和鬼点子都叮叮地冒出来啦。", "这口说好要分给你的……唔，我改主意了，我们一人一半！", "谢谢你，我会全部吃光，一点也不会浪费的。"],
-        play: ["来玩飞行比赛！我数到三，谁先到那朵云就算赢，不许赖皮哦！", "叮叮——你的东西藏起来了！别急，玩完捉迷藏我就还给你。", "说好了玩到太阳下山，那我就要玩到最后一秒！"],
-        clean: ["哗啦啦，叮叮一声变干净！答应过你要香喷喷的，我做到啦。", "唔……被洗得这么干净，好像连恶作剧的计划都印在脸上了？不许看！"],
-        hungry: ["肚子在叮叮地叫呢……不是恶作剧的声音啦，是真的饿了。", "喂喂，别假装没听见！我饿得连翅膀都快扑不动了。"],
-        bored: ["喂，说好了要陪我玩的，该不会忘了吧？", "一个人数灰尘好无聊……快来快来，我想到新的恶作剧了！"],
-        dirty: ["翅膀灰扑扑的，叮叮的声音都不清脆了……", "呜……弄脏了。帮我擦擦好不好？我保证下次尽量小心。"],
-        evolve: ["叮叮——我没变坏吧？只是想成为更可靠的伙伴。说好了，以后也要一起走哦。", "翅膀更有力了！不管飞多远，我都会记得和你约好的事。"],
-        level: ["我又长大了一点！变得更厉害，算不算是个惊喜呀？", "叮叮——升级啦！变强了，爱恶作剧……好像也没变多少？"],
-        dizzy: ["叮……叮……怎么连脑袋里都在回响……", "转啊转……不行了，我找不到哪边是天空了……"],
-        ok: ["叮叮当当，状态满分！今天的恶作剧，一定是惊喜不是惊吓！", "心情超好！要不要现在就许个约定？我一定做到。"],
-        max: ["走到最顶啦！谢谢你一直相信我。哪怕我总爱开玩笑，对你的每一个约定，我都是认真的。", "叮叮——这是我最珍贵的约定了：以后，也请让我留在你身边吧。"]
-      },
-      en: {
-        greet: ["Ding-ding—Demon Ding... no, wait, it's Ding Demon! Pranks are fine, but what I promise, I always keep.", "Hi there! I'm Ding Demon. Care to join me in a little prank we absolutely won't regret?"],
-        pat: ["Ding-ding~ a head pat. Promise you'll only do that to me.", "Mm... you can do it once more. After all, I promised not to run away."],
-        dream: ["Zzz... ding-ding... in my dream I turned every prank into a lovely surprise...", "(one ear twitches)... I promised to share it with you... don't forget..."],
-        lift: ["Whoa—ding-ding-ding, I'm going to fly up into the air!", "Higher, a little higher! Don't worry, I'll remember the way back down."],
-        drop: ["A neat landing! Ding-ding—you promised to catch me, right? You didn't forget?", "Phew... To be honest, I was a tiny bit nervous just now."],
-        eat: ["Wow, yummy! With a full tummy, my strength and ideas both come out ding-ding!", "This bite was meant to be yours... Mm, I changed my mind. Let's split it!", "Thank you—I'll eat every bit. Not a crumb wasted!"],
-        play: ["Let's have a flying race! I'll count to three; first one to that cloud wins. No cheating!", "Ding-ding—I've hidden your things! Don't worry, I'll give them back once hide-and-seek is over.", "We promised to play until sunset, so I'm playing until the very last second!"],
-        clean: ["Splish-splash, one ding-ding and I'm clean! I promised to get nice and fresh, and I did.", "Mm... I'm so clean you can probably read my next prank right off my face! Don't look!"],
-        hungry: ["My tummy is going ding-ding... That's not a prank, I'm really hungry.", "Hey, don't pretend you didn't hear that! I'm so hungry my wings barely flap."],
-        bored: ["Hey, you promised to play with me. You didn't forget, did you?", "Counting dust bunnies alone is boring... Come quick, I've got a new prank!"],
-        dirty: ["My wings are all grey, and even my ding-ding sounds dull...", "Oh no... I got dirty. Will you help me clean up? I promise to be more careful next time."],
-        evolve: ["Ding-ding—I'm not turning bad, am I? I just want to be a more reliable pal. It's a promise: let's keep walking together.", "My wings feel stronger! No matter how far I fly, I'll remember what I promised you."],
-        level: ["I've grown a little! Getting stronger—is that a nice surprise?", "Ding-ding—level up! Stronger, and just as fond of pranks... well, maybe not much has changed."],
-        dizzy: ["Ding... ding... why is my head echoing too...?", "Spinning and spinning... I can't tell which way is up anymore..."],
-        ok: ["Ding-ding-dong, top condition! Today's prank is sure to be a pleasant surprise, not a scare!", "In a great mood! Want to make a promise right now? I'll keep it for sure."],
-        max: ["I've reached the very top! Thank you for always believing in me. I love a good joke, but every promise I make to you is serious.", "Ding-ding—here's my most precious promise: let me stay by your side, always."]
       }
     }
   },

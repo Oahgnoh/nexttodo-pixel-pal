@@ -1537,6 +1537,7 @@ function renderPetChooser() {
     S.nameTouched = false;
   }
   petGrid.dataset.count = String(ids.length);
+  petGrid.dataset.compact = String(ids.length > 6);
   petGrid.setAttribute("aria-label", fmt(T.hatch.pickAria, {
     count: fmt(T.hatch.worldCount, { n: ids.length }),
     names: ids.map((sp) => SPECIES[sp].names[lang][0]).join(lang === "en" ? ", " : "、")

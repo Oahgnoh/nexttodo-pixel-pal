@@ -18,11 +18,12 @@ try {
   const E = ui("en");
 
   // All earlier companions keep their exact original timeline and names.
-  const singleForm = ["dimo", "abu", "demonding", "dingdemon"];
-  const legacy = SPECIES_IDS.filter((id) => !singleForm.includes(id));
-  assert.equal(SPECIES_IDS.length, 35);
+  const newcomers = ["abu", "demonding", "dimo"];
+  const singleForm = ["abu", "dimo"];
+  const legacy = SPECIES_IDS.filter((id) => !newcomers.includes(id));
+  assert.equal(SPECIES_IDS.length, 34);
   assert.equal(legacy.length, 31);
-  assert.deepEqual(SPECIES_IDS.slice(-4), singleForm, "new Roco pals follow the existing roster");
+  assert.deepEqual(SPECIES_IDS.slice(-3), newcomers, "Abu, Demon Ding and Dimo follow the existing roster");
   for (const id of legacy) {
     assert.deepEqual(levels(id), [5, 12], `${id} timeline`);
     assert.equal(core.formCount(id), 3, `${id} forms`);
@@ -35,7 +36,7 @@ try {
     assert.equal(stageLabel(E, 3, 3), "Fully grown");
   }
 
-  // v2.31.0's four new Roco pals keep one real form from first meeting through gold graduation.
+  // Abu and Dimo keep one real form from first meeting through gold graduation.
   for (const id of singleForm) {
     assert.deepEqual(levels(id), [], `${id} has no evolution levels`);
     assert.equal(core.formCount(id), 1, `${id} has one form`);
@@ -49,6 +50,25 @@ try {
       assert.deepEqual([care.level, care.stage, care.evolvedTo], [12, 1, null], `${id} graduates without evolving`);
     });
   }
+
+  // Demon Ding evolves once into Ding Demon at Lv.5 and keeps that final form through graduation.
+  assert.deepEqual(levels("demonding"), [5]);
+  assert.equal(core.formCount("demonding"), 2);
+  assert.deepEqual([1, 4, 5, 11, 12].map((lv) => core.stageFromLevel("demonding", lv)), [1, 1, 2, 2, 2]);
+  assert.deepEqual(core.nextEvolution("demonding", 1), { stage: 2, atLevel: 5 });
+  assert.equal(core.nextEvolution("demonding", 2), null);
+  assert.deepEqual([1, 2].map((st) => core.stageLevel("demonding", st)), [1, 5]);
+  assert.deepEqual([1, 2].map((st) => stageLabel(T, 2, st)), ["幼体", "最终形态"]);
+  assert.deepEqual([1, 2].map((st) => stageLabel(E, 2, st)), ["Hatchling", "Final form"]);
+  await withStorage(core, async () => {
+    const one = await feedFromLevel(core, 4, "demonding");
+    assert.deepEqual([one.level, one.stage, one.evolvedTo], [5, 2, 2], "the real Lv.5 evolution plays");
+    const final = await feedFromLevel(core, 11, "demonding");
+    assert.deepEqual([final.level, final.stage, final.evolvedTo, final.leveledTo], [12, 2, null, 12], "Lv.12 is graduation only");
+    const snap = await core.readSnapshot(NOW(), "zh");
+    assert.equal(snap.derived.stage, 2);
+    assert.equal(snap.derived.level, 12);
+  });
 
   // Same label helper for sparse species, in both languages.
   assert.deepEqual([1, 2].map((st) => stageLabel(T, 2, st)), ["幼体", "最终形态"]);
@@ -145,7 +165,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 31 legacy companions unchanged; 4 single-form Roco pals stay in one form through Lv.12; 0/1/2-evolution timelines and saves checked.");
+  console.log("Evolution rules passed: 31 legacy companions unchanged; Abu and Dimo stay in one form; Demon Ding evolves once at Lv.5 into Ding Demon; 0/1/2-evolution timelines and saves checked.");
 } finally {
   await server.close();
 }

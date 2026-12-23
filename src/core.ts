@@ -20,6 +20,7 @@ export const ARCHIVE_PREFIX = "archive/";
 export const DEX_KEY = "dex/v1";
 export const ARCHIVE_KEY = "archive/v1";
 export const CARE_PREFIX = "care/";
+const V231_MIGRATION_KEY = "schema/v231.1";
 
 export const MAX = 100;
 export const MIN = 20;
@@ -351,6 +352,23 @@ function parseCare(raw: unknown): { care: DayCare; corrupt: boolean } {
 }
 
 const isSpeciesKey = (s: string): s is Species => (SPECIES_IDS as string[]).includes(s);
+
+/** v2.31.0 briefly stored its four Roco newcomers under shifted IDs. */
+const V231_SPECIES: Record<string, { species: Species; archiveStage: 1 | 2; names: [string, string] }> = {
+  dimo: { species: "abu", archiveStage: 1, names: ["迪莫", "Dimo"] },
+  abu: { species: "demonding", archiveStage: 2, names: ["阿布", "Abu"] },
+  demonding: { species: "demonding", archiveStage: 2, names: ["恶魔叮", "Demon Ding"] },
+  dingdemon: { species: "dimo", archiveStage: 1, names: ["叮叮恶魔", "Ding Demon"] }
+};
+
+function migratedV231Name(oldId: string, name: unknown, species: Species, stage: 1 | 2): string {
+  if (typeof name !== "string") return defaultName(species, "zh");
+  const legacy = V231_SPECIES[oldId];
+  if (name === legacy.names[0]) return SPECIES[species].names.zh[stage - 1];
+  if (name === legacy.names[1]) return SPECIES[species].names.en[stage - 1];
+  // Names the player chose belong to that companion, not to its old species ID.
+  return name;
+}
 
 function validTs(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v > 0;
@@ -756,6 +774,69 @@ export async function archiveLatest(snap: Snapshot, now = Date.now()): Promise<{
  * into `dex/<species>` / `archive/<id>` keys, then drops the old key. Idempotent; a failed run
  * leaves the old key in place and is retried on the next open.
  */
+/**
+ * v2.31.0's four Roco IDs pointed at different pictures. Move those saves onto the
+ * corrected species so updating cannot turn a pet into a stranger or hide its records.
+ */
+async function migrateV231Species(): Promise<void> {
+  const marker = await safeGet(V231_MIGRATION_KEY);
+  if (marker === 1) return;
+  const petRaw = await safeGet(PET_KEY);
+  const oldPet = asObject(petRaw);
+  if (oldPet && typeof oldPet.species === "string" && Object.prototype.hasOwnProperty.call(V231_SPECIES, oldPet.species)) {
+    const oldId = oldPet.species;
+    const legacy = V231_SPECIES[oldId];
+    let stage = legacy.archiveStage;
+    if (legacy.species === "demonding") {
+      stage = oldId === "abu" ? 1 : 2;
+      if (levelFromXp(num(oldPet.xpFloor, 0)) >= 5) stage = 2;
+    }
+    const next: Record<string, unknown> = {
+      ...oldPet,
+      species: legacy.species,
+      name: migratedV231Name(oldId, oldPet.name, legacy.species, stage),
+      evolvedAt: asObject(oldPet.evolvedAt) ?? {}
+    };
+    if (legacy.species === "demonding" && stage === 2) {
+      const evolvedAt = asObject(oldPet.evolvedAt) ?? {};
+      if (!validTs(evolvedAt["2"])) next.evolvedAt = { ...evolvedAt, "2": Date.now() };
+    }
+    await nt.storage.set(PET_KEY, petValue(next as unknown as Pet));
+  }
+
+  const keys = await safeKeys();
+  for (const prefix of [DEX_PREFIX, MET_PREFIX]) {
+    const moving = keys.filter((k) => k.startsWith(prefix) && Object.prototype.hasOwnProperty.call(V231_SPECIES, k.slice(prefix.length)));
+    if (!moving.length) continue;
+    // Read every old record before touching keys: some corrected IDs are also old source IDs.
+    const merged = new Map<string, number>();
+    for (const key of moving) {
+      const value = await safeGet(key);
+      if (!validTs(value)) continue;
+      const target = prefix + V231_SPECIES[key.slice(prefix.length)].species;
+      const current = merged.get(target);
+      if (current === undefined || value < current) merged.set(target, value);
+    }
+    for (const key of moving) {
+      await nt.storage.remove(key);
+    }
+    for (const [target, value] of merged) await nt.storage.set(target, value);
+  }
+
+  for (const key of keys.filter((k) => k.startsWith(ARCHIVE_PREFIX) && /^\d+$/.test(k.slice(ARCHIVE_PREFIX.length)))) {
+    const raw = asObject(await safeGet(key));
+    if (!raw || typeof raw.species !== "string" || !Object.prototype.hasOwnProperty.call(V231_SPECIES, raw.species)) continue;
+    const legacy = V231_SPECIES[raw.species];
+    await nt.storage.set(key, {
+      ...raw,
+      species: legacy.species,
+      name: migratedV231Name(raw.species, raw.name, legacy.species, legacy.archiveStage)
+    });
+  }
+  // From here on "dimo" and "abu" are the corrected species, never the old mislabelled ones.
+  await nt.storage.set(V231_MIGRATION_KEY, 1);
+}
+
 export async function migrateKeys(): Promise<void> {
   try {
     const legacyDex = await safeGet(DEX_KEY);
@@ -787,6 +868,11 @@ export async function migrateKeys(): Promise<void> {
         await nt.storage.remove(ARCHIVE_KEY);
       }
     }
+  } catch {
+    /* retried next open */
+  }
+  try {
+    await migrateV231Species();
   } catch {
     /* retried next open */
   }

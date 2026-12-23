@@ -64,11 +64,10 @@ export const PAL: Record<Species, Pal> = {
   snowbird: { base: "#95C6E6", shade: "#375B98", outline: "#182337", belly: "#FFFFFF", cheek: "#F1AC60" },
   stoneliz: { base: "#D2C2A8", shade: "#534778", outline: "#241C2E", belly: "#94F6F8", cheek: "#8B8BC7" },
   boulder: { base: "#80C1A8", shade: "#566887", outline: "#192F37", belly: "#C8EFBC", cheek: "#BF7462" },
-  // Single-form pals carry their own full-colour frames; these palettes only satisfy the shared typing.
-  dimo: { base: "#E9ECF4", shade: "#B9C2D8", outline: "#222A48", belly: "#FFFFFF", cheek: "#F09AA0" },
-  abu: { base: "#594653", shade: "#382D39", outline: "#30242E", belly: "#F3E2AE", cheek: "#E89846" },
-  demonding: { base: "#5C4B50", shade: "#3D2B30", outline: "#302226", belly: "#F0E9DC", cheek: "#DC883E" },
-  dingdemon: { base: "#4A97EE", shade: "#2F63BF", outline: "#1E2A44", belly: "#F4F4F6", cheek: "#D7899A" },
+  // Roco newcomers carry their own frames; these palettes only feed egg spots and shared typing.
+  abu: { base: "#E9ECF4", shade: "#B9C2D8", outline: "#222A48", belly: "#FFFFFF", cheek: "#F09AA0" },
+  demonding: { base: "#594653", shade: "#382D39", outline: "#30242E", belly: "#F3E2AE", cheek: "#E89846" },
+  dimo: { base: "#4A97EE", shade: "#2F63BF", outline: "#1E2A44", belly: "#F4F4F6", cheek: "#D7899A" },
   // Gen IV families from the fourth Pokémon world.
   turt: { base: "#7BCE7B", shade: "#4F8F4F", outline: "#263B24", belly: "#EAF6D2", cheek: "#E66B73" },
   chimp: { base: "#F7A04A", shade: "#D97B3F", outline: "#40231A", belly: "#FFE3BD", cheek: "#F66B5A" },

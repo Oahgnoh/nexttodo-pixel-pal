@@ -1,5 +1,5 @@
 /**
- * Pixel sprites of the Roco World: 27 frames across 9 three-form families plus 4 single-form pals.
+ * Pixel sprites of the Roco World: 27 frames across 9 three-form families plus 4 frames across three newcomer families.
  * Artwork supplied by the user (screenshots of the game's pixel sprites), processed:
  * sampled onto the 14px logical pixel grid, background removed, near-black outline recoloured
  * per element, bottom-centred in the stage frame, white silhouette derived. Non-commercial fan
@@ -8,7 +8,7 @@
 import { ROCO_NEW_SPRITES } from "./roco2-sprites";
 import { ROCO_ROCK_SPRITES } from "./roco3-sprites";
 import { ROCO_STAR_SPRITES } from "./roco-star-sprites";
-export const ROCO_FAMILIES = ["miao", "spark", "bubbl", "shell", "sheep", "mushroom", "snowbird", "stoneliz", "boulder", "dimo", "abu", "demonding", "dingdemon"] as const;
+export const ROCO_FAMILIES = ["miao", "spark", "bubbl", "shell", "sheep", "mushroom", "snowbird", "stoneliz", "boulder", "abu", "demonding", "dimo"] as const;
 export type RocoSpecies = (typeof ROCO_FAMILIES)[number];
 export interface RocoFrame { normal: string; sil: string; }
 const ROCO_BASE_SPRITES: Record<"miao" | "spark" | "bubbl", Record<"1" | "2" | "3", RocoFrame>> = {
