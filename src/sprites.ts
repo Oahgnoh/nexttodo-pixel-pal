@@ -15,6 +15,7 @@ import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
 import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
 import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
+import { drawPokemonMeadow } from "./pokemon-backdrop";
 import { WINDLOOM_BACKDROPS } from "./windloom-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
@@ -848,6 +849,11 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   if (world === "jojo" && drawJojoBackdrop(ctx, part, t)) return;
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
   if (world === "roco" && drawRocoBackdrop(ctx, part, t)) return;
+  // Poke World keeps the original meadow, now with its own layered hills, craft and ambient life.
+  if (world === "pokemon") {
+    drawPokemonMeadow(ctx, part, t);
+    return;
+  }
   // Rainlamp companions bring their own rainy-town yard (with all six local day parts);
   // every other world keeps the familiar meadow below.
   if (world === "rainlamp") {
