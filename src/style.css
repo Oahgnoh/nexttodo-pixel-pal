@@ -2567,6 +2567,7 @@ button.codexItem:focus-visible {
   flex-direction: column;
   align-items: flex-start;
   gap: calc(var(--pd-space) * 0.5);
+  padding: calc(var(--pd-space) * 1.25) calc(var(--pd-space) * 1);
 }
 
 .sn-title {
