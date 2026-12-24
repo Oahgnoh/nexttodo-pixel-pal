@@ -169,6 +169,8 @@ const ZH = {
   },
   cards: {
     archiveTitle: "成长图鉴",
+    careTitle: "互动照料",
+    needCare: "该照顾啦",
     next: "还差 {n} 经验升级",
     max: "已经满级",
     litOne: "已点亮 {n} 位伙伴，",
@@ -374,6 +376,8 @@ const EN: typeof ZH = {
   },
   cards: {
     archiveTitle: "Growth Archive",
+    careTitle: "Tap to Care",
+    needCare: "Needs care",
     next: "{n} XP to Lv.{lv}",
     max: "Max level",
     litOne: "{n} partner lit,",
