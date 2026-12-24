@@ -129,7 +129,7 @@ const ZH = {
         "图鉴按物种永久保留：Lv.5 点亮，Lv.12 再镶金框，换伙伴也不会清空。",
         "Lv.12 金框毕业的这一位会单独存入回忆录，随时可以回看。",
         "还没到 Lv.12 的伙伴不会留档；想留住它，就先陪它毕业。",
-        "确认后它会立即离开，回到孵化页重选世界与伙伴；新伙伴从 Lv.1 开始。"
+        "确认后去孵化页挑新伙伴；迎接它时才会换下这一位，没迎接就回来，它还在。新伙伴从 Lv.1 开始。"
       ],
       ack: "我已了解，去选新伙伴",
       cancel: "再陪陪它",
@@ -194,6 +194,14 @@ const ZH = {
     stateCorrupt: "有一部分养成数据损坏了，已尽量恢复",
     petCorrupt: "伙伴档案读不出来了，请重新选一只",
     saveFailed: "没保存上，再试一次"
+  },
+  storage: {
+    title: "暂时读不到小屋的存档",
+    body: "数据还在，只是现在没读上来。为了不误写，喂养、玩耍、清洁和换伙伴都先停下了，恢复后再继续。",
+    panel: "存档暂时读不到，稍后再试",
+    agent: "口袋小屋暂时读不到存档，请稍后再试；这次没有改动任何数据。",
+    retry: "再试一次",
+    retrying: "正在重试…"
   },
   legal: {
     notice: "第三方世界包素材版权归原权利人所有，仅作像素画技术学习与个人娱乐。非官方产品。"
@@ -326,7 +334,7 @@ const EN: typeof ZH = {
         "The dex tracks species and is forever: Lv.5 lights an entry, Lv.12 adds its gold frame. A new pal never clears it.",
         "A pal who graduates at Lv.12 gets a page of its own in Memories to revisit anytime.",
         "Pals below Lv.12 aren't saved to Memories. Want to keep this one? Stay together until graduation.",
-        "Confirming ends its stay right away and opens the hatchery; your new pal starts at Lv.1 in any world."
+        "Confirming opens the hatchery to pick a new pal. Nothing changes until you welcome it; come back first and this one is still here. The newcomer starts at Lv.1."
       ],
       ack: "Got it — choose a new pal",
       cancel: "Stay with this one",
@@ -391,6 +399,14 @@ const EN: typeof ZH = {
     stateCorrupt: "Some growth data was damaged and has been restored as best it can be",
     petCorrupt: "Your pal's file couldn't be read. Please pick one again",
     saveFailed: "Couldn't save. Try again"
+  },
+  storage: {
+    title: "Can't read Pocket Den's save right now",
+    body: "Your data is still there; it just can't be read at the moment. Feeding, playing, cleaning and switching pals are paused so nothing gets overwritten, and will continue once it's back.",
+    panel: "Can't read the save right now. Try again shortly",
+    agent: "Pocket Den can't read its save right now. Try again shortly; nothing was changed.",
+    retry: "Try again",
+    retrying: "Retrying…"
   },
   legal: {
     notice: "Third-party world pack artwork belongs to its respective rights holders. For pixel-art study and personal, non-commercial use only. Unofficial product."

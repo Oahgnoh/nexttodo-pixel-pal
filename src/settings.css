@@ -193,3 +193,39 @@ nt-time {
 .set-item {
   box-shadow: var(--nt-card-edge), 3px 3px 0 color-mix(in srgb, var(--nt-text) 12%, transparent);
 }
+/* Storage unreachable: say so plainly, offer a retry, and keep the switches from pretending to save. */
+.set-offline {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pd-space) * 0.6);
+  padding: calc(var(--pd-space) * 0.65) calc(var(--pd-space) * 0.8);
+  border: 1px solid color-mix(in srgb, var(--nt-error) 45%, transparent);
+  border-radius: var(--pd-radius-small);
+  background: color-mix(in srgb, var(--nt-error) 9%, var(--nt-surface-container));
+  color: var(--nt-text);
+}
+.set-offline-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: calc(var(--nt-font-size, 15px) * 0.8);
+  line-height: 1.45;
+}
+.set-offline-text strong {
+  font-size: calc(var(--nt-font-size, 15px) * 0.867);
+  font-weight: 700;
+}
+.set-offline-text small {
+  color: var(--nt-text-variant);
+  font-size: inherit;
+}
+.set-offline nt-button {
+  flex: none;
+}
+.set.is-offline .set-line,
+.set.is-offline .set-time {
+  opacity: 0.55;
+  pointer-events: none;
+}

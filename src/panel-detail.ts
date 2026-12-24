@@ -11,9 +11,16 @@ async function draw() {
   const T = ui(nt.context.language);
   let snap;
   try {
-    snap = await readSnapshot(Date.now(), nt.context.language);
+    const read = await readSnapshot(Date.now(), nt.context.language);
+    if (!read.ok) {
+      line.textContent = T.storage.panel;
+      line.hidden = false;
+      return;
+    }
+    snap = read.snap;
   } catch {
-    line.hidden = true;
+    line.textContent = T.storage.panel;
+    line.hidden = false;
     return;
   }
   const pet = snap.pet;

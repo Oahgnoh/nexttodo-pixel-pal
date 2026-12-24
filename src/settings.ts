@@ -33,6 +33,11 @@ const dataDesc = $("#dataDesc");
 const privacy = $("#privacy");
 const setBrandName = $("#setBrandName");
 const setBrandTag = $("#setBrandTag");
+const setMain = $<HTMLElement>(".set");
+const storageNotice = $("#storageNotice");
+const storageTitle = $("#storageTitle");
+const storageBody = $("#storageBody");
+const storageRetry = $<HTMLElement & { textContent: string | null }>("#storageRetry");
 
 const FALLBACK: Settings = { reminderOn: false, reminderTime: "20:00", soundOn: true, world: "origin" };
 let settings: Settings = { ...FALLBACK };
@@ -41,6 +46,9 @@ let lastSaved: Settings | null = null;
 /** Pending writes run one after another so fast taps can't land out of order. */
 let saveChain: Promise<void> = Promise.resolve();
 let writesInFlight = 0;
+/** True while the save can't be read: controls are frozen and the notice offers a retry. */
+let unavailable = false;
+let retrying = false;
 
 function getSwitch(el: SwitchEl): boolean {
   if (typeof (el as { checked?: unknown }).checked === "boolean") return !!(el as { checked?: boolean }).checked;
@@ -69,6 +77,8 @@ function toTitle() {
   dataLabel.textContent = t.settings.data.label;
   dataDesc.textContent = t.settings.data.desc;
   privacy.textContent = t.settings.privacy;
+  storageTitle.textContent = t.storage.title;
+  storageBody.textContent = t.storage.body;
 }
 
 function render() {
@@ -82,6 +92,10 @@ function render() {
   if (remindTime.value !== settings.reminderTime) remindTime.value = settings.reminderTime;
   setSwitch(soundSwitch, settings.soundOn);
   setSoundEnabled(settings.soundOn);
+  storageNotice.hidden = !unavailable;
+  setMain.classList.toggle("is-offline", unavailable);
+  storageRetry.toggleAttribute("disabled", retrying);
+  storageRetry.textContent = retrying ? T().storage.retrying : T().storage.retry;
 }
 
 async function load() {
@@ -89,10 +103,17 @@ async function load() {
   // tap that is still being saved.
   if (writesInFlight > 0) return;
   try {
-    settings = await readSettings();
+    const read = await readSettings();
+    if (read.unavailable) {
+      unavailable = true;
+      render();
+      return;
+    }
+    unavailable = false;
+    settings = read.settings;
     lastSaved = settings;
   } catch {
-    settings = { ...FALLBACK };
+    unavailable = true;
   }
   render();
 }
@@ -100,6 +121,10 @@ async function load() {
 /* -------------------------------------------------------------- persistence */
 
 function persistSettings(patch: Partial<Settings>) {
+  if (unavailable) {
+    render();
+    return;
+  }
   const reminderChanged = "reminderOn" in patch || "reminderTime" in patch;
   settings = { ...settings, ...patch };
   render();
@@ -111,20 +136,25 @@ function persistSettings(patch: Partial<Settings>) {
         await saveSettings(wanted);
         lastSaved = wanted;
       } catch {
+        void Promise.resolve(nt.ui.toast(T().notice.saveFailed)).catch(() => undefined);
         // Roll back only if no newer tap has already replaced this wish.
         if (settings === wanted) {
           let base = lastSaved;
           if (!base) {
             try {
-              base = await readSettings();
+              const read = await readSettings();
+              base = read.unavailable ? null : read.settings;
             } catch {
-              base = { ...FALLBACK };
+              base = null;
             }
           }
-          settings = base;
+          if (base) {
+            settings = base;
+          } else {
+            unavailable = true;
+          }
           render();
         }
-        void Promise.resolve(nt.ui.toast(T().notice.saveFailed)).catch(() => undefined);
       }
       if (reminderChanged) void syncReminders(Date.now(), lang());
     })
@@ -147,6 +177,15 @@ soundSwitch.addEventListener("change", () => {
     playSound("tap");
   }
   persistSettings({ soundOn: on });
+});
+storageRetry.addEventListener("click", () => {
+  if (retrying || writesInFlight > 0) return;
+  retrying = true;
+  render();
+  void load().finally(() => {
+    retrying = false;
+    render();
+  });
 });
 
 nt.on("data", () => void load());

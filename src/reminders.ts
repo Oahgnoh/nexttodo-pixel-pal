@@ -17,12 +17,15 @@ function addDays(day: string, n: number): string {
   return dayStr(dt);
 }
 
-async function readRaw(key: string): Promise<Record<string, unknown> | null> {
+type RawObject = { state: "ok"; value: Record<string, unknown> | null } | { state: "unavailable" };
+
+async function readRaw(key: string): Promise<RawObject> {
   try {
     const v = await nt.storage.get(key);
-    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+    const value = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+    return { state: "ok", value };
   } catch {
-    return null;
+    return { state: "unavailable" };
   }
 }
 
@@ -47,13 +50,20 @@ export async function syncReminders(now = Date.now(), lang: Lang = nt.context.la
     }
   };
 
-  const settings = await readSettings();
-  const pet = await readRaw(PET_KEY);
+  const settingsRead = await readSettings();
+  // An unreadable save must not look like "no pet": keep the reminders we already have.
+  if (settingsRead.unavailable) return;
+  const settings = settingsRead.settings;
+  const petRead = await readRaw(PET_KEY);
+  if (petRead.state === "unavailable") return;
+  const pet = petRead.value;
   if (!settings.reminderOn || !pet || typeof pet.name !== "string") {
     await Promise.all(mine.map((n) => cancel(n.id)));
     return;
   }
-  const state = await readRaw(STATE_KEY);
+  const stateRead = await readRaw(STATE_KEY);
+  if (stateRead.state === "unavailable") return;
+  const state = stateRead.value;
   const today = dayStr(now);
   const visitedToday = state?.lastVisitDate === today;
   const text = ui(lang).notice;

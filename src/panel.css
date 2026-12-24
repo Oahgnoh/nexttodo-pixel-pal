@@ -281,3 +281,29 @@ nt-button#quick {
   line-height: 1.5;
   color: var(--nt-text-variant);
 }
+
+/* ------------------------------------------------------- storage notice */
+/* Replaces the pet row when storage can't be read: no stale numbers, one retry. */
+.pn-off-in,
+.pt-off-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pn-off-text,
+.pt-off-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 0;
+  color: var(--nt-text-variant);
+  font-size: calc(var(--nt-font-size, 15px) * 0.833);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.pn-off-in nt-button,
+.pt-off-in nt-button {
+  flex: none;
+}

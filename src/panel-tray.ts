@@ -15,6 +15,9 @@ const nameEl = document.querySelector<HTMLElement>("#ptName")!;
 const lvEl = document.querySelector<HTMLElement>("#ptLv")!;
 const lineEl = document.querySelector<HTMLElement>("#ptLine")!;
 const quickBtn = document.querySelector<HTMLElement>("#quick")!;
+const offline = document.querySelector<HTMLElement>("#offline")!;
+const offlineText = document.querySelector<HTMLElement>("#offlineText")!;
+const offlineRetry = document.querySelector<HTMLElement>("#offlineRetry")!;
 const rows = STAT_KEYS.map((k) => ({
   k,
   stat: document.querySelector<HTMLElement>(`.pt-stat[data-stat="${k}"]`)!,
@@ -43,6 +46,8 @@ let override: { text: string; until: number } | null = null;
 let drawnKey = "";
 let busy = false;
 let restoreTimer = 0;
+let unavailable = false;
+let retrying = false;
 
 function apply(next: Snapshot) {
   snap = next;
@@ -63,7 +68,11 @@ function setSegs(container: HTMLElement, on: number) {
 function render() {
   document.documentElement.lang = lang();
   const T = ui(lang());
-  if (!pet) {
+  offline.hidden = !unavailable;
+  offlineText.textContent = T.storage.panel;
+  offlineRetry.toggleAttribute("disabled", retrying);
+  offlineRetry.textContent = retrying ? T.storage.retrying : T.storage.retry;
+  if (!pet || unavailable) {
     card.hidden = true;
     return;
   }
@@ -114,16 +123,24 @@ async function load(first: boolean) {
   try {
     // settleOnOpen also folds in any tasks completed since the last visit (+3 mood each),
     // so opening the panel never swallows that mood bonus.
-    apply((await settleOnOpen(Date.now(), lang())).snap);
+    const result = await settleOnOpen(Date.now(), lang());
+    if (!result.ok) {
+      unavailable = true;
+      render();
+      scheduleCards();
+      return;
+    }
+    unavailable = false;
+    apply(result.snap);
   } catch {
-    /* keep the last drawing */
+    unavailable = true;
   }
   render();
   scheduleCards();
 }
 
 petBtn.addEventListener("click", () => {
-  if (!pet) return;
+  if (!pet || unavailable) return;
   const lines = SPECIES[pet.species].lines[lang()];
   override = { text: patLine(pet.species, lang()) || lines.pat[0], until: nowMs() + 2200 };
   render();
@@ -133,21 +150,31 @@ petBtn.addEventListener("click", () => {
 
 quickBtn.addEventListener("click", () => {
   const action = quickBtn.dataset.action as CareAction | "";
-  if (!action || busy || !pet) return;
+  if (!action || busy || !pet || unavailable) return;
   busy = true;
   quickBtn.setAttribute("disabled", "");
   void (async () => {
     try {
       const res = await performCare(action, Date.now(), { lang: lang() });
-      const now = Date.now();
-      apply(await readSnapshot(now, lang()));
-      scheduleCards();
-      if (res.ok && pet) {
-        override = { text: actionLine(pet.species, lang(), action), until: nowMs() + 2400 };
-        window.clearTimeout(restoreTimer);
-        restoreTimer = window.setTimeout(render, 2460);
+      if (!res.ok && res.reason === "storage_unavailable") {
+        unavailable = true;
+      } else {
+        const now = Date.now();
+        const read = await readSnapshot(now, lang());
+        if (!read.ok) {
+          unavailable = true;
+        } else {
+          apply(read.snap);
+          scheduleCards();
+          if (res.ok && pet) {
+            override = { text: actionLine(pet.species, lang(), action), until: nowMs() + 2400 };
+            window.clearTimeout(restoreTimer);
+            restoreTimer = window.setTimeout(render, 2460);
+          }
+        }
       }
     } catch {
+      unavailable = true;
       /* ignore; next open settles again */
     }
     busy = false;
@@ -158,7 +185,7 @@ quickBtn.addEventListener("click", () => {
 // Time moves the stats and expires cooldowns: recompute from the last snapshot once a minute,
 // no storage read. Data changes arrive as events; a new day re-reads that day's care counts.
 function refreshClock() {
-  if (!snap || !pet) return;
+  if (!snap || !pet || unavailable) return;
   const now = Date.now();
   if (dayStr(now) !== knownDay) {
     void load(false);
@@ -170,6 +197,15 @@ function refreshClock() {
 }
 
 nt.on("data", () => void load(false));
+offlineRetry.addEventListener("click", () => {
+  if (retrying) return;
+  retrying = true;
+  render();
+  void load(false).finally(() => {
+    retrying = false;
+    render();
+  });
+});
 nt.on("context", () => {
   override = null;
   render();

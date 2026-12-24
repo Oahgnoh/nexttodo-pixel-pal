@@ -273,6 +273,17 @@
           </div>
         </div>
       </div>
+
+      <!-- 存档不可用：读不到存档时只显示这一张卡，不让半截数据看起来像当前伙伴。 -->
+      <section id="storageNotice" class="storage-notice" role="alert" hidden>
+        <nt-card>
+          <div class="sn-in">
+            <h2 id="storageTitle" class="sn-title"></h2>
+            <p id="storageBody" class="sn-body"></p>
+            <nt-button id="storageRetry"></nt-button>
+          </div>
+        </nt-card>
+      </section>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>

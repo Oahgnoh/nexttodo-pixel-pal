@@ -21,6 +21,9 @@ export const DEX_KEY = "dex/v1";
 export const ARCHIVE_KEY = "archive/v1";
 export const CARE_PREFIX = "care/";
 const V231_MIGRATION_KEY = "schema/v231.1";
+/** Written once a hatch is committed; removed only after the new pet, the old companion's
+ *  archive row and the old care counters are all settled. */
+export const PENDING_HATCH_KEY = "hatch/pending/v1";
 
 export const MAX = 100;
 export const MIN = 20;
@@ -395,17 +398,33 @@ function mergeDex(perSpecies: [string, unknown][], legacyRaw: unknown): { dex: D
   return { dex, corrupt };
 }
 
+export interface DexRead {
+  dex: Dex;
+  met: Dex;
+  corrupt: boolean;
+  unavailable: boolean;
+}
+
 /** Reads the global collection: one key per species for each tier, plus the legacy gold document if still around.
- *  A legacy gold graduation also proves its species was met, so ordinary lights only ever need their own new keys. */
-export async function readDex(): Promise<{ dex: Dex; met: Dex; corrupt: boolean }> {
-  const keys = await safeKeys();
+ *  A legacy gold graduation also proves its species was met, so ordinary lights only ever need their own new keys.
+ *  A failed read never masquerades as an empty collection. */
+export async function readDex(): Promise<DexRead> {
+  const keysRead = await readKeys();
+  if (keysRead.kind === "unavailable") return { dex: {}, met: {}, corrupt: false, unavailable: true };
+  const keys = keysRead.keys;
   const speciesKeys = keys.filter((k) => k.startsWith(DEX_PREFIX) && isSpeciesKey(k.slice(DEX_PREFIX.length)));
   const metKeys = keys.filter((k) => k.startsWith(MET_PREFIX) && isSpeciesKey(k.slice(MET_PREFIX.length)));
-  const [legacyRaw, vals, metVals] = await Promise.all([
-    safeGet(DEX_KEY),
-    Promise.all(speciesKeys.map((k) => safeGet(k))),
-    Promise.all(metKeys.map((k) => safeGet(k)))
+  const [legacyRead, valReads, metReads] = await Promise.all([
+    readKey(DEX_KEY),
+    Promise.all(speciesKeys.map((k) => readKey(k))),
+    Promise.all(metKeys.map((k) => readKey(k)))
   ]);
+  if (legacyRead.kind === "unavailable" || valReads.some(isUnavailable) || metReads.some(isUnavailable)) {
+    return { dex: {}, met: {}, corrupt: false, unavailable: true };
+  }
+  const legacyRaw = readValue(legacyRead);
+  const vals = valReads.map(readValue);
+  const metVals = metReads.map(readValue);
   const gold = mergeDex(speciesKeys.map((k, i) => [k, vals[i]] as [string, unknown]), legacyRaw);
   const met: Dex = {};
   metKeys.forEach((k, i) => {
@@ -416,7 +435,7 @@ export async function readDex(): Promise<{ dex: Dex; met: Dex; corrupt: boolean 
     const goldAt = gold.dex[sp];
     if (isGraduated(gold.dex, sp)) met[sp] = met[sp] === undefined ? goldAt : Math.min(met[sp] as number, goldAt as number);
   }
-  return { dex: gold.dex, met, corrupt: gold.corrupt };
+  return { dex: gold.dex, met, corrupt: gold.corrupt, unavailable: false };
 }
 
 function parseArchiveEntry(raw: unknown, fallbackId: number): ArchiveEntry | null {
@@ -460,13 +479,18 @@ function mergeArchive(perEntry: [string, unknown][], legacyRaw: unknown): { arch
 }
 
 /** Reads every graduated companion: one key per companion id, plus the legacy list if still around. */
-export async function readArchive(): Promise<{ archive: PetArchive; corrupt: boolean }> {
-  const keys = await safeKeys();
-  const entryKeys = keys.filter(
+export async function readArchive(): Promise<{ archive: PetArchive; corrupt: boolean; unavailable: boolean }> {
+  const keysRead = await readKeys();
+  if (keysRead.kind === "unavailable") return { archive: [], corrupt: false, unavailable: true };
+  const entryKeys = keysRead.keys.filter(
     (k) => k.startsWith(ARCHIVE_PREFIX) && /^\d+$/.test(k.slice(ARCHIVE_PREFIX.length)) && k !== ARCHIVE_KEY
   );
-  const [legacyRaw, vals] = await Promise.all([safeGet(ARCHIVE_KEY), Promise.all(entryKeys.map((k) => safeGet(k)))]);
-  return mergeArchive(entryKeys.map((k, i) => [k, vals[i]] as [string, unknown]), legacyRaw);
+  const [legacyRead, valReads] = await Promise.all([readKey(ARCHIVE_KEY), Promise.all(entryKeys.map((k) => readKey(k)))]);
+  if (legacyRead.kind === "unavailable" || valReads.some(isUnavailable)) {
+    return { archive: [], corrupt: false, unavailable: true };
+  }
+  const merged = mergeArchive(entryKeys.map((k, i) => [k, readValue(valReads[i])] as [string, unknown]), readValue(legacyRead));
+  return { ...merged, unavailable: false };
 }
 
 function parseSettings(raw: unknown): { settings: Settings; corrupt: boolean } {
@@ -509,33 +533,50 @@ export function careAvailability(action: CareAction, cooldown: Record<CareAction
 
 /* ------------------------------------------------------------------ reads */
 
-async function safeGet(key: string): Promise<unknown> {
+/** Storage read that keeps "absent" apart from "the host could not answer". */
+type KeyRead = { kind: "ok"; value: unknown } | { kind: "not_found" } | { kind: "unavailable" };
+type KeysRead = { kind: "ok"; keys: string[] } | { kind: "unavailable" };
+const isUnavailable = (r: KeyRead): boolean => r.kind === "unavailable";
+const readValue = (r: KeyRead): unknown => (r.kind === "ok" ? r.value : undefined);
+
+async function readKey(key: string): Promise<KeyRead> {
   try {
-    return await nt.storage.get(key);
+    const value = await nt.storage.get(key);
+    return value === undefined ? { kind: "not_found" } : { kind: "ok", value };
   } catch {
-    return undefined;
+    return { kind: "unavailable" };
   }
 }
 
-async function safeKeys(): Promise<string[]> {
+async function readKeys(): Promise<KeysRead> {
   try {
-    return await nt.storage.keys();
+    return { kind: "ok", keys: await nt.storage.keys() };
   } catch {
-    return [];
+    return { kind: "unavailable" };
   }
 }
 
-async function completionCount(): Promise<number> {
+async function readCompletionCount(): Promise<{ count: number; unavailable: boolean }> {
   try {
     const data = await nt.data();
-    return data.completions.filter((c) => !c.deleted).length;
+    return { count: data.completions.filter((c) => !c.deleted).length, unavailable: false };
   } catch {
-    return 0;
+    return { count: 0, unavailable: true };
   }
 }
 
-export async function readSettings(): Promise<Settings> {
-  return parseSettings(await safeGet(SETTINGS_KEY)).settings;
+/** Thrown when a write depends on data the host could not read; callers stop instead of guessing. */
+export class StorageUnavailableError extends Error {
+  constructor() {
+    super("storage unavailable");
+    this.name = "StorageUnavailableError";
+  }
+}
+
+export async function readSettings(): Promise<{ settings: Settings; corrupt: boolean; unavailable: boolean }> {
+  const raw = await readKey(SETTINGS_KEY);
+  if (raw.kind === "unavailable") return { settings: { ...DEFAULT_SETTINGS }, corrupt: false, unavailable: true };
+  return { ...parseSettings(readValue(raw)), unavailable: false };
 }
 
 export async function saveSettings(next: Settings): Promise<void> {
@@ -543,20 +584,34 @@ export async function saveSettings(next: Settings): Promise<void> {
   await nt.storage.set(SETTINGS_KEY, value);
 }
 
-/** Reads every key and the completion records, settles stats in memory, derives everything. Writes nothing. */
-export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.language): Promise<Snapshot> {
+export type SnapshotRead = { ok: true; snap: Snapshot } | { ok: false; reason: "storage_unavailable" };
+const STORAGE_DOWN: SnapshotRead = { ok: false, reason: "storage_unavailable" };
+
+/** Reads every key and the completion records, settles stats in memory, derives everything. Writes nothing.
+ *  Any failed read fails the whole snapshot: an empty collection or a missing pet would otherwise look real. */
+export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.language): Promise<SnapshotRead> {
   const today = dayStr(now);
-  const keys = await safeKeys();
-  const careKeys = keys.filter((k) => k.startsWith(CARE_PREFIX) && /^care\/\d{4}-\d{2}-\d{2}$/.test(k));
-  const [petRaw, stateRaw, settingsRaw, careRaw, completed, dexParsed, archiveParsed] = await Promise.all([
-    safeGet(PET_KEY),
-    safeGet(STATE_KEY),
-    safeGet(SETTINGS_KEY),
-    Promise.all(careKeys.map(async (k) => [k, await safeGet(k)] as const)),
-    completionCount(),
+  const [keysRead, petRead, stateRead, settingsRead, completed] = await Promise.all([
+    readKeys(),
+    readKey(PET_KEY),
+    readKey(STATE_KEY),
+    readKey(SETTINGS_KEY),
+    readCompletionCount()
+  ]);
+  if (keysRead.kind === "unavailable" || isUnavailable(petRead) || isUnavailable(stateRead) || isUnavailable(settingsRead) || completed.unavailable) {
+    return STORAGE_DOWN;
+  }
+  const careKeys = keysRead.keys.filter((k) => k.startsWith(CARE_PREFIX) && /^care\/\d{4}-\d{2}-\d{2}$/.test(k));
+  const [careReads, dexParsed, archiveParsed] = await Promise.all([
+    Promise.all(careKeys.map((k) => readKey(k))),
     readDex(),
     readArchive()
   ]);
+  if (careReads.some(isUnavailable) || dexParsed.unavailable || archiveParsed.unavailable) return STORAGE_DOWN;
+  const petRaw = readValue(petRead);
+  const stateRaw = readValue(stateRead);
+  const settingsRaw = readValue(settingsRead);
+  const careRaw = careKeys.map((k, i) => [k, readValue(careReads[i])] as const);
 
   const petParsed = parsePet(petRaw, now, lang);
   const stateParsed = parseState(stateRaw, now);
@@ -581,11 +636,11 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   // Tasks completed since the last settled write are worth +3 mood each. Fold them into the
   // derived mood so reads show the real value, and any later state write persists them together
   // with the new completion count instead of silently dropping the mood.
-  const pendingTasks = state.knownCompletions >= 0 ? Math.max(0, completed - state.knownCompletions) : 0;
+  const pendingTasks = state.knownCompletions >= 0 ? Math.max(0, completed.count - state.knownCompletions) : 0;
   const mood = clamp(round1(settled.mood + pendingTasks * TASK_MOOD), MIN, MAX);
   const legacyBase = !!pet && pet.baseCompletions < 0;
-  const baseCompletions = !pet ? completed : legacyBase ? completed : Math.min(pet.baseCompletions, completed);
-  const petXp = pet ? Math.max(0, completed - baseCompletions) * TASK_XP : completed * TASK_XP;
+  const baseCompletions = !pet ? completed.count : legacyBase ? completed.count : Math.min(pet.baseCompletions, completed.count);
+  const petXp = pet ? Math.max(0, completed.count - baseCompletions) * TASK_XP : completed.count * TASK_XP;
   // A legacy save counted every task ever finished, including ones from before hatch; a one-time reset
   // keeps only the experience that was really earned by caring.
   const floor = pet ? (legacyBase ? 0 : pet.xpFloor) : 0;
@@ -602,7 +657,7 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     totalXp,
     level,
     stage,
-    completedCount: completed,
+    completedCount: completed.count,
     careTotal,
     today: todayCare,
     days,
@@ -614,6 +669,8 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   };
 
   return {
+    ok: true,
+    snap: {
     pet,
     state,
     settings: settingsParsed.settings,
@@ -624,6 +681,7 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     corrupt: { pet: petParsed.corrupt, state: stateParsed.corrupt, care: careCorrupt, settings: settingsParsed.corrupt, dex: dexParsed.corrupt, archive: archiveParsed.corrupt },
     repairedSpecies: petParsed.repaired,
     clockBack: stateParsed.clockBack
+    }
   };
 }
 
@@ -682,7 +740,8 @@ export function litCount(met: Dex): number {
 /** Lights the ordinary dex entry once at Lv.5. Keeps the earliest timestamp and never clears a gold frame. */
 export async function markMet(species: Species, now = Date.now()): Promise<{ met: Dex; newly: boolean }> {
   return serial(async () => {
-    const { met } = await readDex();
+    const { met, unavailable } = await readDex();
+    if (unavailable) throw new StorageUnavailableError();
     if (isMet(met, species)) return { met, newly: false };
     await nt.storage.set(MET_PREFIX + species, now);
     return { met: { ...met, [species]: now }, newly: true };
@@ -695,7 +754,8 @@ export async function markMet(species: Species, now = Date.now()): Promise<{ met
  */
 export async function markGraduated(species: Species, now = Date.now()): Promise<{ dex: Dex; met: Dex; newly: boolean }> {
   return serial(async () => {
-    const { dex, met } = await readDex();
+    const { dex, met, unavailable } = await readDex();
+    if (unavailable) throw new StorageUnavailableError();
     if (isGraduated(dex, species)) return { dex, met, newly: false };
     const next: Dex = { ...dex, [species]: now };
     await nt.storage.set(DEX_PREFIX + species, now);
@@ -713,7 +773,8 @@ export async function archiveGraduation(snap: Snapshot, now = Date.now()): Promi
   return serial(async () => {
     const pet = snap.pet;
     if (!pet) return { archive: snap.archive, newly: false };
-    const { archive } = await readArchive();
+    const { archive, unavailable } = await readArchive();
+    if (unavailable) throw new StorageUnavailableError();
     if (archive.some((e) => e.id === pet.hatchedAt)) return { archive, newly: false };
     const d = snap.derived;
     const entry: ArchiveEntry = {
@@ -748,7 +809,9 @@ export async function archiveLatest(snap: Snapshot, now = Date.now()): Promise<{
     const d = snap.derived;
     if (d.level < MAX_LEVEL) return { archive: snap.archive, changed: false };
 
-    const archive = (await readArchive()).archive;
+    const read = await readArchive();
+    if (read.unavailable) throw new StorageUnavailableError();
+    const archive = read.archive;
     const stats = {
       name: pet.name,
       world: SPECIES[pet.species].world,
@@ -779,10 +842,12 @@ export async function archiveLatest(snap: Snapshot, now = Date.now()): Promise<{
  * corrected species so updating cannot turn a pet into a stranger or hide its records.
  */
 async function migrateV231Species(): Promise<void> {
-  const marker = await safeGet(V231_MIGRATION_KEY);
-  if (marker === 1) return;
-  const petRaw = await safeGet(PET_KEY);
-  const oldPet = asObject(petRaw);
+  const marker = await readKey(V231_MIGRATION_KEY);
+  if (marker.kind === "unavailable") throw new StorageUnavailableError();
+  if (marker.kind === "ok" && marker.value === 1) return;
+  const petRead = await readKey(PET_KEY);
+  if (petRead.kind === "unavailable") throw new StorageUnavailableError();
+  const oldPet = asObject(readValue(petRead));
   if (oldPet && typeof oldPet.species === "string" && Object.prototype.hasOwnProperty.call(V231_SPECIES, oldPet.species)) {
     const oldId = oldPet.species;
     const legacy = V231_SPECIES[oldId];
@@ -804,14 +869,18 @@ async function migrateV231Species(): Promise<void> {
     await nt.storage.set(PET_KEY, petValue(next as unknown as Pet));
   }
 
-  const keys = await safeKeys();
+  const keysRead = await readKeys();
+  if (keysRead.kind === "unavailable") throw new StorageUnavailableError();
+  const keys = keysRead.keys;
   for (const prefix of [DEX_PREFIX, MET_PREFIX]) {
     const moving = keys.filter((k) => k.startsWith(prefix) && Object.prototype.hasOwnProperty.call(V231_SPECIES, k.slice(prefix.length)));
     if (!moving.length) continue;
     // Read every old record before touching keys: some corrected IDs are also old source IDs.
     const merged = new Map<string, number>();
     for (const key of moving) {
-      const value = await safeGet(key);
+      const valueRead = await readKey(key);
+      if (valueRead.kind === "unavailable") throw new StorageUnavailableError();
+      const value = readValue(valueRead);
       if (!validTs(value)) continue;
       const target = prefix + V231_SPECIES[key.slice(prefix.length)].species;
       const current = merged.get(target);
@@ -824,7 +893,9 @@ async function migrateV231Species(): Promise<void> {
   }
 
   for (const key of keys.filter((k) => k.startsWith(ARCHIVE_PREFIX) && /^\d+$/.test(k.slice(ARCHIVE_PREFIX.length)))) {
-    const raw = asObject(await safeGet(key));
+    const rawRead = await readKey(key);
+    if (rawRead.kind === "unavailable") throw new StorageUnavailableError();
+    const raw = asObject(readValue(rawRead));
     if (!raw || typeof raw.species !== "string" || !Object.prototype.hasOwnProperty.call(V231_SPECIES, raw.species)) continue;
     const legacy = V231_SPECIES[raw.species];
     await nt.storage.set(key, {
@@ -839,13 +910,18 @@ async function migrateV231Species(): Promise<void> {
 
 export async function migrateKeys(): Promise<void> {
   try {
-    const legacyDex = await safeGet(DEX_KEY);
+    const legacyRead = await readKey(DEX_KEY);
+    if (legacyRead.kind === "unavailable") return;
+    const legacyDex = readValue(legacyRead);
     if (legacyDex !== undefined) {
       const o = asObject(legacyDex);
       if (o) {
         for (const [sp, v] of Object.entries(o)) {
           if (!isSpeciesKey(sp) || !validTs(v)) continue;
-          if (!validTs(await safeGet(DEX_PREFIX + sp))) await nt.storage.set(DEX_PREFIX + sp, v);
+          // Only a confirmed absence may be filled in; an unanswered read aborts the migration.
+          const current = await readKey(DEX_PREFIX + sp);
+          if (current.kind === "unavailable") return;
+          if (current.kind === "not_found") await nt.storage.set(DEX_PREFIX + sp, v);
         }
         await nt.storage.remove(DEX_KEY);
       }
@@ -854,7 +930,9 @@ export async function migrateKeys(): Promise<void> {
     /* retried next open */
   }
   try {
-    const legacyArchive = await safeGet(ARCHIVE_KEY);
+    const legacyRead = await readKey(ARCHIVE_KEY);
+    if (legacyRead.kind === "unavailable") return;
+    const legacyArchive = readValue(legacyRead);
     if (legacyArchive !== undefined) {
       const o = asObject(legacyArchive);
       const list = o && Array.isArray(o.entries) ? o.entries : null;
@@ -863,7 +941,9 @@ export async function migrateKeys(): Promise<void> {
           const entry = parseArchiveEntry(item, 0);
           if (!entry) continue;
           const key = ARCHIVE_PREFIX + entry.id;
-          if ((await safeGet(key)) === undefined) await nt.storage.set(key, { ...entry });
+          const current = await readKey(key);
+          if (current.kind === "unavailable") return;
+          if (current.kind === "not_found") await nt.storage.set(key, { ...entry });
         }
         await nt.storage.remove(ARCHIVE_KEY);
       }
@@ -880,24 +960,35 @@ export async function migrateKeys(): Promise<void> {
 
 /* ------------------------------------------------------------- page opening */
 
-export interface OpenResult {
-  snap: Snapshot;
-  /** Completions that happened since this pet last looked (only when we had a known count). */
-  missedDone: number;
-  /** Species of a companion that newly graduated on this open, if any. */
-  graduatedNow: Species | null;
-  /** Retained for callers: the Dex Master celebration now belongs to ordinary completion at Lv.5. */
-  graduatedAll: boolean;
-}
+export type OpenResult =
+  | {
+      ok: true;
+      snap: Snapshot;
+      /** Completions that happened since this pet last looked (only when we had a known count). */
+      missedDone: number;
+      /** Species of a companion that newly graduated on this open, if any. */
+      graduatedNow: Species | null;
+      /** Retained for callers: the Dex Master celebration now belongs to ordinary completion at Lv.5. */
+      graduatedAll: boolean;
+    }
+  | { ok: false; reason: "storage_unavailable" };
 
 /**
  * Runs when a page or panel opens: derives everything, persists what the daily first settle should persist,
  * and reports how many tasks were finished while the user was away.
  */
 export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.language): Promise<OpenResult> {
+  try {
+    await recoverPendingHatch(now);
+  } catch {
+    // A half-finished hatch must be completed before the snapshot can be trusted.
+    return { ok: false, reason: "storage_unavailable" };
+  }
   await migrateKeys();
-  const snap = await readSnapshot(now, lang);
-  if (!snap.pet) return { snap, missedDone: 0, graduatedNow: null, graduatedAll: false };
+  const read = await readSnapshot(now, lang);
+  if (!read.ok) return read;
+  const snap = read.snap;
+  if (!snap.pet) return { ok: true, snap, missedDone: 0, graduatedNow: null, graduatedAll: false };
   const today = dayStr(now);
   const d = snap.derived;
   const missedDone = d.pendingTasks;
@@ -971,46 +1062,182 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
       /* same as above */
     }
   }
-  return { snap, missedDone, graduatedNow, graduatedAll };
+  return { ok: true, snap, missedDone, graduatedNow, graduatedAll };
 }
 
 /* ------------------------------------------------------------------ hatch */
 
+/** A committed hatch waiting to finish. The new pet in pet/v1 is the commit marker; the departing
+ *  companion and its refreshed archive row travel with the record so a retry can finish on its own. */
+interface PendingHatch {
+  at: number;
+  pet: Pet;
+  state: PetState;
+  previous: { pet: Pet; entry: ArchiveEntry | null } | null;
+  careKeys: string[];
+}
+
+function pendingPet(raw: unknown): Pet | null {
+  const o = asObject(raw);
+  if (!o) return null;
+  const species = o.species as Species;
+  if (!isSpeciesKey(species) || !validTs(o.hatchedAt)) return null;
+  const evolvedAt: Record<string, number> = {};
+  const evolved = asObject(o.evolvedAt);
+  if (evolved) for (const [k, v] of Object.entries(evolved)) if (validTs(v)) evolvedAt[k] = v;
+  return {
+    species,
+    name: typeof o.name === "string" && o.name.trim() ? o.name.slice(0, MAX_NAME_LEN) : defaultName(species, "zh"),
+    hatchedAt: o.hatchedAt,
+    xpFloor: Math.max(0, num(o.xpFloor, 0)),
+    baseCompletions: num(o.baseCompletions, -1),
+    seenStage: Math.min(formCount(species), Math.max(1, Math.round(num(o.seenStage, 1)))) as StageNo,
+    evolvedAt
+  };
+}
+
+function pendingState(raw: unknown): PetState | null {
+  const o = asObject(raw);
+  const cooldown = o ? asObject(o.cooldown) : null;
+  if (!o || !cooldown) return null;
+  return {
+    satiety: clamp(num(o.satiety, DEFAULT_STATS.satiety), MIN, MAX),
+    mood: clamp(num(o.mood, DEFAULT_STATS.mood), MIN, MAX),
+    clean: clamp(num(o.clean, DEFAULT_STATS.clean), MIN, MAX),
+    statsAt: num(o.statsAt, 0),
+    cooldown: { feed: num(cooldown.feed, 0), play: num(cooldown.play, 0), clean: num(cooldown.clean, 0) },
+    lastVisitDate: typeof o.lastVisitDate === "string" ? o.lastVisitDate : "",
+    knownCompletions: num(o.knownCompletions, -1)
+  };
+}
+
+function parsePending(raw: unknown): PendingHatch | null {
+  const o = asObject(raw);
+  if (!o) return null;
+  const pet = pendingPet(o.pet);
+  const state = pendingState(o.state);
+  if (!pet || !state) return null;
+  let previous: PendingHatch["previous"] = null;
+  if (o.previous !== null && o.previous !== undefined) {
+    const prev = asObject(o.previous);
+    const prevPet = prev ? pendingPet(prev.pet) : null;
+    if (!prev || !prevPet) return null;
+    let entry: ArchiveEntry | null = null;
+    if (prev.entry !== null && prev.entry !== undefined) {
+      entry = parseArchiveEntry(prev.entry, 0);
+      if (!entry) return null;
+    }
+    previous = { pet: prevPet, entry };
+  }
+  const careKeys = Array.isArray(o.careKeys)
+    ? o.careKeys.filter((k): k is string => typeof k === "string" && k.startsWith(CARE_PREFIX))
+    : [];
+  return { at: num(o.at, 0), pet, state, previous, careKeys };
+}
+
+/** The archive row a departing companion leaves when the new one is welcomed. Mirrors archiveLatest:
+ *  only Lv.12 companions are remembered, and an existing row is refreshed with the last stats. */
+function archiveEntryForDeparting(snap: Snapshot, now: number): ArchiveEntry | null {
+  const pet = snap.pet;
+  const d = snap.derived;
+  if (!pet || d.level < MAX_LEVEL) return null;
+  const existing = snap.archive.find((e) => e.id === pet.hatchedAt);
+  return {
+    id: pet.hatchedAt,
+    species: pet.species,
+    name: pet.name,
+    world: SPECIES[pet.species].world,
+    graduatedAt: existing?.graduatedAt ?? now,
+    tasksDone: Math.max(0, d.completedCount - d.baseCompletions),
+    days: d.days,
+    careTotal: d.careTotal
+  };
+}
+
+/** Forward-only replay. Every step is idempotent, and the pending record outlives them all. */
+async function applyPendingHatch(pending: PendingHatch): Promise<void> {
+  await nt.storage.set(PET_KEY, petValue(pending.pet));
+  await nt.storage.set(STATE_KEY, stateValue(pending.state));
+  if (pending.previous?.entry) {
+    const entry = pending.previous.entry;
+    await nt.storage.set(ARCHIVE_PREFIX + entry.id, { ...entry });
+  }
+  for (const key of pending.careKeys) await nt.storage.remove(key);
+  await nt.storage.remove(PENDING_HATCH_KEY);
+}
+
+async function recoverPendingHatchInner(now: number): Promise<void> {
+  const pendingRead = await readKey(PENDING_HATCH_KEY);
+  if (pendingRead.kind === "unavailable") throw new StorageUnavailableError();
+  if (pendingRead.kind === "not_found") return;
+  const pending = parsePending(pendingRead.value);
+  if (!pending) {
+    // Nothing was touched before the record was complete, so an unreadable record can only be dropped.
+    await nt.storage.remove(PENDING_HATCH_KEY);
+    return;
+  }
+  const petRead = await readKey(PET_KEY);
+  if (petRead.kind === "unavailable") throw new StorageUnavailableError();
+  const current = asObject(readValue(petRead));
+  const currentAt = num(current?.hatchedAt, NaN);
+  const isNew = currentAt === pending.pet.hatchedAt;
+  const isOld = pending.previous !== null && currentAt === pending.previous.pet.hatchedAt;
+  if (current !== null && !isNew && !isOld) {
+    // A third companion was hatched elsewhere after this record was written: never overwrite it.
+    // Only the archive row the committed hatch promised for the previous companion is still owed.
+    const entry = pending.previous?.entry;
+    if (entry) {
+      const key = ARCHIVE_PREFIX + entry.id;
+      const existing = await readKey(key);
+      if (existing.kind === "unavailable") throw new StorageUnavailableError();
+      if (existing.kind === "not_found") await nt.storage.set(key, { ...entry });
+    }
+    await nt.storage.remove(PENDING_HATCH_KEY);
+    return;
+  }
+  await applyPendingHatch(pending);
+  void now;
+}
+
+/** Finishes a hatch that was interrupted after it was committed. Safe to call at any time. */
+export function recoverPendingHatch(now = Date.now()): Promise<void> {
+  return serial(() => recoverPendingHatchInner(now));
+}
+
 export async function hatchPet(species: Species, inputName: string, now = Date.now(), lang: Lang = nt.context.language): Promise<Pet> {
   const cleaned = cleanName(inputName);
   if (!cleaned.ok) throw new Error("invalid name");
-  const completed = await completionCount();
-  // Care records are per-day, not per-companion; clear leftovers so a new pal always starts from zero care XP.
-  try {
-    const stale = (await safeKeys()).filter((k) => k.startsWith(CARE_PREFIX));
-    for (const k of stale) await nt.storage.remove(k);
-  } catch {
-    /* a failed cleanup must not block hatching; the next hatch retries it */
-  }
-  const pet: Pet = { species, name: cleaned.name, hatchedAt: now, xpFloor: 0, baseCompletions: completed, seenStage: 1, evolvedAt: {} };
-  const state: PetState = {
-    satiety: DEFAULT_STATS.satiety,
-    mood: DEFAULT_STATS.mood,
-    clean: DEFAULT_STATS.clean,
-    statsAt: now,
-    cooldown: { feed: 0, play: 0, clean: 0 },
-    lastVisitDate: dayStr(now),
-    knownCompletions: completed
-  };
-  await writePet(pet);
-  try {
-    await writeState(state);
-  } catch (err) {
-    // Roll the pet back so a half-hatched state can't happen.
-    try {
-      await nt.storage.remove(PET_KEY);
-    } catch {
-      /* ignore */
-    }
-    throw err;
-  }
-  void lang;
-  return pet;
+  return serial(async () => {
+    await recoverPendingHatchInner(now);
+    const read = await readSnapshot(now, lang);
+    if (!read.ok) throw new StorageUnavailableError();
+    const snap = read.snap;
+    const keysRead = await readKeys();
+    if (keysRead.kind === "unavailable") throw new StorageUnavailableError();
+    const completed = snap.derived.completedCount;
+    const pet: Pet = { species, name: cleaned.name, hatchedAt: now, xpFloor: 0, baseCompletions: completed, seenStage: 1, evolvedAt: {} };
+    const state: PetState = {
+      satiety: DEFAULT_STATS.satiety,
+      mood: DEFAULT_STATS.mood,
+      clean: DEFAULT_STATS.clean,
+      statsAt: now,
+      cooldown: { feed: 0, play: 0, clean: 0 },
+      lastVisitDate: dayStr(now),
+      knownCompletions: completed
+    };
+    // Care records are per-day, not per-companion; clear leftovers so a new pal always starts from zero care XP.
+    const pending: PendingHatch = {
+      at: now,
+      pet,
+      state,
+      previous: snap.pet ? { pet: snap.pet, entry: archiveEntryForDeparting(snap, now) } : null,
+      careKeys: keysRead.keys.filter((k) => k.startsWith(CARE_PREFIX))
+    };
+    // The single commit point: before this write the old pet is untouched; after it the new pet always wins.
+    await nt.storage.set(PENDING_HATCH_KEY, pending as unknown as NonNullable<Json>);
+    await applyPendingHatch(pending);
+    return pet;
+  });
 }
 
 /* -------------------------------------------------------------- care action */
@@ -1033,7 +1260,7 @@ export interface CareOutcome {
 
 export interface CareRefusal {
   ok: false;
-  reason: "not_hatched" | "cooldown" | "daily_limit" | "busy";
+  reason: "not_hatched" | "cooldown" | "daily_limit" | "busy" | "storage_unavailable";
   action: CareAction;
   remainingSeconds?: number;
 }
@@ -1053,7 +1280,10 @@ function serial<T>(job: () => Promise<T>): Promise<T> {
  */
 export function performCare(action: CareAction, now = Date.now(), options: { lang?: Lang } = {}): Promise<CareOutcome | CareRefusal> {
   return serial(async () => {
-    const snap = await readSnapshot(now, options.lang ?? nt.context.language);
+    await recoverPendingHatchInner(now);
+    const read = await readSnapshot(now, options.lang ?? nt.context.language);
+    if (!read.ok) return { ok: false, reason: "storage_unavailable", action } as CareRefusal;
+    const snap = read.snap;
     if (!snap.pet) return { ok: false, reason: "not_hatched", action } as CareRefusal;
     const avail = careAvailability(action, snap.state.cooldown, snap.derived.today, now);
     if (!avail.ok) {
@@ -1126,7 +1356,10 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
  */
 export async function claimTaskMood(now = Date.now()): Promise<{ mood: number; level: number; stage: StageNo; leveledTo: number | null; totalXp: number; applied: number } | null> {
   return serial(async () => {
-    const snap = await readSnapshot(now);
+    await recoverPendingHatchInner(now);
+    const read = await readSnapshot(now);
+    if (!read.ok) throw new StorageUnavailableError();
+    const snap = read.snap;
     if (!snap.pet) return null;
     const d = snap.derived;
     const nextState: PetState = {
@@ -1148,7 +1381,10 @@ export async function claimTaskMood(now = Date.now()): Promise<{ mood: number; l
 /** Writes the new xpFloor / seenStage / evolvedAt after a level-up or an evolution finished. Returns the fresh pet. */
 export async function updatePet(patch: { xpFloor?: number; seenStage?: StageNo; evolvedAt?: Record<string, number> }, now = Date.now()): Promise<Pet | null> {
   return serial(async () => {
-    const snap = await readSnapshot(now);
+    await recoverPendingHatchInner(now);
+    const read = await readSnapshot(now);
+    if (!read.ok) throw new StorageUnavailableError();
+    const snap = read.snap;
     if (!snap.pet) return null;
     const forms = formCount(snap.pet.species);
     const evolvedAt = { ...snap.pet.evolvedAt };

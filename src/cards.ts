@@ -113,7 +113,10 @@ function sameCard(was: Card | null, want: Card | null): boolean {
 async function publish(): Promise<void> {
   if (!nt.cards) return;
   const lang = nt.context.language;
-  const snap = await readSnapshot(Date.now(), lang);
+  const read = await readSnapshot(Date.now(), lang);
+  // Keep whatever is published when the save can't be read; an empty card would be a lie, not a refresh.
+  if (!read.ok) return;
+  const snap = read.snap;
   const wanted: Record<string, Card | null> = {
     [PET_CARD]: petCard(snap, lang),
     [ARCHIVE_CARD]: archiveCard(snap, lang)

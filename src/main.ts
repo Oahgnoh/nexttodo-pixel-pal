@@ -10,17 +10,13 @@ import {
   STAT_KEYS,
   claimTaskMood,
   archiveGraduation,
-  archiveLatest,
   careAvailability,
   cleanName,
   clamp,
   dayPart,
   dayStr,
-  CARE_PREFIX,
   evolutionLevels,
   formCount,
-  PET_KEY,
-  STATE_KEY,
   graduatedCount,
   hatchPet,
   isGraduated,
@@ -36,12 +32,14 @@ import {
   settleOnOpen,
   statTier,
   stageLevel,
+  StorageUnavailableError,
   threshold,
   updatePet,
   type CareAction,
   type CareOutcome,
   type DayCare,
   type DayPart,
+  type OpenResult,
   type Pet,
   type PetArchive,
   type Settings,
@@ -95,6 +93,10 @@ reduceQuery.addEventListener("change", () => {
 const viewHatch = $("#viewHatch");
 const viewHome = $("#viewHome");
 const viewArchive = $("#viewArchive");
+const storageNotice = $("#storageNotice");
+const storageTitle = $("#storageTitle");
+const storageBody = $("#storageBody");
+const storageRetry = $<HTMLButtonElement>("#storageRetry");
 const hatchBrandName = $("#hatchBrandName");
 const hatchBrandTag = $("#hatchBrandTag");
 const hatchTitle = $("#hatchTitle");
@@ -286,7 +288,10 @@ const S = {
   dexModalSpecies: null as Species | null,
   dexModalDay: "",
   dexModalDate: "",
-  archTab: "current" as "current" | "dex" | "history"
+  archTab: "current" as "current" | "dex" | "history",
+  /** Storage can't be read right now: every view is hidden and a retry notice takes their place. */
+  storageDown: false,
+  retrying: false
 };
 
 const nowMs = () => performance.now();
@@ -404,10 +409,89 @@ function queueUnseenEvolutions() {
   S.evolveQueue.sort();
 }
 
+/** Storage couldn't be read: hide every view (they would be stale or empty) and say why. */
+function enterStorageDown() {
+  if (!S.storageDown) {
+    S.anim = null;
+    S.evolveQueue = [];
+    S.pendingDone = 0;
+    S.pendingOffline = false;
+    S.pendingLevel = 0;
+    S.pendingGrad = null;
+    S.gradSpecies = null;
+    S.dexModalSpecies = null;
+    S.hatching = false;
+    S.caring = false;
+    S.finishing = false;
+    if (S.doneTimer) {
+      window.clearTimeout(S.doneTimer);
+      S.doneTimer = 0;
+    }
+    stopLoop();
+    closeWorldSheet(false);
+    dropModalBack();
+    setHidden(confirmOverlay, true);
+    setHidden(gradOverlay, true);
+    setHidden(dexOverlay, true);
+    setHidden(viewHatch, true);
+    setHidden(viewHome, true);
+    setHidden(viewArchive, true);
+    if (S.hatchSpecies) refreshHatchSelection();
+  }
+  S.storageDown = true;
+  S.ready = true;
+  T = ui(lang);
+  storageTitle.textContent = T.storage.title;
+  storageBody.textContent = T.storage.body;
+  storageRetry.textContent = S.retrying ? T.storage.retrying : T.storage.retry;
+  storageRetry.toggleAttribute("disabled", S.retrying);
+  setHidden(storageNotice, false);
+  if (!storageNotice.contains(document.activeElement)) {
+    // The notice can appear before the host upgrades nt-button, so keep focus working in plain HTML too.
+    if (!storageRetry.hasAttribute("tabindex")) storageRetry.setAttribute("tabindex", "-1");
+    storageRetry.focus({ preventScroll: true });
+  }
+}
+
+function leaveStorageDown() {
+  S.storageDown = false;
+  storageRetry.toggleAttribute("disabled", false);
+  setHidden(storageNotice, true);
+}
+
+/** A retry runs a full settle: it is the only path that can also finish a hatch or a missed day. */
+async function retryFromStorageDown() {
+  if (S.retrying) return;
+  S.retrying = true;
+  if (S.storageDown) {
+    T = ui(lang);
+    storageRetry.toggleAttribute("disabled", true);
+    storageRetry.textContent = T.storage.retrying;
+  }
+  try {
+    await boot();
+  } finally {
+    S.retrying = false;
+    if (S.storageDown) {
+      storageRetry.toggleAttribute("disabled", false);
+      storageRetry.textContent = ui(lang).storage.retry;
+    }
+  }
+}
+
 async function reloadReadOnly() {
   if (!S.ready && !S.pet) return;
+  if (S.storageDown) {
+    await retryFromStorageDown();
+    return;
+  }
   const now = Date.now();
-  const snap = await readSnapshot(now, lang);
+  const read = await readSnapshot(now, lang);
+  if (!read.ok) {
+    enterStorageDown();
+    return;
+  }
+  const snap = read.snap;
   if (!snap.pet) {
     // Started over from the settings page: jump straight back to hatching.
     if (S.pet || S.view !== "hatch") {
@@ -432,7 +516,8 @@ async function reloadReadOnly() {
   }
   applySnapshot(snap, now);
   const pet = S.pet;
-  if (pet) {
+  // While the chooser is up the previous companion is still stored; its evolutions must not queue.
+  if (pet && S.view !== "hatch") {
     queueUnseenEvolutions();
     // An external change (another page, the agent, or tasks finished while hidden) may have
     // brought this companion to max level. Record and celebrate it the same as a live level-up.
@@ -659,7 +744,7 @@ function drawStage(c: CanvasRenderingContext2D, now: number) {
     }
   }
 
-  drawShadow(c, S.petX, lift, N);
+  drawShadow(c, S.petX, lift, N, pet ? SPECIES[pet.species].world : null);
 
   // Props drawn behind the creature.
   if (a && a.type === "feed") {
@@ -878,14 +963,20 @@ async function finishEvolution(st: Stage) {
     const updated = await updatePet({ seenStage: st, evolvedAt: { [String(st)]: Date.now() } }, Date.now());
     if (updated) {
       const now = Date.now();
-      const snap = await readSnapshot(now, lang);
-      applySnapshot(snap, now);
+      const read = await readSnapshot(now, lang);
+      if (!read.ok) {
+        S.finishing = false;
+        enterStorageDown();
+        return;
+      }
+      applySnapshot(read.snap, now);
       S.lastLevel = S.level;
     }
   } catch {
     // Not saved: the evolution is queued again so it replays (and writes) next time.
     if (!S.evolveQueue.includes(st)) S.evolveQueue.unshift(st);
     S.finishing = false;
+    void reloadReadOnly().catch(() => undefined);
     return;
   }
   S.finishing = false;
@@ -909,12 +1000,17 @@ async function doCare(action: CareAction) {
   try {
     const res = await performCare(action, now, { lang });
     if (!res.ok) {
-      await reloadReadOnly();
+      if (res.reason === "storage_unavailable") enterStorageDown();
+      else await reloadReadOnly();
       return;
     }
     const freshNow = Date.now();
-    const snap = await readSnapshot(freshNow, lang);
-    applySnapshot(snap, freshNow);
+    const read = await readSnapshot(freshNow, lang);
+    if (!read.ok) {
+      enterStorageDown();
+      return;
+    }
+    applySnapshot(read.snap, freshNow);
     S.anim = {
       type: action,
       t0: nowMs(),
@@ -2092,10 +2188,12 @@ async function onGraduated(species: Species) {
     // graduation path; the offline path is handled in settleOnOpen.
     let archivedNewly = false;
     try {
-      const snap = await readSnapshot(now, lang);
-      const a = await archiveGraduation(snap, now);
-      S.archive = a.archive;
-      archivedNewly = a.newly;
+      const read = await readSnapshot(now, lang);
+      if (read.ok) {
+        const a = await archiveGraduation(read.snap, now);
+        S.archive = a.archive;
+        archivedNewly = a.newly;
+      }
     } catch {
       /* an archive write failure must not block the celebration */
     }
@@ -2106,6 +2204,9 @@ async function onGraduated(species: Species) {
       S.pendingGrad = species;
       tryShowGraduation();
     }
+  } catch {
+    // Storage unavailable: the graduation is retried the next time the page can read it.
+    void reloadReadOnly().catch(() => undefined);
   } finally {
     if (gradRecording === pet.hatchedAt) gradRecording = 0;
   }
@@ -2125,34 +2226,6 @@ function tryShowGraduation() {
   const species = S.pendingGrad;
   S.pendingGrad = null;
   showGraduationModal(species);
-}
-
-/** Archive the outgoing companion to its last interaction (graduates only) and clear its live data.
- *  Called the moment the user confirms raising a new pal — the replacement happens right away, so
- *  the chooser is a clean slate and there is no "nothing changes until hatch" rule to explain. */
-async function archiveAndClearForNewPet() {
-  const now = Date.now();
-  try {
-    const live = await readSnapshot(now, lang);
-    if (!live.pet) return; // first hatch — nothing to archive or clear
-    const a = await archiveLatest(live, now);
-    S.archive = a.archive;
-  } catch {
-    /* an archive refresh failure must not block hatching */
-  }
-  try {
-    let keys: string[] = [];
-    try {
-      keys = await nt.storage.keys();
-    } catch {
-      keys = [];
-    }
-    for (const key of keys) {
-      if (key === PET_KEY || key === STATE_KEY || key.startsWith(CARE_PREFIX)) await nt.storage.remove(key);
-    }
-  } catch {
-    throw new Error("clear failed");
-  }
 }
 
 /* ---------------------------------------------------- new-pal confirmation */
@@ -2193,29 +2266,24 @@ function closeNewPalConfirm() {
   newPalBtn.focus({ preventScroll: true });
 }
 
-/** Archive + clear the current companion, then show the chooser. This is the single replacement
- *  path used by both the confirmation dialog and the graduation "raise next" button. */
+/** Show the chooser without touching the current companion. The outgoing pal, its archive row and
+ *  the care reset all travel inside the hatch's pending record, and only the committed hatch applies
+ *  them — so backing out of the chooser leaves the old companion exactly as it was. */
 let enteringNewPal = false;
 
 async function enterNewPal() {
   if (enteringNewPal) return;
   enteringNewPal = true;
   try {
-    try {
-      await archiveAndClearForNewPet();
-    } catch {
-      /* if storage clearing fails, hatching still overwrites the companion */
-    }
-    // Reflect the cleared storage in memory so the chooser sees no companion, and drop every
-    // leftover animation, queued evolution or pending celebration from the outgoing companion.
     const now = Date.now();
-    let snap: Snapshot | null = null;
-    try {
-      snap = await readSnapshot(now, lang);
-    } catch {
-      /* still switch to the chooser; the next boot settles storage */
+    const read = await readSnapshot(now, lang);
+    if (!read.ok) {
+      enterStorageDown();
+      return;
     }
-    resetToHatch(snap, now);
+    // Reflect the stored companion in memory (it is still current until the hatch commits) and drop
+    // every leftover animation, queued evolution or pending celebration before the chooser shows.
+    resetToHatch(read.snap, now);
     void syncReminders(now, lang);
   } finally {
     enteringNewPal = false;
@@ -2266,17 +2334,27 @@ async function onHatchClick() {
   hatchLabel.textContent = T.hatch.hatching;
   try {
     if (!reduceMotion) await waitHatchBeat();
-    // The old companion was already archived and cleared at confirmation time; hatching just writes the new one.
+    // The hatch's pending record owns the handover: the outgoing pal stays current until this commits,
+    // and a commit that loses power half-way is finished on the next settle.
     await hatchPet(sp, cleaned.name, Date.now(), lang);
     S.hatching = false;
     S.view = "home";
     const now = Date.now();
-    const snap = await readSnapshot(now, lang);
-    applySnapshot(snap, now);
+    const read = await readSnapshot(now, lang);
+    if (!read.ok) {
+      enterStorageDown();
+      return;
+    }
+    applySnapshot(read.snap, now);
     S.lastLevel = S.level;
     S.hatching = false;
     S.nameTouched = false;
     S.hatchSpecies = null;
+    // Nothing queued for the previous companion may play against the newcomer.
+    S.evolveQueue = [];
+    S.pendingLevel = 0;
+    S.pendingDone = 0;
+    S.pendingGrad = null;
     if (backOff) {
       backOff();
       backOff = null;
@@ -2292,11 +2370,12 @@ async function onHatchClick() {
     void cancelTodayReminder(now);
     void syncReminders(now, lang);
     scheduleCards();
-  } catch {
+  } catch (e) {
     S.hatching = false;
-    toast(T.notice.saveFailed);
     nameInput.disabled = false;
     refreshHatchSelection();
+    if (e instanceof StorageUnavailableError) enterStorageDown();
+    else toast(T.notice.saveFailed);
   }
 }
 
@@ -2372,7 +2451,7 @@ function showTaskFeedback(n: number, offline: boolean) {
 
 async function flushDone() {
   const n = S.pendingDone;
-  if (!n || !S.pet) return;
+  if (!n || !S.pet || S.storageDown) return;
   if (document.hidden || S.view !== "home") return;
   S.pendingDone = 0;
   const offline = S.pendingOffline;
@@ -2383,11 +2462,16 @@ async function flushDone() {
   } catch {
     S.pendingDone += n;
     S.pendingOffline = S.pendingOffline || offline;
+    void reloadReadOnly().catch(() => undefined);
     return;
   }
   const now = Date.now();
-  const snap = await readSnapshot(now, lang);
-  applySnapshot(snap, now);
+  const read = await readSnapshot(now, lang);
+  if (!read.ok) {
+    enterStorageDown();
+    return;
+  }
+  applySnapshot(read.snap, now);
   showTaskFeedback(n, offline);
   S.lastLevel = S.level;
   queueUnseenEvolutions();
@@ -2424,7 +2508,7 @@ function maybeTimeLine(now: number) {
 
 function frame(now: number) {
   rafId = requestAnimationFrame(frame);
-  if (S.view !== "home") return;
+  if (S.storageDown || S.view !== "home") return;
   tick(now);
   drawStage(ctx, now);
   updateHUD(now);
@@ -2437,6 +2521,7 @@ function frame(now: number) {
 }
 
 function startLoop() {
+  if (S.storageDown) return;
   if (!rafId) rafId = requestAnimationFrame(frame);
 }
 
@@ -2445,18 +2530,30 @@ function stopLoop() {
   rafId = 0;
 }
 
+let booting = false;
+
 async function boot() {
-  await preloadSprites();
-  const now = Date.now();
-  T = ui(lang);
-  let result;
+  if (booting) return;
+  booting = true;
   try {
-    result = await settleOnOpen(now, lang);
-  } catch {
-    const snap = await readSnapshot(now, lang);
-    result = { snap, missedDone: 0, graduatedNow: null, graduatedAll: false };
-  }
-  const { snap, missedDone, graduatedNow } = result;
+    await preloadSprites();
+    const now = Date.now();
+    T = ui(lang);
+    let result: OpenResult;
+    try {
+      result = await settleOnOpen(now, lang);
+    } catch {
+      const read = await readSnapshot(now, lang);
+      result = read.ok
+        ? { ok: true, snap: read.snap, missedDone: 0, graduatedNow: null, graduatedAll: false }
+        : { ok: false, reason: "storage_unavailable" };
+    }
+    if (!result.ok) {
+      enterStorageDown();
+      return;
+    }
+    leaveStorageDown();
+    const { snap, missedDone, graduatedNow } = result;
   if (snap.corrupt.state || snap.corrupt.care || snap.corrupt.settings) toast(T.notice.stateCorrupt);
   if (snap.corrupt.pet) toast(T.notice.petCorrupt);
   if (!snap.pet) {
@@ -2501,13 +2598,16 @@ async function boot() {
       }
     }, 280);
   }
-  S.ready = true;
+    S.ready = true;
+  } finally {
+    booting = false;
+  }
 }
 
 /* ------------------------------------------------------------------ events */
 
 nt.on("task.completed", () => {
-  if (!S.ready || !S.pet) return;
+  if (!S.ready || !S.pet || S.storageDown) return;
   if (S.view !== "home" || document.hidden) {
     // Not on the room screen right now: just refresh so the (virtual) mood reflects the task.
     void reloadReadOnly().catch(() => undefined);
@@ -2540,6 +2640,12 @@ function redrawForLanguage() {
 
   if (!S.ready) {
     // Still booting: keep the view hidden until boot() has chosen home or hatch.
+    return;
+  }
+  if (S.storageDown) {
+    storageTitle.textContent = T.storage.title;
+    storageBody.textContent = T.storage.body;
+    storageRetry.textContent = S.retrying ? T.storage.retrying : T.storage.retry;
     return;
   }
 
@@ -2612,7 +2718,7 @@ document.addEventListener("visibilitychange", () => {
       return;
     }
     await reloadReadOnly().catch(() => undefined);
-    if (!S.pet) return;
+    if (!S.pet || S.storageDown) return;
     if (S.view === "home") {
       S.lastLevel = S.level;
       if (!S.anim && S.evolveQueue.length) startEvolution();
@@ -2638,6 +2744,7 @@ archTabs.addEventListener("change", () => {
 gradNext.addEventListener("click", () => void graduateToNext());
 gradStay.addEventListener("click", () => hideGraduationModal(true));
 newPalBtn.addEventListener("click", () => showNewPalConfirm());
+storageRetry.addEventListener("click", () => void retryFromStorageDown());
 confirmAck.addEventListener("change", () => {
   confirmGo.toggleAttribute("disabled", !confirmAck.checked);
   if (confirmAck.checked) confirmGo.focus();

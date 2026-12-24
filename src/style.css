@@ -2551,3 +2551,40 @@ button.codexItem:focus-visible {
     font-size: calc(var(--nt-font-size, 15px) * 1.267);
   }
 }
+
+/* Storage unavailable: the only thing on screen, so nothing stale can pass for the current pal. */
+.storage-notice {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--pd-space) * 1.25) calc(var(--pd-space) * 1);
+}
+
+.sn-in {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--pd-space) * 0.5);
+}
+
+.sn-title {
+  margin: 0;
+  color: var(--nt-text);
+  font-size: calc(var(--nt-font-size, 15px) * 1.2);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.sn-body {
+  margin: 0;
+  color: var(--nt-text-variant);
+  font-size: calc(var(--nt-font-size, 15px) * 0.933);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.sn-in nt-button {
+  margin-top: calc(var(--pd-space) * 0.25);
+}

@@ -76,7 +76,7 @@ try {
     assert.deepEqual([one.level, one.stage, one.evolvedTo], [5, 2, 2], "the real Lv.5 evolution plays");
     const final = await feedFromLevel(core, 11, "demonding");
     assert.deepEqual([final.level, final.stage, final.evolvedTo, final.leveledTo], [12, 2, null, 12], "Lv.12 is graduation only");
-    const snap = await core.readSnapshot(NOW(), "zh");
+    const snap = (await core.readSnapshot(NOW(), "zh")).snap;
     assert.equal(snap.derived.stage, 2);
     assert.equal(snap.derived.level, 12);
   });
@@ -112,7 +112,7 @@ try {
       assert.equal(care.evolvedTo, null, "no evolution at Lv.12");
       assert.equal(care.leveledTo, 12);
       assert.equal(core.stageLevel("sprout", 1), 1);
-      const snap = await core.readSnapshot(NOW(), "zh");
+      const snap = (await core.readSnapshot(NOW(), "zh")).snap;
       assert.equal(snap.derived.stage, 1);
       assert.equal(snap.derived.level, 12);
     });
@@ -135,7 +135,7 @@ try {
       assert.equal(final.stage, 2);
       assert.equal(final.evolvedTo, null, "Lv.12 is graduation only after the final form");
       assert.equal(final.leveledTo, 12);
-      const snap = await core.readSnapshot(NOW(), "zh");
+      const snap = (await core.readSnapshot(NOW(), "zh")).snap;
       assert.equal(snap.derived.stage, 2);
       assert.equal(snap.derived.level, 12);
     });
@@ -164,13 +164,13 @@ try {
   await withLevels([5], async () => {
     await withStorage(core, async () => {
       setPet(core, { xpFloor: core.threshold(12), seenStage: 3, evolvedAt: { "2": NOW() - 2000, "3": NOW() - 1000, "bad": NOW() } });
-      const snap = await core.readSnapshot(NOW(), "zh");
+      const snap = (await core.readSnapshot(NOW(), "zh")).snap;
       assert.equal(snap.derived.level, 12);
       assert.equal(snap.derived.stage, 2);
       assert.equal(snap.pet.seenStage, 2);
       assert.deepEqual(Object.keys(snap.pet.evolvedAt), ["2"]);
       await core.updatePet({ seenStage: 3, evolvedAt: { "3": NOW() } });
-      const after = await core.readSnapshot(NOW(), "zh");
+      const after = (await core.readSnapshot(NOW(), "zh")).snap;
       assert.equal(after.pet.seenStage, 2);
       assert.deepEqual(Object.keys(after.pet.evolvedAt), ["2"], "an ignored form cannot write an evolution stamp");
     });
@@ -225,6 +225,6 @@ async function feedFromLevel(core, lv, species = "sprout") {
   setPet(core, { species });
   completions = Array.from({ length: (target - 10) / core.TASK_XP }, (_, i) => ({ id: "task-" + i, deleted: false, completedAt: NOW() - 1000 }));
   store.set("care/2020-01-01", { feed: 1, play: 0, clean: 0 });
-  assert.equal((await core.readSnapshot(NOW(), "zh")).derived.level, lv, "test setup level");
+  assert.equal(((await core.readSnapshot(NOW(), "zh")).snap).derived.level, lv, "test setup level");
   return await core.performCare("feed", NOW(), { lang: "zh" });
 }
