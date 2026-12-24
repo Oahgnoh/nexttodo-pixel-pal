@@ -1059,7 +1059,22 @@ function drawRock(ctx: Ctx, x: number, y: number, shadow: string, dark: string, 
   ctx.fillRect(x + 1, y + 2, 2, 1);
 }
 
-export function drawShadow(ctx: Ctx, petX: number, lift: number, N: number) {
+export function drawShadow(ctx: Ctx, petX: number, lift: number, N: number, world: World | null = null) {
+  if (world === "roco") {
+    // The sunlit flagstones need a tighter, darker contact shadow; the shared faint ellipse reads as floating there.
+    const settle = Math.max(0.35, 1 - lift * 0.03);
+    const half = Math.round((N * 0.42 + 3) * settle);
+    const cx = Math.round(petX) - 1;
+    const rows: readonly (readonly [number, number, number])[] = [
+      [0, 0.46, 0.28], [1, 0.8, 0.34], [2, 1, 0.3], [3, 0.66, 0.17], [4, 0.3, 0.08]
+    ];
+    for (const [dy, k, a] of rows) {
+      const w = Math.max(2, Math.round(half * k));
+      ctx.fillStyle = `rgba(26,30,46,${(a * settle).toFixed(3)})`;
+      ctx.fillRect(cx - Math.floor(w / 2), 80 + dy, w, 1);
+    }
+    return;
+  }
   ctx.fillStyle = "rgba(24,34,24,.20)";
   const shW = Math.round(N * 0.62) - Math.round(lift * 0.25);
   for (let r = 0; r < 3; r++) {

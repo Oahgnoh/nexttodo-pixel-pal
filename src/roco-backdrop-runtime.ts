@@ -9,7 +9,10 @@ export const ROCO_LOOP_MS = 20000;
 const W = 160;
 const H = 100;
 const WATER_Y = 63;
+/** Stage baseline where the pet's feet land (fixed by the host stage). */
 const FLOOR_Y = 80;
+/** Top of the foreground terrace; above the footfall line so the pet stands inside the paving. */
+const TERRACE_Y = 76;
 const SKY_H = 63;
 const TAU = Math.PI * 2;
 const PARTS: readonly DayPart[] = ["dawn", "morning", "afternoon", "dusk", "twilight", "night"];
@@ -1020,7 +1023,7 @@ function drawEmbankment(img: Frame, pal: Palette): void {
 function drawReflection(img: Frame, u: number, layer: Frame): void {
   for (let k = 0; k < 17; k++) {
     const yy = WATER_Y + k;
-    if (yy >= FLOOR_Y) break;
+    if (yy >= TERRACE_Y) break;
     const srcY = 60 - k;
     if (srcY < 0) break;
     const xoff = Math.round(Math.sin(TAU * 2 * u + k * 0.85) * (0.8 + k * 0.08));
@@ -1037,7 +1040,7 @@ function drawReflection(img: Frame, u: number, layer: Frame): void {
 
 function drawWater(img: Frame, pal: Palette, part: DayPart, u: number, layer: Frame): void {
   const wc = pal.water; // deep, mid, light, glint
-  const n = FLOOR_Y - WATER_Y;
+  const n = TERRACE_Y - WATER_Y;
   const rows: Color[] = [wc[2], mix(wc[2], wc[1], 0.5)];
   for (let i = 0; i < 4; i++) rows.push(wc[1]);
   for (let i = 0; i < 4; i++) rows.push(mix(wc[1], wc[0], 0.5));
@@ -1062,7 +1065,7 @@ function drawWater(img: Frame, pal: Palette, part: DayPart, u: number, layer: Fr
       const cx = wx + ww / 2;
       for (let k = 0; k < 7; k++) {
         const yy = WATER_Y + 1 + k;
-        if (yy >= FLOOR_Y) break;
+        if (yy >= TERRACE_Y) break;
         const xx = Math.round(cx + Math.sin(TAU * 2 * u + k * 0.8 + cx * 0.3) * (1 + k * 0.18));
         const c = pal.glit[k < 2 ? 0 : 1];
         const a = 0.62 * (1 - k / 7.5);
@@ -1090,7 +1093,7 @@ function drawWater(img: Frame, pal: Palette, part: DayPart, u: number, layer: Fr
 
   // drifting ripple dashes
   for (const [ry, rx, rl, rph, rk] of RIPPLES) {
-    if (ry >= FLOOR_Y) continue;
+    if (ry >= TERRACE_Y) continue;
     const xx = rx + Math.round(Math.sin(TAU * (u * rk + rph)) * 2.5);
     const a = 0.5 + 0.5 * Math.sin(TAU * (2 * u + rph * 1.7));
     if (a < 0.35) continue;
@@ -1159,10 +1162,10 @@ function drawFloor(img: Frame, pal: Palette, part: DayPart, u: number): void {
   const day = part === "dawn" || part === "morning" || part === "afternoon";
   const lit = part === "dusk" || part === "twilight" || part === "night";
   const dim = FLOOR_DIM[part];
-  for (let y = FLOOR_Y; y < H; y++) {
+  for (let y = TERRACE_Y; y < H; y++) {
     for (let x = 0; x < W; x++) {
       let c = st[1];
-      if (y === FLOOR_Y || y === FLOOR_Y + 1) c = st[0];
+      if (y === TERRACE_Y || y === TERRACE_Y + 1) c = st[0];
       if (y >= 92) c = mix(st[1], st[2], Math.min(1, (y - 90) / 12));
       img.set(x, y, mix(c, pal.ink, dim));
     }
@@ -1181,26 +1184,18 @@ function drawFloor(img: Frame, pal: Palette, part: DayPart, u: number): void {
   // warm/cool sheen streak across the stones
   const hi = mix(st[0], pal.glit[0], 0.25);
   for (let x = 56; x < 104; x++) {
-    img.set(x, FLOOR_Y, mix(mix(st[0], hi, 0.5), pal.ink, dim * 0.8));
-    img.set(x, FLOOR_Y + 1, mix(mix(st[0], hi, 0.3), pal.ink, dim * 0.8));
+    img.set(x, TERRACE_Y, mix(mix(st[0], hi, 0.5), pal.ink, dim * 0.8));
+    img.set(x, TERRACE_Y + 1, mix(mix(st[0], hi, 0.3), pal.ink, dim * 0.8));
   }
 
-  // soft drifting cloud shadows + cypress shade pooling in the lower-left corner
+  // cypress shade pooling in the lower-left corner (static; no drifting cloud shadows)
   const shadeAt = (xx: number, yy: number, ccx: number, ccy: number, rx: number, ry: number, strength: number): void => {
     const dd = Math.pow((xx - ccx) / rx, 2) + Math.pow((yy - ccy) / ry, 2);
     if (dd <= 0.72) img.set(xx, yy, mix(img.get(xx, yy), pal.ink, strength));
     else if (dd <= 1 && (xx + yy) % 2 === 0) img.set(xx, yy, mix(img.get(xx, yy), pal.ink, strength * 0.55));
   };
-  const shadowK = day ? 0.11 : 0.09;
-  const drifters: readonly (readonly [number, number, number, number])[] = [
-    [52 + 15 * Math.sin(TAU * (u + 0.02)), 87.5, 25, 6.6],
-    [118 + 13 * Math.sin(TAU * (u + 0.53)), 93, 21, 5.6]
-  ];
-  for (const [cxs, cys, rx, ry] of drifters) {
-    for (let y = FLOOR_Y; y < H; y++) for (let x = 0; x < W; x++) shadeAt(x, y, cxs, cys, rx, ry, shadowK);
-  }
   for (const [cxs, cys, rx, ry] of [[2, 93, 15, 8.5], [12, 99, 13, 5.5], [20, 101, 10, 4.5]] as const) {
-    for (let y = FLOOR_Y; y < H; y++) for (let x = 0; x < W; x++) shadeAt(x, y, cxs, cys, rx, ry, day ? 0.13 : 0.1);
+    for (let y = TERRACE_Y; y < H; y++) for (let x = 0; x < W; x++) shadeAt(x, y, cxs, cys, rx, ry, day ? 0.13 : 0.1);
   }
 
   // inlaid magic circle in the middle of the terrace
@@ -1211,7 +1206,7 @@ function drawFloor(img: Frame, pal: Palette, part: DayPart, u: number): void {
   const innerMix = 0.5 + (lit ? 0.3 * pulse : day ? 0.1 * pulse : 0);
   for (let y = cy - 13; y < cy + 13; y++) {
     for (let x = cx - 13; x < cx + 13; x++) {
-      if (!(x >= 0 && x < W && y >= FLOOR_Y && y < H)) continue;
+      if (!(x >= 0 && x < W && y >= TERRACE_Y && y < H)) continue;
       const dd = Math.hypot(x - cx, y - cy);
       if (dd > 11.2 && dd <= 12.2) img.set(x, y, mix(st[3], g[2], ringMix));
       else if (dd > 8.5 && dd <= 9.6) img.set(x, y, mix(st[2], pal.roof[1], innerMix));
@@ -1221,7 +1216,7 @@ function drawFloor(img: Frame, pal: Palette, part: DayPart, u: number): void {
     // a faint halo so the inlay catches the daylight
     for (let y = cy - 13; y < cy + 13; y++) {
       for (let x = cx - 13; x < cx + 13; x++) {
-        if (!(x >= 0 && x < W && y >= FLOOR_Y && y < H)) continue;
+        if (!(x >= 0 && x < W && y >= TERRACE_Y && y < H)) continue;
         const dd = Math.hypot(x - cx, y - cy);
         if (dd > 12.2 && dd <= 13.2 && (x + y) % 2 === 0) {
           img.set(x, y, mix(img.get(x, y), pal.glit[0], 0.16 + 0.1 * pulse));
@@ -1251,7 +1246,7 @@ function drawFloor(img: Frame, pal: Palette, part: DayPart, u: number): void {
     const ang = TAU * u + (i * TAU) / 8;
     const xx = Math.round(cx + Math.cos(ang) * 13.4);
     const yy = Math.round(cy + Math.sin(ang) * 13.4 * 0.92);
-    if (yy >= FLOOR_Y && yy < H && xx >= 0 && xx < W) {
+    if (yy >= TERRACE_Y && yy < H && xx >= 0 && xx < W) {
       if (lit) img.set(xx, yy, mix(st[0], pal.glit[0], 0.55 + 0.4 * pulse));
       else img.set(xx, yy, mix(img.get(xx, yy), pal.glit[0], 0.5 + 0.3 * pulse));
     }
@@ -1260,8 +1255,8 @@ function drawFloor(img: Frame, pal: Palette, part: DayPart, u: number): void {
 
 function drawBalustrade(img: Frame, pal: Palette): void {
   const st = pal.stone;
-  const pier = (x0: number, top = 69): void => {
-    for (let y = top; y < FLOOR_Y; y++) {
+  const pier = (x0: number, top = 65): void => {
+    for (let y = top; y < TERRACE_Y; y++) {
       for (let x = x0; x < x0 + 5; x++) {
         let c = st[1];
         if (x === x0 || x === x0 + 1) c = st[0];
@@ -1276,7 +1271,7 @@ function drawBalustrade(img: Frame, pal: Palette): void {
       for (let x = xa; x <= xb; x++) img.set(x, yy, x < x0 + 3 ? st[0] : st[2]);
     }
   };
-  const rail = (x0: number, x1: number, top = 73): void => {
+  const rail = (x0: number, x1: number, top = 69): void => {
     for (let x = x0; x <= x1; x++) {
       img.set(x, top, st[0]);
       img.set(x, top + 1, st[1]);
@@ -1285,7 +1280,7 @@ function drawBalustrade(img: Frame, pal: Palette): void {
     }
     // balusters
     for (let x = x0 + 2; x < x1 - 1; x += 5) {
-      for (let y = top + 4; y < FLOOR_Y; y++) {
+      for (let y = top + 4; y < TERRACE_Y; y++) {
         img.set(x, y, y === top + 4 ? st[0] : st[1]);
         img.set(x + 1, y, st[2]);
       }
@@ -1297,10 +1292,10 @@ function drawBalustrade(img: Frame, pal: Palette): void {
   rail(-2, 47);
   pier(-1, 69);
   pier(22, 69);
-  pier(45, 68);
+  pier(45, 64);
   // right stretch
   rail(113, 162);
-  pier(111, 68);
+  pier(111, 64);
   pier(134, 69);
   pier(157, 69);
 }
