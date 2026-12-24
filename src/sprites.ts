@@ -817,7 +817,7 @@ function drawMoon(ctx: Ctx, col: string) {
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
 export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
-  // The First Home's own creekside cottage: six hand-built plates with live sky and garden layers.
+  // The First Home's hearthstead: one tinted land plate with live sky and garden layers.
   if (world === "origin" && drawOriginBackdrop(ctx, part, t)) return;
   // Windloom companions bring the sun-warmed dye terrace, its turning mill and hanging cloth.
   if (world === "windloom" && drawWindloomBackdrop(ctx, part, t)) return;

@@ -1,17 +1,9 @@
 /**
- * The First Home's creekside cottage ("溪树小屋") as an animated stage.
- *
- * The scene is designed from scratch, not derived from the old First Home plates:
- * a cream stone cottage with a slate-blue roof and attic porthole, flower box and
- * porch lantern on the left; a blooming oak with a rope swing on the right; a creek
- * running past the tree into the lower-right corner; and an open lawn in the middle
- * for the companion. Static plates are painted once with ordered dithering; clouds,
- * birds, chimney smoke, the swing, leaves, creek glints, butterflies, fireflies and
- * the warm window/lantern glow run on top of them.
- *
- * Every motion completes a whole number of cycles in one 24-second loop, so the
- * stage wraps without a jump. `t` is elapsed milliseconds; 0 is the calm frame used
- * when the host asks for reduced motion.
+ * The First Home's hearthstead: a small cottage garden that breathes with the local day.
+ * One 160x100 pixel plate is tinted through six palettes, while sky, clouds, smoke, window
+ * light, well glints, butterflies, birds, leaves and fireflies layer on top. Every moving
+ * piece completes whole cycles inside the 24-second loop, so the stage wraps without a jump.
+ * `t` is elapsed milliseconds; t = 0 is the calm frame used when motion is reduced.
  */
 import type { DayPart } from "./core";
 
@@ -19,1077 +11,679 @@ export const ORIGIN_LOOP_MS = 24000;
 
 const W = 160;
 const H = 100;
-const TAU = Math.PI * 2;
+const HORIZON = 26;
 const PARTS: readonly DayPart[] = ["dawn", "morning", "afternoon", "dusk", "twilight", "night"];
+
 type RGB = readonly [number, number, number];
-type Ctx = CanvasRenderingContext2D;
-
-interface LitColors {
-  readonly base: string;
-  readonly core: string;
-  readonly sh: string;
-  readonly glow: string;
+interface Tint { mul: RGB; add: RGB }
+interface Palette {
+  sky: readonly string[];
+  orb: "sun" | "moon";
+  orbX: number;
+  orbY: number;
+  orbCol: string;
+  orbHi: string;
+  orbR?: number;
+  cloud: string;
+  cloudSh: string;
+  tint: Tint;
+  stars: number;
+  glow: number;
+  bugs: number;
+  birds: number;
+  fireflies: number;
 }
 
-interface RawPalette {
-  readonly sky: readonly string[];
-  readonly sun: string;
-  readonly sunCore: string;
-  readonly sunGlow: string;
-  readonly moon: string;
-  readonly moonShade: string;
-  readonly star: string;
-  readonly starCount: number;
-  readonly cloud: readonly string[];
-  readonly hillFar: readonly string[];
-  readonly hillMid: readonly string[];
-  readonly grass: readonly string[];
-  readonly roof: readonly string[];
-  readonly wall: readonly string[];
-  readonly wood: readonly string[];
-  readonly glass: readonly string[];
-  readonly lit?: LitColors;
-  readonly trunk: readonly string[];
-  readonly leaf: readonly string[];
-  readonly water: readonly string[];
-  readonly flowers: readonly string[];
-  readonly stone: readonly string[];
-  readonly smoke: readonly string[];
-  readonly firefly: string;
-  readonly fireflies: number;
-  readonly butterflies: number;
-  readonly leaves: number;
-  readonly smokeAlpha: number;
-  readonly glow: number;
-}
 
-interface Palette extends RawPalette {
-  readonly farTree: string;
-  readonly midTree: string;
-  readonly rope: string;
-  readonly bird: string;
-  readonly grassCrest: string;
-  readonly grassCrest2: string;
-  readonly leafSpec: string;
-}
-
-interface Plates {
-  readonly sky: HTMLCanvasElement;
-  readonly land: HTMLCanvasElement;
-}
-
-/* ---------- colour helpers ---------- */
-const RGB_CACHE = new Map<string, RGB>();
-
-function rgbOf(hex: string): RGB {
-  let v = RGB_CACHE.get(hex);
-  if (!v) {
-    const h = hex.replace("#", "");
-    v = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-    RGB_CACHE.set(hex, v);
-  }
+function mk() { return new Uint8ClampedArray(W * H * 4); }
+function clamp(v?: any, a?: any, b?: any) { return v < a ? a : v > b ? b : v; }
+function mod(n?: any, m?: any) { return ((n % m) + m) % m; }
+var BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const rgbCache: Record<string, RGB> = {};
+function rgb(c?: any) {
+  if (Array.isArray(c)) return c;
+  var v = rgbCache[c];
+  if (!v) { v = [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; rgbCache[c] = v; }
   return v;
 }
-
-function toHex(r: number, g: number, b: number): string {
-  return "#" + [r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0")).join("");
-}
-
-function mix(a: string, b: string, t: number): string {
-  const A = rgbOf(a);
-  const B = rgbOf(b);
-  return toHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function mod(n: number, m: number): number {
-  return ((n % m) + m) % m;
-}
-
-/* ---------- pixel helpers ---------- */
-const BAYER: readonly number[] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-
-function dot(g: Ctx, x: number, y: number, c: string): void {
+function setPx(b?: any, x?: any, y?: any, c?: any, a?: any) {
+  x = Math.round(x); y = Math.round(y);
   if (x < 0 || y < 0 || x >= W || y >= H) return;
-  g.fillStyle = c;
-  g.fillRect(x, y, 1, 1);
+  if (a === undefined) a = 1;
+  if (a <= 0) return;
+  var col = rgb(c), i = (y * W + x) * 4;
+  if (a >= 1) { b[i] = col[0]; b[i + 1] = col[1]; b[i + 2] = col[2]; b[i + 3] = 255; }
+  else { b[i] = col[0] * a + b[i] * (1 - a); b[i + 1] = col[1] * a + b[i + 1] * (1 - a); b[i + 2] = col[2] * a + b[i + 2] * (1 - a); b[i + 3] = 255; }
 }
-
-function rect(g: Ctx, x: number, y: number, w: number, h: number, c: string): void {
-  if (w <= 0 || h <= 0) return;
-  g.fillStyle = c;
-  g.fillRect(x, y, w, h);
-}
-
-function ellipse(g: Ctx, cx: number, cy: number, rx: number, ry: number, c: string): void {
-  if (rx <= 0 || ry <= 0) return;
-  g.fillStyle = c;
-  const y0 = Math.max(0, Math.floor(cy - ry));
-  const y1 = Math.min(H - 1, Math.ceil(cy + ry));
-  for (let y = y0; y <= y1; y++) {
-    const dy = (y + 0.5 - cy) / ry;
-    if (dy <= -1 || dy >= 1) continue;
-    const hw = rx * Math.sqrt(1 - dy * dy);
-    const x0 = Math.max(0, Math.round(cx - hw));
-    const x1 = Math.min(W, Math.round(cx + hw));
-    if (x1 > x0) g.fillRect(x0, y, x1 - x0, 1);
+function rect(b?: any, x?: any, y?: any, w?: any, h?: any, c?: any, a?: any) { for (var yy = y; yy < y + h; yy++) for (var xx = x; xx < x + w; xx++) setPx(b, xx, yy, c, a); }
+function hline(b?: any, x?: any, y?: any, w?: any, c?: any, a?: any) { for (var i = 0; i < w; i++) setPx(b, x + i, y, c, a); }
+function vline(b?: any, x?: any, y?: any, h?: any, c?: any, a?: any) { for (var i = 0; i < h; i++) setPx(b, x, y + i, c, a); }
+function ell(b?: any, cx?: any, cy?: any, rx?: any, ry?: any, c?: any, a?: any) {
+  if (!(rx > 0 && ry > 0)) return;
+  for (var y = Math.ceil(cy - ry); y <= Math.floor(cy + ry); y++) {
+    for (var x = Math.ceil(cx - rx); x <= Math.floor(cx + rx); x++) {
+      var dx = (x - cx) / rx, dy = (y - cy) / ry;
+      if (dx * dx + dy * dy <= 1) setPx(b, x, y, c, a);
+    }
   }
 }
-
-function ditherEllipse(g: Ctx, cx: number, cy: number, rx: number, ry: number, c: string, density: number): void {
-  const y0 = Math.floor(cy - ry);
-  const y1 = Math.ceil(cy + ry);
-  for (let y = y0; y <= y1; y++) {
-    const dy = (y + 0.5 - cy) / ry;
-    if (dy <= -1 || dy >= 1) continue;
-    const hw = rx * Math.sqrt(1 - dy * dy);
-    for (let x = Math.round(cx - hw); x < Math.round(cx + hw); x++) {
-      if (BAYER[(x & 3) + (y & 3) * 4] < density) dot(g, x, y, c);
+function line(b?: any, x0?: any, y0?: any, x1?: any, y1?: any, c?: any, a?: any) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  var dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
+  for (var guard = 0; guard < 400; guard++) {
+    setPx(b, x0, y0, c, a);
+    if (x0 === x1 && y0 === y1) break;
+    var e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+function poly(b?: any, pts?: any, c?: any, a?: any) {
+  var minY = Infinity, maxY = -Infinity, i;
+  for (i = 0; i < pts.length; i++) { if (pts[i][1] < minY) minY = pts[i][1]; if (pts[i][1] > maxY) maxY = pts[i][1]; }
+  for (var y = Math.ceil(minY); y <= Math.floor(maxY); y++) {
+    var xs = [];
+    for (i = 0; i < pts.length; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      if ((p1[1] <= y && p2[1] > y) || (p2[1] <= y && p1[1] > y)) xs.push(p1[0] + (y - p1[1]) / (p2[1] - p1[1]) * (p2[0] - p1[0]));
+    }
+    xs.sort(function (u, v) { return u - v; });
+    for (i = 0; i + 1 < xs.length; i += 2) {
+      for (var x = Math.ceil(xs[i]); x <= Math.floor(xs[i + 1]); x++) setPx(b, x, y, c, a);
+    }
+  }
+}
+function glow(b?: any, cx?: any, cy?: any, r?: any, c?: any, strength?: any) {
+  for (var y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+    for (var x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+      var d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / r;
+      if (d >= 1) continue;
+      var k = (1 - d); k = k * k * strength;
+      if (k > 0.02) setPx(b, x, y, c, Math.min(.9, k));
+    }
+  }
+}
+function hash(x?: any, y?: any) {
+  var n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  n = n ^ (n >>> 16);
+  return (n >>> 0) / 4294967296;
+}
+function tcol(p?: any, hex?: any) {
+  var c = rgb(hex), m = p.tint.mul, a = p.tint.add;
+  return [clamp(Math.round(c[0] * m[0] + a[0]), 0, 255), clamp(Math.round(c[1] * m[1] + a[1]), 0, 255), clamp(Math.round(c[2] * m[2] + a[2]), 0, 255)];
+}
+function patch(b?: any, cx?: any, cy?: any, rx?: any, ry?: any, c?: any, a?: any) {
+  for (var y = Math.ceil(cy - ry); y <= Math.floor(cy + ry); y++) {
+    for (var x = Math.ceil(cx - rx); x <= Math.floor(cx + rx); x++) {
+      var dx = (x - cx) / rx, dy = (y - cy) / ry, d = dx * dx + dy * dy;
+      if (d >= 1) continue;
+      if ((BAY[(y & 3) * 4 + (x & 3)] + .5) / 16 < a * (1 - d * .55)) setPx(b, x, y, c, .6);
     }
   }
 }
 
-function pine(g: Ctx, cx: number, base: number, h: number, c: string): void {
-  for (let r = 0; r < h - 1; r++) {
-    const half = Math.floor((r + 1) * 0.42);
-    rect(g, cx - half, base - h + 1 + r, half * 2 + 1, 1, c);
-  }
-  rect(g, cx, base - 2, 1, 2, c);
-}
-
-/* ---------- six light palettes ---------- */
-const RAW: Record<DayPart, RawPalette> = {
+const PAL: Record<DayPart, Palette> = {
   dawn: {
-    sky: ["#5B66A3", "#8B7FBB", "#C48FB7", "#ECAFAB", "#FFD6A4"],
-    sun: "#FFE3A6", sunCore: "#FFF7E0", sunGlow: "#FFC38C",
-    moon: "#FFF0D8", moonShade: "#E2CDD6",
-    star: "#FFF4DE", starCount: 9,
-    cloud: ["#FFE8DE", "#F5CDD0", "#C9A9C7"],
-    hillFar: ["#C3AECF", "#9C92C3"], hillMid: ["#9FB7AE", "#7E9DA5"],
-    grass: ["#A5CB80", "#82B172", "#64986C", "#4E8068"],
-    roof: ["#9196C8", "#6A72A8", "#50558A"],
-    wall: ["#FFECDD", "#F1D3C1", "#D4B1A7"],
-    wood: ["#C68C60", "#9F6847", "#774B3A"],
-    glass: ["#FFE3C8", "#F2BEAD", "#C796A4"],
-    trunk: ["#AA775E", "#855845", "#5F403B"],
-    leaf: ["#C0DF9A", "#8CBE7E", "#659871", "#4D7F65"],
-    water: ["#FFEBDA", "#B8C9D8", "#869DBC", "#697FA8"],
-    flowers: ["#F58E9B", "#FFD28A", "#FFF1E6"],
-    stone: ["#F5E7DB", "#CFBEB9", "#A7949F"],
-    smoke: ["#FFF2E8", "#F7DED6", "#D5B9C2"],
-    firefly: "#FFF0B0", fireflies: 0, butterflies: 0, leaves: 3, smokeAlpha: 0.7, glow: 0
+    sky: ['#35456f', '#4f5588', '#786397', '#ab7b9e', '#d7938f', '#f2bb96'],
+    orb: 'sun', orbX: 108, orbY: 15, orbCol: '#ffe0a0', orbHi: '#fff4cf',
+    cloud: '#f1c0b4', cloudSh: '#c38a9a',
+    tint: { mul: [1.02, .9, .86], add: [14, 6, 10] },
+    stars: .12, glow: .45, bugs: .25, birds: .6, fireflies: 0
   },
   morning: {
-    sky: ["#3F8ACB", "#5DA8DF", "#8AC6EB", "#B8DDF0", "#E3F2EE"],
-    sun: "#FFF3B8", sunCore: "#FFFDF0", sunGlow: "#FFE89B",
-    moon: "#F4F4E8", moonShade: "#D5D6CC",
-    star: "#FFFFFF", starCount: 0,
-    cloud: ["#FFFFFF", "#F0F7FA", "#C6DDE9"],
-    hillFar: ["#BBDAD9", "#8FBDCA"], hillMid: ["#A2D1A8", "#73B29C"],
-    grass: ["#A8D86F", "#82C15F", "#63A653", "#48874A"],
-    roof: ["#8F9BD0", "#6A79B1", "#4E5D95"],
-    wall: ["#FFF8EA", "#F6E4C8", "#DAC1A0"],
-    wood: ["#D49C61", "#AC7345", "#845433"],
-    glass: ["#DDF3F8", "#AFDDEE", "#7FB8D4"],
-    trunk: ["#BC895C", "#906244", "#654632"],
-    leaf: ["#C6E681", "#8FCC63", "#60A457", "#457E4B"],
-    water: ["#ECFBF9", "#99DAE4", "#5EADC8", "#448FB1"],
-    flowers: ["#F7928E", "#FFD664", "#FFF8E8"],
-    stone: ["#EEEBDD", "#CBCBBE", "#9FA49A"],
-    smoke: ["#FFFFFF", "#F6F4EF", "#D9DBDE"],
-    firefly: "#FFF0A8", fireflies: 0, butterflies: 2, leaves: 3, smokeAlpha: 0.85, glow: 0
+    sky: ['#438fc9', '#58a8d9', '#78bfe2', '#9bd3e9', '#c3e2e9', '#e8edcd'],
+    orb: 'sun', orbX: 110, orbY: 9, orbCol: '#ffe07a', orbHi: '#fff6c9',
+    cloud: '#ffffff', cloudSh: '#d4e5e8',
+    tint: { mul: [1, 1, 1], add: [0, 0, 0] },
+    stars: 0, glow: .1, bugs: .9, birds: 1, fireflies: 0
   },
   afternoon: {
-    sky: ["#3E8FD0", "#57ACE2", "#7AC4EC", "#A6DAF2", "#D8EEF4"],
-    sun: "#FFF4C2", sunCore: "#FFFFFF", sunGlow: "#FFE39A",
-    moon: "#F2F5FF", moonShade: "#D7E0F2",
-    star: "#FFFFFF", starCount: 0,
-    cloud: ["#FFFFFF", "#EDF6FB", "#C3DDEC"],
-    hillFar: ["#B5D6DC", "#89BAD0"], hillMid: ["#9BCBA8", "#6EAE9D"],
-    grass: ["#9AD168", "#77B95B", "#5C9F52", "#437F47"],
-    roof: ["#8592C7", "#606FA8", "#46558C"],
-    wall: ["#FFF4DB", "#F2DEBE", "#D7BC98"],
-    wood: ["#D09A5F", "#A86F41", "#7F5031"],
-    glass: ["#D8F1F6", "#9FD4E8", "#6DABC9"],
-    trunk: ["#B8855A", "#8C5E41", "#624330"],
-    leaf: ["#B7DC70", "#7FBF5C", "#559756", "#3F7648"],
-    water: ["#E8FAF7", "#8FD5E0", "#56A7C2", "#3D86A8"],
-    flowers: ["#F58B84", "#FFD15F", "#FFF5E0"],
-    stone: ["#E9E1D0", "#C2BCAE", "#969387"],
-    smoke: ["#FFFFFF", "#F2F0EB", "#D6D9DE"],
-    firefly: "#FFF1A8", fireflies: 0, butterflies: 2, leaves: 3, smokeAlpha: 0.85, glow: 0
+    sky: ['#3b88c6', '#509dda', '#70b7e5', '#92cde7', '#b4dce4', '#dbe6c6'],
+    orb: 'sun', orbX: 101, orbY: 9, orbCol: '#ffe27a', orbHi: '#fff4c1',
+    cloud: '#ffffff', cloudSh: '#cfe2e6',
+    tint: { mul: [1, 1, 1], add: [0, 0, 0] },
+    stars: 0, glow: .08, bugs: 1, birds: 1, fireflies: 0
   },
   dusk: {
-    sky: ["#524A87", "#82588F", "#BB6E8A", "#E98E72", "#FFC177"],
-    sun: "#FFE08A", sunCore: "#FFF5CC", sunGlow: "#FFAE55",
-    moon: "#FFF1CE", moonShade: "#E8C9A9",
-    star: "#FFF2D8", starCount: 5,
-    cloud: ["#FFD9A9", "#EFA78D", "#AE768F"],
-    hillFar: ["#B98EA8", "#8C709F"], hillMid: ["#A09578", "#7F7C7E"],
-    grass: ["#C8AE68", "#A29655", "#7E7E49", "#626C44"],
-    roof: ["#9E80A2", "#725E8D", "#554776"],
-    wall: ["#FFE7BC", "#F2CA9C", "#D39E7E"],
-    wood: ["#D69354", "#A86A3C", "#7D4B2E"],
-    glass: ["#FFE4A8", "#F4B061", "#C87E58"],
-    lit: { base: "#FFD36A", core: "#FFF3C5", sh: "#E39B4D", glow: "#FFB24D" },
-    trunk: ["#AA744F", "#81523B", "#5B382F"],
-    leaf: ["#CDC86D", "#99A85B", "#6C8551", "#526B4B"],
-    water: ["#FFE3A9", "#C9A0A2", "#9D7E9E", "#796893"],
-    flowers: ["#EF867C", "#FFD06D", "#FFEBCC"],
-    stone: ["#FFE1B8", "#D3B89E", "#A48D89"],
-    smoke: ["#FFEBD3", "#F0D2BB", "#C9AA9F"],
-    firefly: "#FFE99A", fireflies: 2, butterflies: 1, leaves: 2, smokeAlpha: 0.8, glow: 0.72
+    sky: ['#2e356a', '#4e447d', '#844b83', '#c25d78', '#ea8161', '#fbbd73'],
+    orb: 'sun', orbX: 65, orbY: 16, orbCol: '#ffb866', orbHi: '#ffe4a3',
+    cloud: '#ffb39a', cloudSh: '#c27186',
+    tint: { mul: [1.02, .82, .72], add: [16, 4, 0] },
+    stars: .25, glow: .85, bugs: .5, birds: .5, fireflies: .35
   },
   twilight: {
-    sky: ["#121836", "#212557", "#3D396F", "#665182", "#9C6E8E"],
-    sun: "#FFE08A", sunCore: "#FFF5CC", sunGlow: "#FFAE55",
-    moon: "#FFF0CE", moonShade: "#DCC9B2",
-    star: "#F7EDD6", starCount: 26,
-    cloud: ["#8B7CA9", "#5F558A", "#3C396C"],
-    hillFar: ["#675C94", "#4B4A82"], hillMid: ["#45617F", "#34506E"],
-    grass: ["#5C7A7C", "#415F6B", "#304B5D", "#263F52"],
-    roof: ["#605D9A", "#45437C", "#30305F"],
-    wall: ["#9690AF", "#7B7499", "#5E5783"],
-    wood: ["#806A89", "#63506F", "#46395A"],
-    glass: ["#A6A3C4", "#7C79A8", "#5C5B8A"],
-    lit: { base: "#FFD36A", core: "#FFF0BC", sh: "#DD9550", glow: "#FFAE55" },
-    trunk: ["#6B5677", "#524262", "#3C304C"],
-    leaf: ["#748F8C", "#51757B", "#385865", "#2B4456"],
-    water: ["#CDB5DC", "#6072AA", "#42528B", "#313E70"],
-    flowers: ["#D08FB1", "#E9CE8B", "#D9C4DA"],
-    stone: ["#A09FC6", "#7779A2", "#575A8D"],
-    smoke: ["#AEA9C9", "#837EA3", "#5D5980"],
-    firefly: "#FFE991", fireflies: 7, butterflies: 0, leaves: 1, smokeAlpha: 0.66, glow: 1
+    sky: ['#0c1736', '#152452', '#223468', '#34457e', '#5a528f', '#8d6f9b'],
+    orb: 'moon', orbX: 102, orbY: 11, orbCol: '#f5edc4', orbHi: '#fff8d8', orbR: 4.5,
+    cloud: '#8c82b8', cloudSh: '#5a5b91',
+    tint: { mul: [.6, .64, .88], add: [8, 12, 40] },
+    stars: .8, glow: 1, bugs: .08, birds: 0, fireflies: .9
   },
   night: {
-    sky: ["#0A1025", "#111B3C", "#18274D", "#223863", "#32517B"],
-    sun: "#FFE08A", sunCore: "#FFF5CC", sunGlow: "#FFAE55",
-    moon: "#F7F2D5", moonShade: "#CBD3D8",
-    star: "#EAF1FF", starCount: 34,
-    cloud: ["#4B6395", "#324771", "#223458"],
-    hillFar: ["#3B5580", "#293F67"], hillMid: ["#2E4F65", "#203C53"],
-    grass: ["#3C6B69", "#2C555A", "#20424B", "#183541"],
-    roof: ["#4F6394", "#3A4E7B", "#2B3C64"],
-    wall: ["#A7B7C8", "#8398AE", "#61768F"],
-    wood: ["#7F7996", "#5F5F7F", "#444761"],
-    glass: ["#7D8FB6", "#5A6C97", "#455582"],
-    lit: { base: "#FFD36A", core: "#FFF3C0", sh: "#E39B4D", glow: "#FFA94D" },
-    trunk: ["#5B637F", "#444C69", "#2F3751"],
-    leaf: ["#54898C", "#3A6971", "#285160", "#1E4252"],
-    water: ["#D5F0F5", "#4E8BAC", "#316388", "#254D6E"],
-    flowers: ["#BE90B8", "#EAD693", "#C9D6E8"],
-    stone: ["#91A8BB", "#688199", "#4D667F"],
-    smoke: ["#9AACC5", "#7386A2", "#51647F"],
-    firefly: "#FFF0A0", fireflies: 9, butterflies: 0, leaves: 1, smokeAlpha: 0.56, glow: 1.05
+    sky: ['#061226', '#0a1c34', '#0d2642', '#133550', '#1a445a', '#245467'],
+    orb: 'moon', orbX: 106, orbY: 10, orbCol: '#fff0bd', orbHi: '#fff9dc', orbR: 4.9,
+    cloud: '#54698a', cloudSh: '#3e5272',
+    tint: { mul: [.41, .48, .7], add: [8, 16, 40] },
+    stars: 1, glow: 1, bugs: 0, birds: 0, fireflies: 1
   }
 };
 
-const P: Record<DayPart, Palette> = {} as Record<DayPart, Palette>;
-for (const part of PARTS) {
-  const r = RAW[part];
-  P[part] = Object.assign({}, r, {
-    farTree: mix(r.hillFar[1], r.sky[0], 0.45),
-    midTree: mix(r.hillMid[1], r.sky[0], 0.35),
-    rope: mix(r.wall[0], r.wood[1], 0.55),
-    bird: mix("#1A1F2E", r.sky[2], 0.35),
-    grassCrest: mix(r.grass[1], r.grass[0], 0.7),
-    grassCrest2: mix(r.grass[1], r.grass[0], 0.38),
-    leafSpec: mix(r.leaf[1], r.leaf[0], 0.55)
-  });
+// ---------- static land (drawn in noon colours, tinted per time of day) ----------
+function drawForest(b?: any) {
+  // open sky and low, layered hills keep the homestead calm and readable
+  rect(b, 0, HORIZON - 2, W, 4, '#78a67c');
+  ell(b, 18, HORIZON - 1, 30, 6.4, '#6d9e79');
+  ell(b, 78, HORIZON - 1, 42, 5.6, '#79a980');
+  ell(b, 136, HORIZON - 1, 34, 6.2, '#6d9e79');
+  ell(b, 74, HORIZON - 3.2, 26, 3.2, '#8bb58c');
+  ell(b, 20, HORIZON - 2.4, 17, 2.4, '#86b288');
+  // a low orchard line at the edges; the centre stays open for sun, cloud and chimney smoke
+  var grove = [[2, 22, 6], [10, 23.5, 4.8], [19, 24, 4], [140, 24, 4], [149, 23.5, 5.4], [158, 22.5, 6]];
+  for (var i = 0; i < grove.length; i++) {
+    var gx = grove[i][0], gy = grove[i][1], gr = grove[i][2];
+    rect(b, gx - 1, gy + 1, 2, 5, '#6e5642');
+    ell(b, gx, gy, gr * 1.2, gr, '#3c7051');
+    ell(b, gx - gr * .28, gy - gr * .28, gr * .72, gr * .6, '#568c63');
+    ell(b, gx - gr * .46, gy - gr * .52, gr * .3, gr * .26, '#78ad7c', .7);
+  }
+  for (i = 0; i < 21; i++) {
+    var hx = i * 8 - 1, hy = HORIZON - 1.4 - (i % 3) * .4;
+    ell(b, hx, hy, 5, 2.1, i % 2 ? '#4d8662' : '#578f6b');
+  }
 }
-
-/* ---------- static plates ---------- */
-function buildSky(p: Palette): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d");
-  if (!g) return c;
-  const H0 = 72;
-  const n = p.sky.length;
-  for (let y = 0; y < H0; y++) {
-    const pos = (y / (H0 - 1)) * (n - 1);
-    const i = Math.min(n - 1, Math.floor(pos));
-    const f = pos - i;
-    for (let x = 0; x < W; x++) {
-      const col = i >= n - 1 ? p.sky[n - 1] : f > BAYER[(x & 3) + (y & 3) * 4] ? p.sky[i + 1] : p.sky[i];
-      g.fillStyle = col;
-      g.fillRect(x, y, 1, 1);
+function flower(b?: any, x?: any, y?: any, c?: any) {
+  setPx(b, x, y + 2, '#4e7e44', .8); setPx(b, x, y + 1, '#6aa05a', .9);
+  setPx(b, x - 1, y, c); setPx(b, x + 1, y, c); setPx(b, x, y - 1, '#fff4d6'); setPx(b, x, y + 1, c); setPx(b, x, y, '#f0bf5a');
+}
+var GCOLS = ['#a8cc7f', '#96c072', '#86b466', '#7baa5e', '#719f56', '#6a9550'];
+function drawGround(b?: any) {
+  for (var y = HORIZON; y < H; y++) {
+    var f = (y - HORIZON) / (H - 1 - HORIZON) * (GCOLS.length - 1);
+    for (var x = 0; x < W; x++) {
+      var i = Math.floor(f), fr = f - i;
+      if (i + 1 < GCOLS.length && fr > BAY[(y & 3) * 4 + (x & 3)] / 16) i++;
+      setPx(b, x, y, GCOLS[i]);
     }
   }
-  return c;
-}
-
-const farY = (x: number): number => 57.4 + Math.sin(x * 0.048 + 0.4) * 2.7 + Math.sin(x * 0.113 + 1.2) * 1.2;
-const midY = (x: number): number => 63.2 + Math.sin(x * 0.035 + 2.1) * 2.2 + Math.sin(x * 0.09 + 0.3) * 1.1;
-const meadowY = (x: number): number => 71.8 + Math.sin(x * 0.05 + 0.8) * 1.2 + Math.sin(x * 0.11 + 0.4) * 0.6;
-const streamCx = (y: number): number => 141 + (y - 80) * 0.62;
-const streamHw = (y: number): number => 1.5 + (y - 80) * 0.34;
-
-function drawHills(g: Ctx, p: Palette): void {
-  for (let x = 0; x < W; x++) {
-    const y0 = Math.round(farY(x));
-    rect(g, x, y0, 1, H - y0, p.hillFar[1]);
-  }
-  for (let x = 0; x < W; x++) {
-    const y0 = Math.round(farY(x));
-    if (((x + y0) & 1) === 0) dot(g, x, y0, p.hillFar[0]);
-    if (((x + y0) & 3) === 1) dot(g, x, y0 + 1, p.hillFar[0]);
-  }
-  for (const [x, h] of [[62, 5], [69, 4], [88, 6], [95, 4], [103, 5], [120, 4], [139, 6], [146, 4], [153, 5]]) {
-    pine(g, x, Math.round(farY(x)) + 1, h, p.farTree);
-  }
-
-  for (let x = 0; x < W; x++) {
-    const y0 = Math.round(midY(x));
-    rect(g, x, y0, 1, H - y0, p.hillMid[1]);
-  }
-  for (let x = 0; x < W; x++) {
-    const y0 = Math.round(midY(x));
-    if (((x + y0) & 1) === 0) dot(g, x, y0, p.hillMid[0]);
-    if (((x + y0) & 3) === 2) dot(g, x, y0 + 1, p.hillMid[0]);
-  }
-  for (const [cx, cy, rx, ry, d] of [[72, 68.6, 15, 2.2, 0.24], [110, 66.6, 10, 2, 0.22], [28, 67.5, 13, 2, 0.22]]) {
-    ditherEllipse(g, cx, cy, rx, ry, p.hillMid[0], d);
-  }
-  for (const [x, h] of [[80, 6], [86, 8], [94, 5], [101, 6], [152, 7]]) {
-    pine(g, x, Math.round(midY(x)) + 1, h, p.midTree);
-  }
-}
-
-function drawMeadow(g: Ctx, p: Palette): void {
-  const gr = p.grass;
-  const tones = [gr[1], mix(gr[1], gr[2], 0.45), gr[2], mix(gr[2], gr[3], 0.5), gr[3]];
-  for (let x = 0; x < W; x++) {
-    const top = Math.ceil(meadowY(x));
-    const span = 99 - top;
-    for (let y = top; y < H; y++) {
-      const t = (y - top) / span;
-      const pos = t * (tones.length - 1) * 0.92;
-      const i = Math.min(tones.length - 1, Math.floor(pos));
-      const f = pos - i;
-      const col = i >= tones.length - 1 ? tones[i] : f > BAYER[(x & 3) + (y & 3) * 4] ? tones[i + 1] : tones[i];
-      dot(g, x, y, col);
-    }
-    dot(g, x, top, p.grassCrest);
-    if (((x + top) & 1) === 0) dot(g, x, top + 1, p.grassCrest2);
-  }
-  ditherEllipse(g, 70, 81.5, 30, 3.6, mix(gr[1], gr[0], 0.55), 0.28);
-  ditherEllipse(g, 118, 87, 22, 3.2, p.midTree, 0.14);
-  const rnd = mulberry32(77);
-  for (let i = 0; i < 240; i++) {
-    const x = Math.floor(rnd() * W);
-    const y = Math.floor(74 + rnd() * 25);
-    if (x > 58 && x < 102 && y < 91) continue;
-    if (x > 128 && y > 80) continue;
-    const cc = rnd() < 0.5 ? mix(gr[1], gr[2], 0.3) : mix(gr[1], gr[0], 0.35);
-    dot(g, x, y, cc);
-  }
-}
-
-function roundWindow(g: Ctx, cx: number, cy: number, rO: number, rI: number, wd: readonly string[], G: readonly string[]): void {
-  for (let y = Math.floor(cy - rO); y <= Math.ceil(cy + rO); y++) {
-    for (let x = Math.floor(cx - rO); x <= Math.ceil(cx + rO); x++) {
-      const dx = x + 0.5 - cx;
-      const dy = y + 0.5 - cy;
-      const d = dx * dx + dy * dy;
-      if (d > rO * rO) continue;
-      if (d > rI * rI) {
-        let c = wd[1];
-        if (dx + dy < -rI * 0.55) c = wd[0];
-        else if (dx + dy > rI * 0.5) c = wd[2];
-        dot(g, x, y, c);
-      } else {
-        let c = G[1];
-        if (dx + dy < -rI * 0.5) c = G[0];
-        else if (dx + dy > rI * 0.55) c = G[2];
-        if (Math.abs(dx) < 0.55 || Math.abs(dy) < 0.55) c = wd[1];
-        dot(g, x, y, c);
-      }
+  for (x = 0; x < W; x++) { if (hash(x, 7) < .5) setPx(b, x, HORIZON - 1, '#8dbb69', .7); if (hash(x, 11) < .2) setPx(b, x, HORIZON - 2, '#7aab5c', .7); }
+  patch(b, 55, 88, 26, 7, '#a9ce7e', .25); patch(b, 128, 92, 28, 5, '#5e8d49', .22);
+  patch(b, 122, 38, 26, 5, '#8fbd6d', .2); patch(b, 29, 66, 12, 5, '#98c271', .18); patch(b, 78, 70, 14, 4, '#7cab5f', .18);
+  for (y = HORIZON + 1; y < H; y += 2) {
+    for (x = 1; x < W; x += 2) {
+      var h = hash(x * 2 + 3, y + 17);
+      if (h < .04) setPx(b, x + ((y % 4) === 0 ? 1 : 0), y, '#b5d58b', .42);
+      else if (h > .975) setPx(b, x, y, '#5d8e49', .42);
     }
   }
+  var fl = [
+    [6, 76, '#fff2c0'], [11, 84, '#ffd27d'], [25, 94, '#ffe3a2'], [31, 71, '#ffb7a4'], [42, 94, '#fff1bf'],
+    [52, 80, '#ffd985'], [58, 74, '#fff3cc'], [98, 84, '#ffc5b2'], [105, 86, '#fff0c3'], [111, 94, '#ffcf7a'],
+    [127, 90, '#ffe9ad'], [138, 94, '#ffc0a6'], [145, 84, '#fff2c6'], [152, 92, '#ffe38f']
+  ];
+  for (i = 0; i < fl.length; i++) flower(b, fl[i][0], fl[i][1], fl[i][2]);
 }
-
-function drawHouse(g: Ctx, p: Palette): void {
-  const w = p.wall;
-  const r = p.roof;
-  const wd = p.wood;
-  const st = p.stone;
-  const gr = p.grass;
-  const G = p.lit ? [p.lit.core, p.lit.base, p.lit.sh] : p.glass;
-
-  ellipse(g, 37, 82.4, 30, 3, gr[2]);
-
-  /* walls */
-  rect(g, 17, 57, 40, 24, w[1]);
-  for (let x = 18; x <= 56; x += 2) dot(g, x, 61, w[2]);
-  for (let y = 62; y <= 77; y++) {
-    dot(g, 56, y, w[2]);
-    if ((y & 1) === 0) dot(g, 55, y, w[2]);
+function stone(b?: any, cx?: any, cy?: any, rx?: any, ry?: any, seed?: any) {
+  ell(b, cx, cy + 1, rx + .7, ry + .5, '#587742', .28);
+  var base = ['#d4c49b', '#cebf95', '#dccfa8'][seed % 3];
+  ell(b, cx, cy, rx, ry, base);
+  ell(b, cx - .6, cy - .5, rx * .72, ry * .55, '#e9dcb5', .85);
+  setPx(b, cx + rx * .6, cy + ry * .6, '#958665', .55);
+  if (seed % 4 === 0) setPx(b, cx - rx * .4, cy + ry * .3, '#b4a57f', .6);
+}
+function drawPath(b?: any) {
+  for (var i = 0; i < 19; i++) {
+    var s = i / 19;
+    var px = 65 + 17 * Math.pow(s, 1.25) + 2.2 * Math.sin(s * Math.PI * 1.15) + (i % 2 ? .9 : -.7);
+    var py = 68 + 34 * s;
+    stone(b, px, py, 3.1 + 2.1 * s, 1.6 + .8 * s, i);
   }
-  for (const [x, y] of [[21, 63], [23, 73], [38, 61], [52, 63], [52, 75], [40, 74]]) dot(g, x, y, w[0]);
-  for (const [x, y] of [[22, 68], [37, 76], [50, 62], [53, 72]]) dot(g, x, y, w[2]);
-
-  rect(g, 17, 78, 40, 4, st[1]);
-  rect(g, 17, 78, 40, 1, st[0]);
-  rect(g, 17, 81, 40, 1, st[2]);
-  for (let x = 19; x < 55; x += 7) {
-    dot(g, x, 79, st[2]);
-    dot(g, x + 2, 80, st[2]);
+  // a few pebbles at the edges
+  setPx(b, 69, 79, '#d4c49b', .8); setPx(b, 70, 79, '#b8a880', .8);
+  setPx(b, 81, 89, '#d4c49b', .85); setPx(b, 82, 89, '#e9dcb5', .7); setPx(b, 82, 90, '#b8a880', .7);
+  setPx(b, 76, 95, '#d4c49b', .8); setPx(b, 77, 95, '#b8a880', .8);
+}
+function bedFrame(b?: any, x?: any, y?: any, w?: any, topH?: any) {
+  var faceY = y + topH, faceH = 3;
+  rect(b, x - 1, faceY + faceH, w + 3, 2, '#4c7a42', .25);
+  rect(b, x, faceY, w, faceH, '#7e553c');
+  hline(b, x, faceY, w, '#a1714d'); hline(b, x, faceY + faceH - 1, w, '#5b3c2e');
+  for (var px = x + 3; px < x + w; px += 6) vline(b, px, faceY + 1, 2, '#5f402f', .55);
+  rect(b, x - 1, y - 1, w + 2, topH + 1, '#b37d54');
+  hline(b, x - 1, y - 1, w + 2, '#d59e6c');
+  vline(b, x - 1, y - 1, topH + 1, '#93633f'); vline(b, x + w, y - 1, topH + 1, '#7d5239');
+  hline(b, x - 1, y + topH, w + 2, '#8f5e40');
+  rect(b, x + 2, y + 1, w - 4, topH - 2, '#5a3e31');
+  for (var yy = y + 2; yy < y + topH - 1; yy += 2) hline(b, x + 3, yy, w - 6, '#6d4c39', .55);
+  for (var xx = x + 4; xx < x + w - 2; xx += 5) setPx(b, xx, y + 2 + ((xx / 5 | 0) % 2), '#4a3228', .6);
+}
+function cabbage(b?: any, cx?: any, cy?: any) {
+  ell(b, cx, cy + 1.2, 3.3, 1.5, '#33593e', .5);
+  ell(b, cx, cy, 3.2, 2.7, '#4c8552');
+  ell(b, cx - .5, cy - .3, 2.3, 1.9, '#6cab6c');
+  ell(b, cx - .9, cy - .8, 1.2, 1, '#9fcf86');
+  setPx(b, cx + 2, cy + 1, '#3c6f4a', .7); setPx(b, cx - 2, cy + 1, '#3c6f4a', .7);
+  setPx(b, cx + 1, cy - 1, '#c3e2a4', .65);
+}
+function berryPlant(b?: any, cx?: any, cy?: any) {
+  ell(b, cx, cy + 1.2, 3.1, 1.7, '#335e40', .45);
+  ell(b, cx - 2, cy, 1.6, 1.4, '#4d8b57');
+  ell(b, cx + 1.6, cy - .2, 1.8, 1.6, '#447f50');
+  ell(b, cx, cy - 1.1, 1.8, 1.5, '#5d9f63');
+  setPx(b, cx - .8, cy - 1.8, '#9bcc82'); setPx(b, cx - 2.2, cy - .6, '#74ad6d');
+  ell(b, cx - 2, cy + 1.3, .9, .9, '#e75b49'); setPx(b, cx - 2.5, cy + 1, '#ffb199');
+  ell(b, cx + 2.1, cy + 1, .9, .9, '#f06b54'); setPx(b, cx + 1.8, cy + .7, '#ffc0a6');
+  setPx(b, cx + .2, cy + 2.2, '#d94e43');
+}
+function carrotPlant(b?: any, cx?: any, cy?: any) {
+  ell(b, cx - 2, cy - .7, 1.2, 2, '#3f7e4f');
+  ell(b, cx, cy - 1.7, 1.25, 2.2, '#4f9060');
+  ell(b, cx + 2, cy - .8, 1.2, 2, '#3f7e4f');
+  setPx(b, cx - 2.4, cy - 2, '#86bd77'); setPx(b, cx, cy - 3.4, '#9bcc82'); setPx(b, cx + 2.3, cy - 2.3, '#86bd77');
+  rect(b, cx - 1.2, cy + 2.5, 3, 1.8, '#e38b46'); setPx(b, cx - 1, cy + 2.3, '#f4ad67'); setPx(b, cx + 1, cy + 3.5, '#b86434');
+}
+function drawGarden(b?: any) {
+  bedFrame(b, 102, 44, 34, 8); bedFrame(b, 102, 57, 34, 8); bedFrame(b, 102, 70, 34, 8);
+  var crops = [107, 113, 119, 125, 131];
+  for (var i = 0; i < crops.length; i++) {
+    cabbage(b, crops[i], 48);
+    berryPlant(b, crops[i], 61);
+    carrotPlant(b, crops[i], 74);
   }
-
-  /* corner posts */
-  rect(g, 17, 62, 2, 16, wd[1]);
-  for (let y = 62; y <= 77; y++) {
-    dot(g, 17, y, wd[0]);
-    if ((y & 1) === 0) dot(g, 18, y, wd[2]);
-  }
-  rect(g, 55, 62, 2, 16, wd[1]);
-  for (let y = 62; y <= 77; y++) {
-    dot(g, 55, y, wd[0]);
-    dot(g, 56, y, wd[2]);
-  }
-
-  /* roof */
-  const ridgeY = 38;
-  const eaveY = 58;
-  const rcx = 37;
-  for (let y = ridgeY; y <= eaveY; y++) {
-    const k = (y - ridgeY) / (eaveY - ridgeY);
-    const hw = Math.round(7 + k * 20);
-    const x0 = rcx - hw;
-    const x1 = rcx + hw;
-    rect(g, x0, y, x1 - x0 + 1, 1, r[1]);
-    dot(g, x0, y, r[0]);
-    if ((y & 1) === 0) dot(g, x0 + 1, y, r[0]);
-    dot(g, x1, y, r[2]);
-    if ((y & 1) === 0) dot(g, x1 - 1, y, r[2]);
-  }
-  for (let y = ridgeY + 3; y < eaveY; y += 3) {
-    const k = (y - ridgeY) / (eaveY - ridgeY);
-    const hw = Math.round(7 + k * 20);
-    const off = ((y - ridgeY) / 3 | 0) % 2 ? 3 : 0;
-    for (let x = rcx - hw + 2; x <= rcx + hw - 2; x++) {
-      const m = (x + off) % 7;
-      if (m < 3) dot(g, x, y, r[2]);
-      else if (m === 5) dot(g, x, y, r[0]);
+}
+function drawScarecrow(b?: any) {
+  var cx = 147;
+  ell(b, cx, 89, 9, 2.6, '#4b7442', .28);
+  rect(b, cx - 1, 75, 3, 14, '#6b4a36'); vline(b, cx - 1, 75, 14, '#906647');
+  rect(b, cx - 8, 60, 17, 2, '#70503a'); hline(b, cx - 8, 60, 17, '#946b4e');
+  ell(b, cx - 10, 63, 1.6, 2.6, '#e2bb6b'); ell(b, cx + 10, 63, 1.6, 2.6, '#d8ae60');
+  poly(b, [[cx - 9.5, 61], [cx + 9.5, 61], [cx + 7, 64], [cx + 7, 76], [cx - 7, 76], [cx - 7, 64]], '#b65a45');
+  rect(b, cx - 11, 62, 3, 5, '#a74e3d'); rect(b, cx + 8, 62, 3, 5, '#9a4638');
+  hline(b, cx - 11, 66, 3, '#7f3a2f'); hline(b, cx + 8, 66, 3, '#7f3a2f');
+  for (var x = cx - 6; x < cx + 6; x += 4) vline(b, x, 62, 13, '#8f4034', .55);
+  hline(b, cx - 6, 66, 12, '#8f4034', .45); hline(b, cx - 7, 71, 14, '#8f4034', .45);
+  rect(b, cx + 2, 67, 4, 4, '#e6c898'); hline(b, cx + 2, 68, 4, '#b45a46'); setPx(b, cx + 2, 67, '#ffe6b4'); setPx(b, cx + 5, 70, '#ad8e66');
+  setPx(b, cx - 10, 67, '#e2bb6b'); setPx(b, cx - 10, 68, '#f0d080'); setPx(b, cx + 9, 68, '#d8ae60'); setPx(b, cx + 10, 69, '#f0d080');
+  rect(b, cx - 2, 57, 4, 6, '#cbb286'); vline(b, cx - 2, 57, 6, '#e6cf9f');
+  // ragged coat hem
+  for (x = cx - 7; x <= cx + 7; x++) if (x % 2 === 0) setPx(b, x, 77, '#74342d', .95);
+  ell(b, cx, 53, 4.3, 4.6, '#d2b989'); ell(b, cx - .8, 52.4, 3.5, 3.9, '#f0dca8');
+  setPx(b, cx - 2, 52, '#3f3129'); setPx(b, cx + 1, 52, '#3f3129');
+  setPx(b, cx - 3, 54, '#d39072', .75); setPx(b, cx + 2, 54, '#d39072', .75);
+  hline(b, cx - 2, 55, 4, '#6e5943', .85); setPx(b, cx - 3, 54.5, '#6e5943', .75); setPx(b, cx + 2, 54.5, '#6e5943', .75);
+  ell(b, cx, 48.6, 9.2, 2.4, '#b88e4d'); ell(b, cx, 48.1, 8.7, 1.9, '#e3bd6b');
+  poly(b, [[cx - 4.5, 42.8], [cx + 4.5, 42.8], [cx + 5.8, 48], [cx - 5.8, 48]], '#d7ae5e');
+  hline(b, cx - 4, 43, 9, '#f0d080'); hline(b, cx - 5, 46, 10, '#8d5d3d'); hline(b, cx - 5, 47, 10, '#8d5d3d');
+  hline(b, cx - 3, 44, 6, '#e4bf73', .6);
+  setPx(b, cx - 6, 50, '#d2aa57'); setPx(b, cx - 7, 51, '#e4c173'); setPx(b, cx + 6, 50, '#d2aa57'); setPx(b, cx + 7, 51, '#c49a4f');
+}
+function drawHouse(b?: any) {
+  function roofRange(y?: any) { var t = (y - 29) / 17; return [50 - 18 * t, 78 + 18 * t]; }
+  var x, y, r, k, i;
+  for (y = 29; y <= 45; y++) {
+    r = roofRange(y);
+    var t = (y - 29) / 17;
+    for (x = Math.ceil(r[0]); x <= Math.floor(r[1]); x++) {
+      var lx = (x - r[0]) / (r[1] - r[0] || 1);
+      var c = t < .25 ? '#d98a5c' : t < .7 ? '#cf7650' : '#c26847';
+      if (lx > .72) c = t < .25 ? '#c27450' : t < .7 ? '#b96245' : '#a9553f';
+      if (hash(x, y) < .045) c = '#b86245';
+      setPx(b, x, y, c);
     }
   }
-  rect(g, 30, 36, 15, 1, r[0]);
-  rect(g, 29, 37, 17, 1, r[1]);
-  dot(g, 29, 37, r[2]);
-  dot(g, 45, 37, r[2]);
-  rect(g, 8, 59, 59, 1, wd[2]);
-  rect(g, 9, 60, 57, 1, wd[1]);
-  dot(g, 8, 59, wd[0]);
-  dot(g, 66, 59, wd[0]);
-  dot(g, 8, 58, wd[0]);
-  dot(g, 66, 58, wd[0]);
-  for (let x = 17; x <= 56; x++) dot(g, x, 61, w[2]);
-
-  /* chimney */
-  const brickHi = mix(wd[0], w[0], 0.45);
-  const brick = mix(wd[1], st[1], 0.45);
-  const brickSh = wd[2];
-  rect(g, 44, 31, 8, 17, brick);
-  for (let y = 31; y <= 47; y++) {
-    dot(g, 44, y, brickHi);
-    if ((y & 1) === 0) dot(g, 45, y, brickHi);
-  }
-  rect(g, 50, 31, 2, 17, brickSh);
-  for (const yy of [34, 38, 42, 46]) for (let x = 45; x < 50; x++) if (((x + yy) & 1) === 0) dot(g, x, yy, brickSh);
-  rect(g, 42, 29, 12, 1, st[0]);
-  rect(g, 42, 30, 12, 1, st[1]);
-  dot(g, 42, 30, st[0]);
-  dot(g, 53, 30, st[2]);
-  rect(g, 46, 28, 5, 1, mix(wd[2], "#0c0d14", 0.4));
-
-  /* attic porthole */
-  roundWindow(g, 37, 49, 5.6, 3.6, wd, G);
-
-  /* door */
-  for (let y = 64; y <= 81; y++) {
-    let halfF: number;
-    if (y < 72) {
-      const dy = (72 - (y + 0.5)) / 7.4;
-      halfF = dy < 1 ? 7.4 * Math.sqrt(1 - dy * dy) : -1;
-    } else halfF = 7.4;
-    if (halfF <= 0.4) continue;
-    const x0 = Math.round(30 - halfF);
-    const x1 = Math.round(30 + halfF);
-    rect(g, x0, y, x1 - x0, 1, wd[2]);
-    if (y < 65) continue;
-    let halfI: number;
-    if (y < 72) {
-      const dy = (72 - (y + 0.5)) / 6.0;
-      halfI = dy < 1 ? 6.0 * Math.sqrt(1 - dy * dy) : -1;
-    } else halfI = 6.0;
-    if (halfI <= 0.5) continue;
-    const ix0 = Math.round(30 - halfI);
-    const ix1 = Math.round(30 + halfI);
-    rect(g, ix0, y, ix1 - ix0, 1, wd[1]);
-    dot(g, ix0, y, wd[0]);
-    if (y > 68 && (y & 1) === 0) dot(g, ix0 + 1, y, mix(wd[0], wd[1], 0.5));
-    dot(g, ix1 - 1, y, wd[2]);
-  }
-  for (const px of [27, 33]) for (let y = 72; y <= 81; y++) if ((y & 1) === 0) dot(g, px, y, wd[2]);
-  for (let y = 73; y <= 80; y += 2) dot(g, 25, y, mix(wd[0], wd[1], 0.4));
-  roundWindow(g, 30, 70.5, 3.3, 2.1, wd, G);
-  dot(g, 34, 76, "#F4D27C");
-  dot(g, 34, 77, wd[2]);
-  dot(g, 33, 76, wd[2]);
-  rect(g, 22, 82, 17, 1, st[0]);
-  rect(g, 21, 83, 19, 1, st[1]);
-  rect(g, 21, 84, 19, 1, st[2]);
-
-  /* main window */
-  rect(g, 40, 63, 16, 13, wd[2]);
-  rect(g, 41, 64, 14, 11, wd[1]);
-  for (let y = 65; y <= 73; y++) {
-    for (let x = 42; x <= 53; x++) {
-      let c = G[1];
-      if (x <= 45 && y <= 67) c = G[0];
-      else if (x >= 50 && y >= 70) c = G[2];
-      if (x === 47 || x === 48 || y === 68 || y === 69) c = wd[2];
-      dot(g, x, y, c);
+  for (y = 32, k = 0; y <= 45; y += 3, k++) {
+    r = roofRange(y);
+    for (x = Math.ceil(r[0]) + 1; x <= Math.floor(r[1]) - 1; x++) {
+      setPx(b, x, y, '#8d4b38', .55);
+      if (hash(x, y - 1) < .35) setPx(b, x, y - 1, '#e6a070', .35);
+    }
+    for (x = Math.ceil(r[0]) + 2 + (k % 2) * 3; x < Math.floor(r[1]) - 2; x += 5) {
+      setPx(b, x, y - 2, '#99513a', .45); setPx(b, x, y - 1, '#99513a', .45);
     }
   }
-  for (let x = 41; x <= 54; x++) dot(g, x, 63, wd[0]);
-  for (let y = 64; y <= 74; y++) dot(g, 40, y, wd[0]);
-  rect(g, 38, 75, 20, 1, st[0]);
-  rect(g, 39, 76, 18, 1, st[1]);
-  dot(g, 57, 76, st[2]);
-  rect(g, 40, 77, 16, 3, wd[1]);
-  rect(g, 40, 77, 16, 1, wd[0]);
-  rect(g, 40, 79, 16, 1, wd[2]);
-  for (const [bx, by, ci] of [[42, 74, 0], [45, 75, 1], [49, 74, 2], [52, 75, 0], [54, 73, 1]]) {
-    dot(g, bx - 1, by, p.leaf[1]);
-    dot(g, bx + 1, by + 1, p.leaf[2]);
-    dot(g, bx, by + 1, p.leaf[1]);
-    dot(g, bx, by - 1, mix(p.flowers[ci], p.flowers[2], 0.35));
-    dot(g, bx, by, p.flowers[ci]);
-    dot(g, bx + 1, by, p.flowers[ci]);
-    dot(g, bx, by, mix(p.flowers[ci], p.flowers[2], 0.45));
+  // moss creeping on the old roof
+  for (y = 34; y <= 44; y++) for (x = 34; x <= 55; x++) {
+    var dx = (x - 43) / 7, dy = (y - 40.5) / 4.2;
+    if (dx * dx + dy * dy >= 1) continue;
+    if (hash(x + 9, y) < .45) setPx(b, x, y, '#7d9151', .72);
+    if (hash(x + 9, y) < .12) setPx(b, x, y, '#a0ac67', .7);
   }
-
-  /* wall lantern */
-  rect(g, 19, 62, 3, 1, wd[2]);
-  dot(g, 20, 61, wd[2]);
-  rect(g, 20, 63, 3, 1, wd[0]);
-  rect(g, 20, 64, 3, 3, p.lit ? p.lit.base : G[1]);
-  dot(g, 20, 64, p.lit ? p.lit.core : G[0]);
-  dot(g, 22, 66, p.lit ? p.lit.sh : G[2]);
-  rect(g, 20, 67, 3, 1, wd[2]);
-
-  /* ivy on the right corner */
-  const ivy = [[57, 60], [56, 61], [58, 62], [57, 63], [55, 64], [56, 65], [58, 66], [57, 67], [56, 68], [58, 69], [57, 70], [56, 71], [58, 72], [57, 73], [55, 74]];
-  ivy.forEach(([x, y], i) => {
-    dot(g, x, y, [p.leaf[1], p.leaf[2], p.leaf[0]][i % 3]);
-    if (i % 4 === 0) dot(g, x + 1, y, p.leaf[0]);
-  });
-
-  /* flower bush and picket fence (far left) */
-  ellipse(g, 8, 79, 7, 5.5, p.leaf[2]);
-  ellipse(g, 6, 77, 5, 3.8, p.leaf[1]);
-  ellipse(g, 5, 75.5, 3.2, 2.2, p.leaf[0]);
-  for (const [fx, fy, ci] of [[4, 76, 0], [9, 75, 1], [11, 78, 2], [7, 80, 0], [2, 80, 1]]) {
-    dot(g, fx, fy, p.flowers[ci]);
-    dot(g, fx + 1, fy, mix(p.flowers[ci], p.flowers[2], 0.3));
+  // ridge cap
+  rect(b, 49, 27, 31, 3, '#733b2f'); hline(b, 51, 27, 27, '#e2a172'); setPx(b, 49, 28, '#d29261'); setPx(b, 79, 28, '#6a352b');
+  // chimney
+  rect(b, 77, 23, 9, 15, '#a65b45');
+  for (y = 24; y <= 37; y++) {
+    if (y % 3 === 0) hline(b, 77, y, 9, '#7f4336', .6);
+    for (x = 79 + ((y / 3 | 0) % 2) * 3; x < 86; x += 6) vline(b, x, y, 2, '#7f4336', .45);
   }
-  rect(g, 0, 78, 15, 1, wd[2]);
-  rect(g, 0, 81, 15, 1, wd[2]);
-  for (const fx of [1, 6, 11]) {
-    rect(g, fx, 74, 2, 11, wd[1]);
-    dot(g, fx, 73, wd[1]);
-    dot(g, fx + 1, 73, wd[1]);
-    dot(g, fx, 74, wd[0]);
-    dot(g, fx, 75, wd[0]);
-    dot(g, fx + 1, 84, wd[2]);
-    dot(g, fx, 84, wd[2]);
+  vline(b, 78, 23, 14, '#c37a5f', .55); rect(b, 84, 23, 2, 15, '#844539');
+  rect(b, 75, 20, 13, 3, '#6e4438'); hline(b, 76, 20, 11, '#a36955'); hline(b, 78, 19, 7, '#3e302e');
+  // eave trim
+  rect(b, 31, 45, 67, 4, '#8b593c'); hline(b, 32, 45, 65, '#c58d5e'); hline(b, 32, 48, 65, '#5d3c30'); hline(b, 32, 46, 65, '#7b4d36');
+  for (x = 34; x <= 96; x += 8) rect(b, x, 46, 2, 2, '#6b4332', .5);
+  // wall
+  rect(b, 38, 49, 53, 15, '#f2ddb4');
+  rect(b, 38, 49, 2, 15, '#f8e9c5'); rect(b, 89, 49, 2, 15, '#d2b287');
+  for (y = 50; y <= 63; y++) for (x = 40; x <= 88; x++) if (hash(x + 3, y + 3) < .04) setPx(b, x, y, '#e3caa0', .5);
+  rect(b, 40, 49, 49, 2, '#6f4738', .2);
+  // corner timber posts
+  rect(b, 37, 48, 3, 17, '#7c4d37'); vline(b, 37, 48, 17, '#a16e4f'); rect(b, 89, 48, 3, 17, '#7c4d37'); hline(b, 89, 48, 3, '#a16e4f');
+  // flower-box windows
+  function windowBox(ox?: any) {
+    rect(b, ox, 51, 13, 10, '#7b4f37');
+    rect(b, ox + 1, 52, 11, 8, '#ffdc94');
+    rect(b, ox + 1, 52, 11, 2, '#ffeab4');
+    rect(b, ox + 1, 58, 11, 2, '#f4c77a');
+    vline(b, ox + 6, 52, 8, '#7b4f37'); hline(b, ox + 1, 56, 11, '#7b4f37');
+    hline(b, ox + 2, 53, 2, '#fff8df', .9); setPx(b, ox + 3, 54, '#fff8df', .6);
+    rect(b, ox - 1, 60, 15, 2, '#b27a51'); hline(b, ox - 1, 60, 15, '#d8a575'); hline(b, ox - 1, 61, 15, '#7e5138');
+    rect(b, ox + 1, 61, 12, 3, '#98603f'); hline(b, ox + 1, 61, 12, '#c38b5f'); hline(b, ox + 1, 63, 12, '#6f4733');
+    // greenery spilling over the box
+    var lf = [[ox + 1, 60, '#335f42'], [ox + 3, 59, '#4c8855'], [ox + 5, 60, '#3b744e'], [ox + 7, 59, '#6ca861'], [ox + 9, 60, '#3c7650'], [ox + 11, 59, '#4d8b57'], [ox + 2, 62, '#4b8453'], [ox + 6, 62, '#477d4f'], [ox + 10, 62, '#5a965c']];
+    for (i = 0; i < lf.length; i++) ell(b, lf[i][0], lf[i][1], 1.4, 1.2, lf[i][2]);
+    var bl = [[ox + 1, 59, '#ee7467'], [ox + 4, 58, '#ffd56b'], [ox + 7, 59, '#f08a7c'], [ox + 10, 58, '#ffd56b'], [ox + 12, 60, '#fff1c9'], [ox + 6, 60.5, '#ffe08a']];
+    for (i = 0; i < bl.length; i++) { setPx(b, bl[i][0], bl[i][1], bl[i][2]); setPx(b, bl[i][0] + 1, bl[i][1], bl[i][2]); }
   }
+  windowBox(42); windowBox(76);
+  // door
+  rect(b, 58, 51, 14, 16, '#784b35'); hline(b, 58, 51, 14, '#a16e4e');
+  rect(b, 60, 53, 11, 13, '#42715c'); vline(b, 60, 53, 13, '#5f9276'); vline(b, 70, 53, 13, '#2e5044');
+  for (x = 63; x <= 67; x += 2) vline(b, x, 54, 12, '#365f4e', .55);
+  rect(b, 61, 54, 9, 8, '#7b4f37'); rect(b, 62, 55, 7, 6, '#ffdc94'); hline(b, 62, 55, 7, '#fff2c6');
+  vline(b, 65, 55, 6, '#7b4f37'); hline(b, 62, 57, 7, '#7b4f37');
+  setPx(b, 69, 62, '#ffd56a'); setPx(b, 69, 63, '#b68c3d');
+  rect(b, 61, 65, 9, 1, '#2f4f43', .6);
+  // little rain boots beside the door
+  rect(b, 73, 61, 2, 3, '#35625b'); rect(b, 75, 62, 2, 2, '#2d5650'); setPx(b, 73, 61, '#5d9184'); setPx(b, 75, 62, '#4f8277');
+  // wall lanterns (glass gets its glow after tinting)
+  function lantern(lx?: any) {
+    rect(b, lx, 52, 3, 5, '#4c3a30'); setPx(b, lx, 52, '#7a5d49'); setPx(b, lx + 2, 53, '#7a5d49');
+    rect(b, lx + 1, 54, 1, 3, '#ffdd94'); setPx(b, lx + 1, 55, '#fff2c4'); hline(b, lx, 57, 3, '#4c3a30');
+  }
+  lantern(55); lantern(72);
+  // deck
+  rect(b, 36, 64, 57, 5, '#a9734b'); hline(b, 36, 64, 57, '#d29a66'); hline(b, 36, 65, 57, '#bd8557'); hline(b, 36, 68, 57, '#6a4634');
+  for (x = 38; x <= 90; x += 6) vline(b, x, 65, 3, '#875938', .55);
+  for (x = 40; x <= 88; x += 6) setPx(b, x, 66, '#5f4333', .5);
+  rect(b, 37, 69, 55, 2, '#3d5739', .4);
+  // steps
+  rect(b, 58, 68, 15, 2, '#d6c6a2'); hline(b, 58, 68, 15, '#f0e2bd'); hline(b, 58, 69, 15, '#b1a07e');
+  rect(b, 60, 70, 11, 2, '#c7b691'); hline(b, 60, 70, 11, '#e6d7b2'); hline(b, 60, 71, 11, '#9f8e6e');
 }
-
-function drawStones(g: Ctx, p: Palette): void {
-  for (const [cx, cy, rx, ry] of [[43, 86.2, 4.6, 1.7], [51, 88.4, 4.4, 1.6], [59, 90.8, 4.8, 1.8], [68, 93.2, 5, 1.8], [78, 95.2, 4.5, 1.6]]) {
-    ellipse(g, cx, cy + 1.2, rx + 0.6, ry, p.grass[2]);
-    ellipse(g, cx, cy, rx, ry, p.stone[1]);
-    ellipse(g, cx - 0.6, cy - 0.5, rx - 1.4, ry - 0.7, p.stone[0]);
-    if (rx > 4.6) dot(g, cx + 1, cy + ry - 1, p.stone[2]);
+function drawTree(b?: any) {
+  // trunk & roots
+  poly(b, [[16, 57], [21, 57], [22, 67], [24, 79], [26, 81], [22, 82], [18, 80], [13, 82], [12, 80], [16, 72]], '#7b513c');
+  poly(b, [[16, 58], [18, 58], [18, 68], [19, 79], [16, 80], [15, 70]], '#a16e4d');
+  line(b, 21, 58, 22, 76, '#5a382c', .8); line(b, 19, 70, 24, 61, '#5a382c', .6);
+  ell(b, 19.5, 69, 1.2, 1.9, '#4b2c24');
+  ell(b, 13, 80, 3.2, 1.1, '#5c3a2c', .8); ell(b, 24, 81, 2.6, 1, '#5c3a2c', .8);
+  // canopy, lumpy old apple tree
+  ell(b, 18, 54, 13, 10, '#2f5a3a');
+  ell(b, 11, 54, 5, 4, '#2f5a3a'); ell(b, 25, 53, 4.5, 3.8, '#2f5a3a'); ell(b, 17, 60, 7, 4, '#2f5a3a');
+  ell(b, 17, 52.5, 12, 9, '#3e7046');
+  ell(b, 10.5, 48.5, 6.4, 4.8, '#4e8750'); ell(b, 23, 48, 6.8, 4.9, '#4c844e');
+  ell(b, 14, 55.5, 6.6, 4.2, '#47804d'); ell(b, 23, 56.5, 5.2, 3.8, '#3f7548');
+  ell(b, 13, 46.8, 3.6, 2.6, '#68a05a'); ell(b, 22, 46.4, 3.2, 2.2, '#65a05a');
+  for (var y = 42; y <= 63; y++) for (var x = 4; x <= 32; x++) {
+    var dx = (x - 18) / 13, dy = (y - 54) / 10;
+    if (dx * dx + dy * dy > 1) continue;
+    var h = hash(x + 27, y + 5);
+    if (h < .06) setPx(b, x, y, '#8cbd74', .62);
+    else if (h > .955) setPx(b, x, y, '#2e5c3d', .6);
   }
+  // apples; light spots make them read at this size
+  var ap = [[9, 51], [14, 46.6], [21, 50.2], [27, 46.8], [26, 55], [12, 57], [20, 58.2]];
+  for (var i = 0; i < ap.length; i++) {
+    ell(b, ap[i][0], ap[i][1], 1.5, 1.4, '#cf503d');
+    setPx(b, ap[i][0] - .5, ap[i][1] - .5, '#f68c6c'); setPx(b, ap[i][0] + 1.2, ap[i][1] + .8, '#9f3a30');
+    setPx(b, ap[i][0] - .3, ap[i][1] - 1.7, '#3f6b3f', .85);
+  }
+  // windfalls in the grass
+  ell(b, 10, 83, 1.5, 1.3, '#cf503d'); setPx(b, 9.5, 82.5, '#f68c6c'); setPx(b, 10.3, 81.5, '#4e7a48');
+  ell(b, 27, 87, 1.4, 1.2, '#c24b3a'); setPx(b, 26.6, 86.6, '#f68c6c');
 }
-
-function drawTree(g: Ctx, p: Palette): void {
-  const tr = p.trunk;
-  const lf = p.leaf;
-  ditherEllipse(g, 131, 84, 25, 4.2, p.grass[3], 0.55);
-  ellipse(g, 131, 83.5, 13, 2.6, p.grass[3]);
-
-  const branch = (x0: number, y0: number, x1: number, y1: number, t0: number, t1: number): void => {
-    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const bx = Math.round(x0 + (x1 - x0) * t);
-      const by = Math.round(y0 + (y1 - y0) * t);
-      const th = Math.max(1, Math.round(t0 + (t1 - t0) * t));
-      const top = by - Math.floor(th / 2);
-      rect(g, bx, top, 1, th, tr[1]);
-      dot(g, bx, top, tr[0]);
-      dot(g, bx, top + th - 1, tr[2]);
-    }
-  };
-  branch(128, 64, 108, 55, 4, 2);
-  branch(127, 60, 116, 48, 4, 2);
-  branch(133, 60, 149, 51, 4, 2);
-
-  for (let y = 58; y <= 82; y++) {
-    const k = (82 - y) / 24;
-    const cxT = 131 + Math.sin((1 - k) * 2.2) * 1.3;
-    const hw = 3.0 + 2.6 * (1 - k) * (1 - k);
-    const x0 = Math.round(cxT - hw);
-    const x1 = Math.round(cxT + hw);
-    rect(g, x0, y, x1 - x0, 1, tr[1]);
-    dot(g, x0, y, tr[0]);
-    if (((y + x0) & 1) === 0) dot(g, x0 + 1, y, tr[0]);
-    dot(g, x1 - 1, y, tr[2]);
-    if ((y & 1) === 0) dot(g, x1 - 2, y, tr[2]);
-  }
-  for (const [x, y] of [[130, 70], [132, 76], [129, 62], [132, 66]]) {
-    dot(g, x, y, tr[2]);
-    dot(g, x, y + 1, tr[2]);
-  }
-
-  /* canopy */
-  const blobs = [[131, 41, 24, 13], [111, 46, 10, 8], [148, 45, 11, 9], [132, 29, 13, 8], [121, 52, 8, 5], [143, 52, 9, 6], [138, 35, 10, 6]];
-  for (const [cx, cy, rx, ry] of blobs) ellipse(g, cx + 2, cy + 3, rx, ry, lf[3]);
-  for (const [cx, cy, rx, ry] of blobs) ellipse(g, cx, cy, rx, ry, lf[1]);
-  ellipse(g, 142, 49, 8, 4, lf[2]);
-  ellipse(g, 122, 52, 7, 3.5, lf[2]);
-  ellipse(g, 134, 50, 10, 3, lf[2]);
-  for (const [cx, cy, rx, ry] of [[128, 33, 10, 5], [111, 42, 6, 4], [147, 41, 6, 4], [138, 36, 7, 3.5], [119, 47, 5, 3], [143, 47, 5, 3], [152, 44, 4, 3], [126, 43, 8, 4]]) {
-    ellipse(g, cx, cy, rx, ry, lf[0]);
-  }
-  for (const [x, y] of [[106, 46], [113, 39], [121, 34], [130, 28], [136, 26], [143, 32], [150, 39], [117, 50], [126, 45], [138, 42], [146, 46], [128, 38], [134, 35], [122, 42]]) {
-    dot(g, x, y, p.leafSpec);
-    dot(g, x + 1, y, p.leafSpec);
-  }
-  for (const [x, y] of [[112, 53], [124, 53], [133, 54], [141, 55], [149, 51], [128, 50], [136, 48], [117, 56]]) {
-    dot(g, x, y, lf[2]);
-    dot(g, x + 1, y, lf[2]);
-  }
-  for (const [x, y, ci] of [[109, 48, 0], [116, 44, 2], [121, 37, 0], [129, 30, 2], [136, 27, 1], [142, 36, 0], [147, 43, 2], [137, 40, 0], [127, 47, 2], [143, 50, 0], [114, 51, 1], [104, 44, 2], [151, 47, 1]]) {
-    dot(g, x, y, p.flowers[ci]);
-    dot(g, x + 1, y, mix(p.flowers[ci], p.flowers[2], 0.3));
-  }
-
-  /* tiny mushrooms at the foot */
-  rect(g, 103, 81, 1, 2, p.stone[0]);
-  ellipse(g, 103, 80.4, 2.2, 1.2, p.flowers[0]);
-  rect(g, 107, 82, 1, 2, p.stone[0]);
-  ellipse(g, 107, 81.4, 1.8, 1, p.flowers[1]);
-}
-
-function drawStream(g: Ctx, p: Palette): void {
-  for (let y = 80; y < H; y++) {
-    const cx = streamCx(y);
-    const hw = streamHw(y);
-    const x0 = Math.round(cx - hw);
-    const x1 = Math.round(cx + hw);
-    rect(g, x0 - 2, y, x1 - x0 + 4, 1, mix(p.grass[2], p.stone[1], 0.45));
-    rect(g, x0, y, x1 - x0, 1, p.water[1]);
-    dot(g, x0, y, p.water[0]);
-    if (hw > 4) dot(g, x0 + 1, y, p.water[0]);
-    rect(g, x1 - 2, y, 2, 1, p.water[2]);
-    if (hw > 5) dot(g, x1 - 3, y, p.water[2]);
-  }
-  ellipse(g, 142, 80.4, 4, 2, p.stone[1]);
-  ellipse(g, 141.5, 79.8, 2.6, 1.2, p.stone[0]);
-  ellipse(g, 149.5, 88, 2.8, 1.7, p.stone[1]);
-  ellipse(g, 149, 87.3, 1.9, 1, p.stone[0]);
-  ellipse(g, 152, 94, 3, 1.6, p.stone[1]);
-  ellipse(g, 151.5, 93.4, 2, 0.9, p.stone[0]);
-  for (const [x, y, hgt] of [[144, 85, 4], [145, 86, 5], [146, 87, 3], [154, 90, 4], [155, 91, 3]]) {
-    for (let i = 0; i < hgt; i++) dot(g, x + (i >> 1), y - i, i % 2 ? p.leaf[1] : p.leaf[2]);
-  }
-}
-
-const FLOWER_SPOTS: readonly (readonly [number, number, number])[] = [[6, 86, 0], [11, 89, 1], [18, 90, 2], [26, 92, 0], [9, 95, 2], [15, 97, 1], [33, 96, 0], [42, 95, 2], [49, 97, 1], [58, 96, 0], [72, 96, 1], [86, 95, 0], [96, 96, 1], [105, 90, 2], [112, 94, 0], [121, 91, 1], [135, 90, 2], [148, 95, 0], [101, 98, 1], [141, 98, 2]];
-const TUFTS: readonly (readonly [number, number])[] = [[3, 91], [9, 93], [20, 93], [28, 90], [30, 99], [38, 97], [46, 94], [53, 99], [62, 88], [66, 95], [76, 98], [86, 97], [94, 92], [103, 87], [108, 90], [111, 97], [118, 94], [124, 88], [128, 98], [136, 92], [140, 95], [147, 92], [152, 97]];
-
-function drawGreens(g: Ctx, p: Palette): void {
-  for (const [x, y] of TUFTS) {
-    dot(g, x - 1, y - 1, mix(p.grass[1], p.grass[0], 0.5));
-    dot(g, x, y - 1, mix(p.grass[1], p.grass[0], 0.2));
-    dot(g, x + 1, y - 1, mix(p.grass[1], p.grass[0], 0.35));
-    dot(g, x, y, p.grass[2]);
-  }
-  for (const [x, y, ci] of FLOWER_SPOTS) {
-    dot(g, x, y + 2, p.grass[2]);
-    dot(g, x, y - 1, p.flowers[ci]);
-    dot(g, x - 1, y, p.flowers[ci]);
-    dot(g, x + 1, y, p.flowers[ci]);
-    dot(g, x, y + 1, p.flowers[ci]);
-    dot(g, x, y, p.flowers[1]);
-  }
-}
-
-function buildLand(p: Palette): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d");
-  if (!g) return c;
-  drawHills(g, p);
-  drawMeadow(g, p);
-  drawHouse(g, p);
-  drawStones(g, p);
-  drawTree(g, p);
-  drawStream(g, p);
-  drawGreens(g, p);
-  return c;
-}
-
-const PLATES: Partial<Record<DayPart, Plates>> = {};
-
-function platesFor(part: DayPart): Plates {
-  let art = PLATES[part];
-  if (!art) {
-    art = { sky: buildSky(P[part]), land: buildLand(P[part]) };
-    PLATES[part] = art;
-  }
-  return art;
-}
-
-/* ---------- deterministic scatter ---------- */
-const rnd = mulberry32(20261224);
-interface Star {
-  readonly x: number;
-  readonly y: number;
-  readonly phase: number;
-  readonly cycles: number;
-  readonly big: boolean;
-}
-const STARS: Star[] = [];
-for (let i = 0; i < 38; i++) {
-  STARS.push({ x: Math.floor(rnd() * W), y: Math.floor(2 + rnd() * rnd() * 44), phase: rnd() * TAU, cycles: 2 + (i % 5), big: rnd() > 0.82 });
-}
-
-/* ---------- dynamic layers ---------- */
-const SUN_AT: Partial<Record<DayPart, readonly [number, number, number]>> = { dawn: [112, 54, 5.2], morning: [111, 21, 6.2], afternoon: [113, 15, 6.2], dusk: [110, 53, 7] };
-const MOON_AT: Partial<Record<DayPart, readonly [number, number, number]>> = { twilight: [127, 20, 5.4], night: [124, 18, 6.4] };
-
-function drawCelestial(g: Ctx, p: Palette, part: DayPart): void {
-  const prev = g.globalAlpha;
-  const sun = SUN_AT[part];
-  if (sun) {
-    const [cx, cy, r] = sun;
-    for (let k = 4; k >= 1; k--) {
-      g.globalAlpha = 0.035 + (4 - k) * 0.028;
-      ellipse(g, cx, cy, r + k * 2.6, r + k * 2.6, p.sunGlow);
-    }
-    g.globalAlpha = 1;
-    ellipse(g, cx, cy, r, r, p.sun);
-    ellipse(g, cx - r * 0.18, cy - r * 0.18, r * 0.56, r * 0.56, p.sunCore);
-  }
-  const moon = MOON_AT[part];
-  if (moon) {
-    const [cx, cy, r] = moon;
-    for (let k = 3; k >= 1; k--) {
-      g.globalAlpha = 0.03 + (3 - k) * 0.03;
-      ellipse(g, cx, cy, r + k * 2.4, r + k * 2.4, p.moon);
-    }
-    g.globalAlpha = 1;
-    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
-      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
-        const dx = x + 0.5 - cx;
-        const dy = y + 0.5 - cy;
-        if (dx * dx + dy * dy > r * r) continue;
-        if (part === "twilight") {
-          const ex = dx - 2.2;
-          const ey = dy + 1.2;
-          if (ex * ex + ey * ey < r * 0.93 * (r * 0.93)) continue;
-        }
-        dot(g, x, y, p.moon);
-      }
-    }
-    if (part === "night") {
-      for (const [dx, dy, c] of [[-2.4, -1.6, 1.4], [2.2, 1.8, 1.8], [-1, 2.6, 1], [3, -2.5, 0.9]]) {
-        ellipse(g, cx + dx, cy + dy, c, c, p.moonShade);
-      }
+function drawWell(b?: any) {
+  var cx = 36, topY = 84, botY = 89, rx = 8.6, ryt = 3.2, ryb = 3.4, x, y;
+  ell(b, cx, 91.8, 10.8, 3, '#4c7a42', .28);
+  // simple round stone wall, open to the sky
+  for (x = cx - 9; x <= cx + 9; x++) {
+    var q = (x - cx) / rx, s = Math.sqrt(Math.max(0, 1 - q * q));
+    var y0 = Math.round(topY + s * ryt), y1 = Math.round(botY + s * ryb);
+    for (y = y0; y <= y1; y++) {
+      var c = (x - cx) / rx > .35 ? '#9d937c' : '#b7ac90';
+      if (y === y0 || ((y - topY) % 3 === 0)) c = '#8b816c';
+      if ((x + ((y / 3 | 0) % 2) * 3) % 5 === 0) c = '#928872';
+      setPx(b, x, y, c);
     }
   }
-  g.globalAlpha = prev;
+  ell(b, cx, topY, 10, 4.1, '#d9cfb5'); ell(b, cx, topY - .3, 8.8, 3.1, '#e9dfc4');
+  ell(b, cx, topY + .2, 7.4, 2.7, '#2f4b47'); ell(b, cx, topY + .8, 6, 1.9, '#4f8d99');
+  // two slim posts and a plain crossbar, no heavy roof competing with the house
+  rect(b, cx - 9, 77, 2, 9, '#6b4a35'); vline(b, cx - 9, 77, 9, '#94694a');
+  rect(b, cx + 7, 77, 2, 9, '#6b4a35'); vline(b, cx + 7, 77, 9, '#94694a');
+  rect(b, cx - 10, 77, 20, 2, '#7a523a'); hline(b, cx - 10, 77, 20, '#a87854'); hline(b, cx - 10, 78, 20, '#5f3f30');
+  ell(b, cx, 79.6, 1.3, 1.3, '#4b3a30'); setPx(b, cx, 80.3, '#8a6b4b');
+  line(b, cx, 80.5, cx, 83.2, '#514136', .8);
+  // a small resting bucket and a couple of mossy stones
+  ell(b, cx + 14.5, 91.2, 3.6, 1.2, '#4c7a42', .28);
+  rect(b, cx + 12, 87.4, 5, 4, '#8b5e3e'); hline(b, cx + 12, 87.4, 5, '#c79a68'); hline(b, cx + 12, 89, 5, '#e3c58f'); hline(b, cx + 12, 90.5, 5, '#6b4632');
+  for (x = cx - 10; x <= cx + 9; x += 2) if (hash(x, 15) < .35) setPx(b, x, 90.5, '#6a9b5c', .7);
+  ell(b, cx + 2, 90.5, 2.4, 1.2, '#a59b82'); setPx(b, cx + 1, 90, '#d0c6aa');
+}
+function tuft(b?: any, x?: any, y?: any, c1?: any, c2?: any) {
+  vline(b, x, y - 3, 4, c1); setPx(b, x - 1, y - 2, c2); vline(b, x + 1, y - 4, 5, c1); setPx(b, x + 2, y - 2, c2);
+  setPx(b, x - 2, y - 1, c1); setPx(b, x + 3, y - 1, c1); setPx(b, x + 1, y - 4, c2);
+}
+function drawTufts(b?: any) {
+  var list = [[10, 90], [51, 91], [99, 84], [138, 84], [140, 93], [157, 92], [55, 94]];
+  for (var i = 0; i < list.length; i++) tuft(b, list[i][0], list[i][1], i % 2 ? '#4e844c' : '#5b9455', '#8fbe79');
+  tuft(b, 5, 97, '#4e844c', '#8fbe79'); tuft(b, 34, 99, '#4e844c', '#8fbe79'); tuft(b, 150, 98, '#4e844c', '#8fbe79');
+}
+let landDay: Uint8ClampedArray | null = null;
+function getLand() {
+  if (landDay) return landDay;
+  landDay = mk();
+  drawForest(landDay);
+  drawGround(landDay);
+  drawPath(landDay);
+  drawGarden(landDay);
+  drawScarecrow(landDay);
+  drawHouse(landDay);
+  drawTree(landDay);
+  drawWell(landDay);
+  drawTufts(landDay);
+  return landDay;
 }
 
-function drawStars(g: Ctx, p: Palette, u: number): void {
-  if (!p.starCount) return;
-  const prev = g.globalAlpha;
-  for (let i = 0; i < p.starCount; i++) {
-    const s = STARS[i % STARS.length];
-    const a = 0.32 + 0.68 * (0.5 + 0.5 * Math.sin(TAU * u * s.cycles + s.phase));
-    g.globalAlpha = a;
-    dot(g, s.x, s.y, p.star);
-    if (s.big) {
-      g.globalAlpha = a * 0.45;
-      dot(g, s.x - 1, s.y, p.star);
-      dot(g, s.x + 1, s.y, p.star);
-      dot(g, s.x, s.y - 1, p.star);
-      dot(g, s.x, s.y + 1, p.star);
-    }
-  }
-  g.globalAlpha = prev;
-}
-
-interface CloudShape {
-  readonly c: readonly (readonly [number, number, number])[];
-  readonly x: number;
-  readonly y: number;
-}
-const CLOUDS: readonly CloudShape[] = [
-  { c: [[4, 7, 3.5], [9, 5, 4.5], [16, 6, 4.5], [22, 8, 3.5], [13, 8, 3.5]], x: 4, y: 8 },
-  { c: [[4, 5, 3], [9, 4, 3.5], [15, 5, 3], [11, 6, 3]], x: 58, y: 19 },
-  { c: [[3, 5, 3], [8, 4, 4], [14, 5, 3.5], [19, 6, 3], [11, 6, 3]], x: 104, y: 11 },
-  { c: [[4, 5, 3], [10, 4, 4], [16, 5, 3], [8, 6, 3]], x: 129, y: 30 }
+// ---------- sky & atmosphere ----------
+var STARS: Array<{ x: number; y: number; p: number; b: number; big: boolean }> = [];
+for (var si = 0; si < 44; si++) STARS.push({ x: Math.floor(hash(si * 7 + 3, 5) * W), y: 1 + Math.floor(hash(si * 5 + 11, 3) * 17), p: hash(si + 2, 31) * 6.28, b: .35 + hash(si + 9, 17) * .55, big: hash(si + 5, 23) < .22 });
+var CLOUDS = [
+  { x: 3, y: 4.5, s: .95, v: 16 }, { x: 30, y: 10.2, s: .58, v: 10 }, { x: 50, y: 3.2, s: .72, v: 20 },
+  { x: 76, y: 9, s: .55, v: 12 }, { x: 96, y: 5, s: 1, v: 17 }, { x: 128, y: 11, s: .62, v: 13 }
 ];
-const CLOUD_COLUMNS: readonly (readonly (readonly [number, number])[])[] = CLOUDS.map((cl) => {
-  const bw = Math.ceil(Math.max(...cl.c.map(([x, r]) => x + r))) + 1;
-  const cols: [number, number][] = [];
-  for (let x = 0; x < bw; x++) {
-    let top = -1;
-    let bot = -1;
-    for (let y = 0; y < 16; y++) {
-      let inside = false;
-      for (const [cx, cy, r] of cl.c) if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) { inside = true; break; }
-      if (inside) { if (top < 0) top = y; bot = y; }
-    }
-    cols.push([top, bot]);
+function drawSun(b?: any, x?: any, y?: any, col?: any, hi?: any) {
+  var dx, dy, d, q;
+  glow(b, x, y, 16, col, .18); glow(b, x, y, 10, hi, .22);
+  for (dy = -12; dy <= 12; dy++) for (dx = -12; dx <= 12; dx++) {
+    d = Math.sqrt(dx * dx + dy * dy);
+    if (d < 5.2 || d > 11.5) continue;
+    q = 1 - (d - 5.2) / 6.3;
+    if ((BAY[((y + dy) & 3) * 4 + ((x + dx) & 3)] + .5) / 16 < q * q * .75) setPx(b, x + dx, y + dy, col, .65);
   }
-  return cols;
-});
-const CLOUD_RANGE = W + 50;
-
-function drawClouds(g: Ctx, p: Palette, u: number): void {
-  CLOUDS.forEach((cl, ci) => {
-    const cols = CLOUD_COLUMNS[ci];
-    const x = Math.round(mod(cl.x + u * CLOUD_RANGE, CLOUD_RANGE)) - 25;
-    for (let dx = 0; dx < cols.length; dx++) {
-      const [top, bot] = cols[dx];
-      if (top < 0) continue;
-      for (let dy = top; dy <= bot; dy++) {
-        const c = dy - top < 1.2 ? p.cloud[0] : bot - dy < 1.5 ? p.cloud[2] : p.cloud[1];
-        dot(g, x + dx, cl.y + dy, c);
-      }
-    }
-  });
+  ell(b, x, y, 5.1, 5.1, col); ell(b, x - 1.1, y - 1.1, 3.2, 3.2, hi);
+  var dirs = [[1, 0], [0, 1], [-1, 0], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
+  for (var k = 0; k < dirs.length; k++) for (var t = 7; t <= 10; t++) if ((k + t) % 2 === 0) setPx(b, x + dirs[k][0] * t, y + dirs[k][1] * t, hi, .85);
 }
-
-function drawBirds(g: Ctx, p: Palette, u: number): void {
-  if (!p.butterflies) return;
-  const prev = g.globalAlpha;
-  g.globalAlpha = 0.62;
-  for (let i = 0; i < 2; i++) {
-    const xx = Math.round(mod(u * CLOUD_RANGE + i * 63 + 30, CLOUD_RANGE)) - 25;
-    const yy = Math.round(20 + i * 7 + Math.sin(TAU * u * 2 + i * 1.3) * 2.4 - Math.sin(i) * 3);
-    const flap = Math.floor(u * 96 + i) % 2;
-    g.fillStyle = p.bird;
-    if (flap === 0) {
-      g.fillRect(xx - 2, yy + 1, 2, 1);
-      g.fillRect(xx, yy - 1, 1, 1);
-      g.fillRect(xx + 2, yy + 1, 2, 1);
-    } else {
-      g.fillRect(xx - 2, yy - 1, 2, 1);
-      g.fillRect(xx, yy + 1, 1, 1);
-      g.fillRect(xx + 2, yy - 1, 2, 1);
+function drawMoon(b?: any, x?: any, y?: any, r?: any, col?: any) {
+  glow(b, x, y, r * 3.4, '#d8e3ff', .2); glow(b, x, y, r * 2.2, col, .22);
+  for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r) continue;
+    if ((dx - 2.3) * (dx - 2.3) + (dy + 1.3) * (dy + 1.3) <= (r * .86) * (r * .86)) continue;
+    setPx(b, x + dx, y + dy, col);
+  }
+  setPx(b, x - r * .45, y - r * .2, '#e0d7b2', .6); setPx(b, x - r * .35, y + r * .35, '#ddd1a8', .45);
+}
+function drawCloud(b?: any, x?: any, y?: any, s?: any, c?: any, sh?: any, a?: any) {
+  var puffs = [[-8, 1, 8, 1.8, sh], [-6, 0, 5.2, 2.2, sh], [2, 0, 6.5, 2.2, sh], [0, -1.3, 4.4, 2.2, c], [-4.8, -1.6, 3.8, 2, c], [3.2, -1.2, 3.6, 1.8, c], [-1, .3, 7, 1.6, c]];
+  for (var i = 0; i < puffs.length; i++) { var q = puffs[i]; ell(b, x + q[0] * s, y + q[1] * s, q[2] * s, q[3] * s, q[4], a); }
+}
+function drawSky(b?: any, part?: any, u?: any) {
+  var p = PAL[part as DayPart], cols = p.sky, n = cols.length, x, y, i;
+  for (y = 0; y < H; y++) {
+    var fy = clamp(y / 28, 0, 1) * (n - 1), base = Math.floor(fy), fr = fy - base;
+    for (x = 0; x < W; x++) {
+      var idx = base; if (idx + 1 < n && fr > BAY[(y & 3) * 4 + (x & 3)] / 16) idx++;
+      var cc = rgb(cols[idx]); i = (y * W + x) * 4;
+      b[i] = cc[0]; b[i + 1] = cc[1]; b[i + 2] = cc[2]; b[i + 3] = 255;
     }
   }
-  g.globalAlpha = prev;
-}
-
-function drawGlow(g: Ctx, cx: number, cy: number, rx: number, ry: number, color: string, maxA: number): void {
-  const prev = g.globalAlpha;
-  const sizes = [1, 0.72, 0.45];
-  const alphas = [0.16, 0.3, 0.55];
-  for (let i = 0; i < 3; i++) {
-    g.globalAlpha = Math.min(1, maxA * alphas[i]);
-    ellipse(g, cx, cy, rx * sizes[i], ry * sizes[i], color);
-  }
-  g.globalAlpha = prev;
-}
-
-function drawGlows(g: Ctx, p: Palette, u: number): void {
-  if (!p.lit || !p.glow) return;
-  const fl = 1 + 0.045 * Math.sin(TAU * u * 20) + 0.02 * Math.sin(TAU * u * 50);
-  const k = p.glow * fl;
-  drawGlow(g, 48, 69, 17, 14, p.lit.glow, 0.28 * k);
-  drawGlow(g, 37, 49, 9, 8, p.lit.glow, 0.22 * k);
-  drawGlow(g, 21, 65.5, 8, 8, p.lit.glow, 0.42 * k);
-  drawGlow(g, 30, 70.5, 6, 6, p.lit.glow, 0.2 * k);
-  drawGlow(g, 46, 84, 13, 3.4, p.lit.glow, 0.16 * k);
-  drawGlow(g, 44, 79, 10, 4, p.lit.glow, 0.12 * k);
-}
-
-function drawWaterFx(g: Ctx, p: Palette, u: number): void {
-  const prev = g.globalAlpha;
-  for (let k = 0; k < 7; k++) {
-    const y = 80 + mod(k * 4.2 + u * 19.5 * 8, 19.5);
-    if (y >= 99) continue;
-    const cx = streamCx(y);
-    const hw = streamHw(y);
-    if (hw < 1.6) continue;
-    const off = Math.sin(k * 2.1 + TAU * u * 3) * hw * 0.45;
-    const len = 1 + Math.round((hw / 8) * 2);
-    g.globalAlpha = 0.7;
-    rect(g, Math.round(cx + off - 1), Math.round(y), len, 1, p.water[0]);
-  }
-  for (let k = 0; k < 3; k++) {
-    const ph = mod(u * 3 + k * 0.37, 1);
-    const y = Math.round(81 + ph * 17);
-    const cx = streamCx(y);
-    const hw = streamHw(y);
-    g.globalAlpha = 0.8 * Math.sin(ph * Math.PI);
-    dot(g, Math.round(cx + Math.sin(k * 1.9) * hw * 0.4), y, p.water[0]);
-  }
-  g.globalAlpha = prev;
-}
-
-function drawSmoke(g: Ctx, p: Palette, u: number): void {
-  const prev = g.globalAlpha;
-  for (let i = 0; i < 7; i++) {
-    const phase = mod(u * 4 + i / 7, 1);
-    const env = Math.min(1, phase / 0.12) * Math.pow(1 - phase, 1.15);
-    if (env <= 0.02) continue;
-    const cy = 28.5 - phase * 27;
-    const cx = 48 + Math.sin(phase * 5.2 + i * 1.7) * 2.6 + phase * phase * 8;
-    const r = 0.9 + phase * 2.7;
-    g.globalAlpha = p.smokeAlpha * env;
-    ellipse(g, cx + 0.5, cy + 0.8, r, r * 0.82, p.smoke[2]);
-    ellipse(g, cx, cy, r, r * 0.84, p.smoke[1]);
-    ellipse(g, cx - 0.6, cy - 0.7, r * 0.55, r * 0.45, p.smoke[0]);
-  }
-  g.globalAlpha = prev;
-}
-
-function drawSwing(g: Ctx, p: Palette, u: number): void {
-  const dx = Math.round(Math.sin(TAU * u * 2) * 1.8);
-  const seatY = 79;
-  const line = (x0: number, y0: number, x1: number, y1: number, c: string): void => {
-    const n = Math.max(1, Math.abs(Math.round(y1 - y0)));
-    for (let i = 0; i <= n; i++) {
-      const k = i / n;
-      dot(g, Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), c);
+  if (p.stars > 0) {
+    for (i = 0; i < STARS.length; i++) {
+      var st = STARS[i];
+      var tw = .35 + .65 * Math.abs(Math.sin(u * Math.PI * 2 * (1 + (i % 3)) + st.p));
+      var a = p.stars * tw * st.b;
+      setPx(b, st.x, st.y, '#f5efd0', a);
+      if (st.big) { setPx(b, st.x - 1, st.y, '#dfe8ff', a * .55); setPx(b, st.x + 1, st.y, '#dfe8ff', a * .55); setPx(b, st.x, st.y - 1, '#dfe8ff', a * .55); setPx(b, st.x, st.y + 1, '#dfe8ff', a * .55); }
     }
-  };
-  line(113, 56, 113 + dx, seatY - 0.5, p.rope);
-  line(120, 60, 120 + dx, seatY - 0.5, p.rope);
-  rect(g, 110 + dx, seatY, 12, 1, p.wood[0]);
-  rect(g, 110 + dx, seatY + 1, 12, 1, p.wood[1]);
-  dot(g, 110 + dx, seatY + 1, p.wood[2]);
-  dot(g, 121 + dx, seatY + 1, p.wood[2]);
-  dot(g, 113, 56, p.wood[2]);
-  dot(g, 120, 60, p.wood[2]);
-}
-
-const LEAF_SPOTS: readonly (readonly [number, number])[] = [[111, 48], [124, 42], [137, 46], [146, 40]];
-
-function drawLeaves(g: Ctx, p: Palette, u: number): void {
-  const prev = g.globalAlpha;
-  for (let i = 0; i < p.leaves; i++) {
-    const s = LEAF_SPOTS[i];
-    const cycles = i + 2;
-    const ph = mod(u * cycles + i * 0.37, 1);
-    const y = s[1] + ph * 34;
-    if (y > 88) continue;
-    const x = s[0] + Math.sin(ph * 7 + i * 1.3) * 5 + ph * 6;
-    g.globalAlpha = Math.min(1, (1 - ph) * 1.8) * (ph < 0.08 ? ph / 0.08 : 1);
-    dot(g, Math.round(x), Math.round(y), i % 2 ? p.leaf[0] : mix(p.leaf[0], p.flowers[1], 0.35));
-    dot(g, Math.round(x) + 1, Math.round(y), p.leaf[1]);
-  }
-  g.globalAlpha = prev;
-}
-
-const BUTTERFLIES: readonly (readonly [number, number])[] = [[26, 69], [72, 78], [90, 66]];
-
-function drawButterflies(g: Ctx, p: Palette, u: number): void {
-  for (let i = 0; i < p.butterflies; i++) {
-    const b = BUTTERFLIES[i];
-    const x = b[0] + Math.sin(TAU * u * 3 + i * 1.9) * 11 + Math.sin(TAU * u * 7 + i) * 2;
-    const y = b[1] + Math.sin(TAU * u * 4 + i * 2.3) * 4.5 + Math.cos(TAU * u * 3 + i) * 1.5;
-    const flap = Math.floor(u * 192 + i * 2) % 2;
-    const c = i === 0 ? p.flowers[1] : i === 1 ? p.flowers[0] : p.flowers[2];
-    const X = Math.round(x);
-    const Y = Math.round(y);
-    dot(g, X, Y, p.wood[2]);
-    if (flap === 0) {
-      dot(g, X - 1, Y - 1, c);
-      dot(g, X + 1, Y - 1, c);
-      dot(g, X - 1, Y, mix(c, p.flowers[2], 0.4));
-      dot(g, X + 1, Y, mix(c, p.flowers[2], 0.4));
-    } else {
-      dot(g, X - 1, Y + 1, c);
-      dot(g, X + 1, Y + 1, c);
-      dot(g, X - 1, Y, c);
-      dot(g, X + 1, Y, c);
+    if (p.stars >= .7) {
+      var ph = mod(u * 2 + .15, 1);
+      if (ph < .08) { var tt = ph / .08; for (i = 0; i < 8; i++) setPx(b, 84 + tt * 24 - i * .9, 3 + tt * 8 - i * .32, '#fff4d4', (1 - tt) * p.stars * (1 - i / 10)); }
     }
   }
-}
-
-const FIREFLY_HOMES: readonly (readonly [number, number])[] = [[13, 82], [30, 76], [62, 92], [92, 90], [106, 76], [116, 68], [134, 86], [146, 74], [152, 70]];
-
-function drawFireflies(g: Ctx, p: Palette, u: number): void {
-  const prev = g.globalAlpha;
-  for (let i = 0; i < p.fireflies; i++) {
-    const h = FIREFLY_HOMES[i];
-    const x = h[0] + Math.sin(TAU * u * 2 + i * 1.7) * 8 + Math.sin(TAU * u * 5 + i) * 2;
-    const y = h[1] + Math.cos(TAU * u * 3 + i * 2.1) * 4;
-    const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(TAU * u * 8 + i * 1.4));
-    const a = pulse * (0.55 + 0.45 * Math.sin(TAU * u * 4 + i * 2));
-    if (a < 0.05) continue;
-    g.globalAlpha = Math.min(1, a * 0.35);
-    ellipse(g, x, y, 2.2, 2.2, p.firefly);
-    g.globalAlpha = Math.min(1, a * 0.95);
-    dot(g, Math.round(x), Math.round(y), p.firefly);
+  if (p.orb === 'sun') drawSun(b, p.orbX, p.orbY, p.orbCol, p.orbHi);
+  else drawMoon(b, p.orbX, p.orbY, p.orbR, p.orbCol);
+  for (i = 0; i < CLOUDS.length; i++) {
+    var c = CLOUDS[i], cx = mod(c.x + u * c.v + 20, W + 36) - 18;
+    drawCloud(b, cx, c.y, c.s, p.cloud, p.cloudSh, .93);
   }
-  g.globalAlpha = prev;
+}
+function compositeTinted(b?: any, land?: any, tint?: any) {
+  var m = tint.mul, a = tint.add;
+  for (var i = 0; i < b.length; i += 4) {
+    if (land[i + 3] === 0) continue;
+    b[i] = clamp(land[i] * m[0] + a[0], 0, 255);
+    b[i + 1] = clamp(land[i + 1] * m[1] + a[1], 0, 255);
+    b[i + 2] = clamp(land[i + 2] * m[2] + a[2], 0, 255);
+    b[i + 3] = 255;
+  }
 }
 
-function renderFrame(g: Ctx, part: DayPart, u: number): void {
-  const p = P[part];
-  const art = platesFor(part);
-  g.globalAlpha = 1;
-  g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, W, H);
-  g.drawImage(art.sky, 0, 0);
-  drawStars(g, p, u);
-  drawCelestial(g, p, part);
-  drawClouds(g, p, u);
-  drawBirds(g, p, u);
-  g.drawImage(art.land, 0, 0);
-  drawGlows(g, p, u);
-  drawWaterFx(g, p, u);
-  drawSmoke(g, p, u);
-  drawSwing(g, p, u);
-  drawLeaves(g, p, u);
-  drawButterflies(g, p, u);
-  drawFireflies(g, p, u);
+// ---------- living details ----------
+function drawWellShimmer(b?: any, u?: any) {
+  for (var i = 0; i < 4; i++) {
+    var x = 36 + Math.sin(u * Math.PI * 2 + i * 1.7) * 4, y = 84.7 + Math.sin(u * Math.PI * 4 + i * 2.1) * .6;
+    setPx(b, x, y, '#cfeee7', .35 + .4 * Math.abs(Math.sin(u * Math.PI * 4 + i)));
+  }
+}
+function drawLeaves(b?: any, p?: any, u?: any) {
+  for (var i = 0; i < 2; i++) {
+    var cyc = mod(u + i * .52, 1);
+    var x = 18 + (i ? 8 : -9) * Math.sin(u * Math.PI * 2 * 2 + i * 1.3) + cyc * 5;
+    var y = 44 + cyc * 39;
+    if (y > 85) continue;
+    var c = tcol(p, i ? '#f0b866' : '#a5ce78');
+    setPx(b, x, y, c, 1 - cyc * .4); setPx(b, x + (Math.sin(u * 20 + i) > 0 ? 1 : -1), y + 1, c, 1 - cyc * .4);
+  }
+}
+function drawButterflies(b?: any, p?: any, u?: any) {
+  var sets = [{ cx: 98, cy: 64, ax: 8, ay: 4, col: '#ffd66b', ph: .5 }, { cx: 34, cy: 69, ax: 7, ay: 4, col: '#ff9f86', ph: 2.1 }];
+  for (var i = 0; i < sets.length; i++) {
+    var s = sets[i], x = s.cx + s.ax * Math.sin(u * Math.PI * 4 + s.ph), y = s.cy + s.ay * Math.sin(u * Math.PI * 6 + s.ph * 1.7);
+    var open = Math.sin(u * Math.PI * 24 + s.ph) > 0;
+    var c = tcol(p, s.col), c2 = tcol(p, '#fff3c4');
+    setPx(b, x, y, '#5c4536');
+    setPx(b, x - 1, y - (open ? 1 : 0), c, .95); setPx(b, x + 1, y - (open ? 1 : 0), c, .95);
+    if (open) { setPx(b, x - 2, y, c2, .8); setPx(b, x + 2, y, c2, .8); }
+  }
+}
+function drawBird(b?: any, x?: any, y?: any, _dir?: any, peck?: any, p?: any) {
+  var body = tcol(p, '#9a7453'), belly = tcol(p, '#dcbd91'), head = tcol(p, '#6f513e'), beak = tcol(p, '#e8b25e'), leg = tcol(p, '#5d4334');
+  setPx(b, x - 1, y - 1, body); setPx(b, x, y - 1, body); setPx(b, x + 1, y - 1, body); setPx(b, x, y, belly); setPx(b, x + 1, y, body);
+  if (peck) { setPx(b, x + 2, y, head); setPx(b, x + 3, y + 1, beak); }
+  else { setPx(b, x + 2, y - 2, head); setPx(b, x + 3, y - 2, head); setPx(b, x + 4, y - 2, beak); }
+  setPx(b, x - 1, y - 2, body); setPx(b, x, y + 1, leg); setPx(b, x + 1, y + 1, leg);
+}
+function drawBirds(b?: any, p?: any, u?: any) {
+  var a = p.birds, bx, by, peck;
+  bx = 46 + Math.sin(u * Math.PI * 2 * 2 + .4) * 4; by = 92 - Math.round(Math.abs(Math.sin(u * Math.PI * 2 * 4)) * 1.2);
+  peck = Math.sin(u * Math.PI * 2 * 6 + 1) > .5;
+  drawBird(b, Math.round(bx), by, 1, peck, p);
+  bx = 90 + Math.sin(u * Math.PI * 2 * 2 + 2.5) * 3; by = 90 - Math.round(Math.abs(Math.sin(u * Math.PI * 2 * 4 + 1.2)) * 1.2);
+  peck = Math.sin(u * Math.PI * 2 * 6 + 2.4) > .55;
+  drawBird(b, Math.round(bx), by, 1, peck, p);
+  // two far birds gliding across the sky during daylight
+  var c = tcol(p, '#4b5d5f');
+  for (var i = 0; i < 2; i++) {
+    var fx = mod(46 + i * 28 + u * (14 - i * 4), W + 20) - 10, fy = 12 + i * 3 + Math.sin(u * Math.PI * 2 * 2 + i) * .8;
+    var flap = Math.sin(u * Math.PI * 2 * 10 + i * 1.7) > 0 ? 1 : 0;
+    setPx(b, fx, fy, c, a * .7); setPx(b, fx - 1, fy - flap, c, a * .7); setPx(b, fx + 1, fy - flap, c, a * .7);
+  }
+}
+function drawSmoke(b?: any, p?: any, u?: any) {
+  var c = tcol(p, '#f4eadb');
+  for (var i = 0; i < 4; i++) {
+    var cyc = mod(u + i / 4, 1);
+    var x = 82 + cyc * 6 + Math.sin(cyc * 5 + i * 1.8) * 2.1, y = 19 - cyc * 14;
+    var r = 1.1 + cyc * 2.3, a = .48 * Math.sin(Math.PI * Math.min(1, cyc * 1.08)) + .05;
+    ell(b, x, y, r, r * .82, c, a); ell(b, x - r * .4, y - r * .35, r * .6, r * .52, c, a * 1.1);
+  }
+}
+function drawLights(b?: any, p?: any, u?: any) {
+  var k = p.glow, fl = .95 + .05 * Math.sin(u * Math.PI * 2 * 8);
+  glow(b, 48, 56, 14, '#ffd27d', .3 * k * fl);
+  glow(b, 82, 56, 14, '#ffd27d', .3 * k * fl);
+  glow(b, 56, 54, 6, '#ffda8a', .5 * k); glow(b, 73, 54, 6, '#ffda8a', .5 * k);
+  rect(b, 43, 52, 11, 8, '#ffe09a', .5 * k * fl);
+  rect(b, 77, 52, 11, 8, '#ffe09a', .5 * k * fl);
+  var m = '#6b4333';
+  hline(b, 43, 56, 11, m, .9); vline(b, 48, 52, 8, m, .9); hline(b, 77, 56, 11, m, .9); vline(b, 82, 52, 8, m, .9);
+  hline(b, 43, 52, 11, '#7b4f37', .85); hline(b, 77, 52, 11, '#7b4f37', .85);
+  hline(b, 44, 53, 2, '#fff5d5', .7 * k); setPx(b, 45, 54, '#fff5d5', .55 * k);
+  hline(b, 78, 53, 2, '#fff5d5', .7 * k); setPx(b, 78 + 1, 54, '#fff5d5', .55 * k);
+}
+function drawFireflies(b?: any, p?: any, u?: any) {
+  var pts = [[12, 84], [28, 74], [42, 91], [54, 73], [92, 86], [106, 89], [122, 88], [140, 86], [152, 78]];
+  for (var i = 0; i < pts.length; i++) {
+    var x = pts[i][0] + Math.sin(u * Math.PI * 2 + i * 1.3) * 3.8 + Math.sin(u * Math.PI * 4 + i) * 1.4;
+    var y = pts[i][1] + Math.sin(u * Math.PI * 2 * 2 + i * 2.1) * 2.4;
+    var blink = Math.max(0, Math.sin(u * Math.PI * 2 * 3 + i * 1.9));
+    if (blink < .12) continue;
+    var a = p.fireflies * blink;
+    glow(b, x, y, 3.2, '#dff29a', .35 * a); setPx(b, x, y, '#fbffd9', a); setPx(b, x - 1, y, '#e6f4a2', a * .5); setPx(b, x + 1, y, '#e6f4a2', a * .5);
+  }
+}
+function render(part: DayPart, u: number) {
+  var p = PAL[part], b = mk();
+  drawSky(b, part, u);
+  compositeTinted(b, getLand(), p.tint);
+  drawWellShimmer(b, u);
+  drawLeaves(b, p, u);
+  if (p.bugs > .05) drawButterflies(b, p, u);
+  if (p.birds > .05) drawBirds(b, p, u);
+  drawSmoke(b, p, u);
+  if (p.glow > .05) drawLights(b, p, u);
+  if (p.fireflies > .02) drawFireflies(b, p, u);
+  return b;
 }
 
-/** Paints the six creekside plates alongside the other world art. */
+let frameImage: ImageData | null = null;
+
+function renderFrame(ctx: CanvasRenderingContext2D, part: DayPart, u: number): void {
+  const pixels = render(part, u);
+  if (!frameImage) frameImage = new ImageData(pixels, W, H);
+  else frameImage.data.set(pixels);
+  ctx.putImageData(frameImage, 0, 0);
+}
+
+/** Warms the static land buffer; the six palettes are drawn in code and need no network assets. */
 export function preloadOriginBackdrop(): Promise<void> {
-  for (const part of PARTS) platesFor(part);
+  getLand();
   return Promise.resolve();
 }
 
-/** Draws one First Home frame onto the 160×100 stage; returns false if no 2D canvas is available. */
-export function drawOriginBackdrop(ctx: Ctx, part: DayPart, t: number): boolean {
-  if (!ctx) return false;
+/** Draws one hearthstead frame onto the 160x100 stage for the given local day part. */
+export function drawOriginBackdrop(ctx: CanvasRenderingContext2D, part: DayPart, t: number): boolean {
+  if (!ctx || !PARTS.includes(part)) return false;
   const u = mod(t, ORIGIN_LOOP_MS) / ORIGIN_LOOP_MS;
   renderFrame(ctx, part, u);
   return true;
