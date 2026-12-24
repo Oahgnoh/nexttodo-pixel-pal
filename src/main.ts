@@ -744,7 +744,7 @@ function drawStage(c: CanvasRenderingContext2D, now: number) {
     }
   }
 
-  drawShadow(c, S.petX, lift, N, pet ? SPECIES[pet.species].world : null);
+  drawShadow(c, S.petX, lift, N);
 
   // Props drawn behind the creature.
   if (a && a.type === "feed") {
