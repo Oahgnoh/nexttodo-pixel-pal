@@ -4,7 +4,7 @@ import type { Species, World } from "./species";
 import { hasSpriteFrames } from "./species";
 import type { DayPart } from "./core";
 import { drawRainlampBackdrop } from "./rainlamp-backdrop";
-import { drawOriginBackdrop, preloadOriginBackdrop } from "./origin-backdrop-runtime";
+import { ORIGIN_BACKDROPS } from "./origin-backdrop";
 import { POKEMON_FAMILIES, POKEMON_SPRITES, type PokeFrame } from "./pokemon-sprites";
 import { POKEMON2_FAMILIES, POKEMON2_SPRITES } from "./pokemon2-sprites";
 import { POKEMON3_FAMILIES, POKEMON3_SPRITES } from "./pokemon3-sprites";
@@ -107,6 +107,7 @@ type LoadedFrame = {
 };
 /** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
 const POKE_IMGS: Record<string, LoadedFrame> = {};
+const ORIGIN_BACKDROP_IMGS: Partial<Record<DayPart, HTMLImageElement>> = {};
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -194,7 +195,11 @@ export function preloadSprites(): Promise<void> {
       })()
     );
   }
-  jobs.push(preloadOriginBackdrop());
+  for (const part of Object.keys(ORIGIN_BACKDROPS) as DayPart[]) {
+    jobs.push(loadImage(ORIGIN_BACKDROPS[part]).then((img) => {
+      ORIGIN_BACKDROP_IMGS[part] = img;
+    }));
+  }
   jobs.push(preloadRocoBackdrop());
   jobs.push(preloadJojoBackdrop());
   jobs.push(preloadWindloomBackdrop());
@@ -817,8 +822,15 @@ function drawMoon(ctx: Ctx, col: string) {
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
 export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
-  // The First Home's hearthstead: one tinted land plate with live sky and garden layers.
-  if (world === "origin" && drawOriginBackdrop(ctx, part, t)) return;
+  // The First Home has its own six-part sunny meadow, preloaded with the sprites above.
+  if (world === "origin") {
+    const bg = ORIGIN_BACKDROP_IMGS[part];
+    if (bg && bg.complete && bg.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bg, 0, 0, 160, 100);
+      return;
+    }
+  }
   // Windloom companions bring the sun-warmed dye terrace, its turning mill and hanging cloth.
   if (world === "windloom" && drawWindloomBackdrop(ctx, part, t)) return;
   // JOJO companions bring the Golden Wind canal; plates and FX layers run on the shared stage clock.
