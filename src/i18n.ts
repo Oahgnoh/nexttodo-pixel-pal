@@ -169,6 +169,10 @@ const ZH = {
   },
   cards: {
     archiveTitle: "成长图鉴",
+    careTitle: "互动照料",
+    careHint: "先照顾{stat}",
+    needCare: "需要照顾",
+    shortStats: { satiety: "饱食", mood: "心情", clean: "清洁" },
     next: "还差 {n} 经验升级",
     max: "已经满级",
     litOne: "已点亮 {n} 位伙伴，",
@@ -374,6 +378,10 @@ const EN: typeof ZH = {
   },
   cards: {
     archiveTitle: "Growth Archive",
+    careTitle: "Care",
+    careHint: "{stat} first",
+    needCare: "needs care",
+    shortStats: { satiety: "Food", mood: "Mood", clean: "Clean" },
     next: "{n} XP to Lv.{lv}",
     max: "Max level",
     litOne: "{n} partner lit,",

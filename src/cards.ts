@@ -1,4 +1,4 @@
-// Publishes the pal card and the growth card that other plugins, the cards widget and the agent can read.
+// Publishes the pal, care and growth cards that other plugins, the widgets and the agent can read.
 // Visible frames and the background both call scheduleCards() after anything that may change the save.
 import type { Card } from "@nexttodo/plugin";
 import { cardSprite } from "./card-sprites";
@@ -8,10 +8,31 @@ import { SPECIES, SPECIES_IDS, type World } from "./species";
 
 /** Names other plugins write in <nt-plugin-card name="...">. */
 export const PET_CARD = "pet";
+export const CARE_CARD = "care";
 export const ARCHIVE_CARD = "archive";
 
 const TITLE_MAX = 20;
-const STATS = ["satiety", "mood", "clean"] as const;
+const STATS = [
+  { key: "satiety", cls: "pd-sat", action: "feed" },
+  { key: "mood", cls: "pd-mood", action: "play" },
+  { key: "clean", cls: "pd-clean", action: "clean" }
+] as const;
+
+// Keep the paths short; the care card repeats these icons three times in every saved widget.
+const ICONS: Record<(typeof STATS)[number]["key"], string> = {
+  satiety:
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M4 11.5h16a8 8 0 0 1-16 0Z"></path>` +
+    `<path d="M8.5 4.5c0 1.2 1.2 1.5 1.2 2.6M12 3.5c0 1.2 1.2 1.5 1.2 2.6M15.5 4.5c0 1.2 1.2 1.5 1.2 2.6"></path></svg>`,
+  mood:
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">` +
+    `<circle cx="12" cy="12" r="8.5"></circle>` +
+    `<path d="M4.6 9.3c4.8 1.6 9.8 5 12.5 10.2M19.4 9.6c-4.8 1.6-9.4 4.8-12 9.8"></path></svg>`,
+  clean:
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M12 3.2c3.6 4.7 5.8 7.1 5.8 10.6a5.8 5.8 0 0 1-11.6 0c0-3.5 2.2-5.9 5.8-10.6Z"></path>` +
+    `<path d="M9.6 14c.2 1.5 1.1 2.3 2.5 2.5"></path></svg>`
+};
 
 function worldName(world: World, T: Ui): string {
   if (world === "origin") return T.hatch.worldOrigin;
@@ -38,48 +59,104 @@ function unit(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+function xpParts(snap: Snapshot, T: Ui): { xpLine: string; progress: number; pct: number } {
+  const d = snap.derived;
+  if (d.level >= MAX_LEVEL || d.nextThreshold === null) return { xpLine: T.cards.max, progress: 1, pct: 100 };
+  const start = threshold(d.level);
+  const progress = unit((d.totalXp - start) / (d.nextThreshold - start));
+  return {
+    xpLine: fmt(T.cards.next, { n: Math.max(0, d.nextThreshold - d.totalXp), lv: d.level + 1 }),
+    progress,
+    pct: Math.round(progress * 100)
+  };
+}
+
+function statLabel(T: Ui, key: (typeof STATS)[number]["key"]): string {
+  // The square card has room for a short English label; the wide one keeps the UI's own name.
+  return (
+    `<span class="pd-lf">${escapeHtml(T.home.stats[key])}</span>` +
+    `<span class="pd-ls">${escapeHtml(T.cards.shortStats[key])}</span>`
+  );
+}
+
+function xpRow(xpLine: string, pct: number): string {
+  return (
+    `<div class="pd-xr"><span>${escapeHtml(xpLine)}</span><b>${pct}%</b></div>` +
+    `<div class="pd-bar"><i style="width:${pct}%"></i></div>`
+  );
+}
+
 function petCard(snap: Snapshot, lang: Lang): Card | null {
   const pet = snap.pet;
   if (!pet) return null;
   const T = ui(lang);
   const d = snap.derived;
+  const world = worldName(SPECIES[pet.species].world, T);
   const stageName = stageLabel(T, formCount(pet.species), d.stage);
-  const title = clipTitle(`${pet.name} · ${worldName(SPECIES[pet.species].world, T)}`);
-
-  let xpLine: string;
-  let progress: number;
-  if (d.level >= MAX_LEVEL || d.nextThreshold === null) {
-    xpLine = T.cards.max;
-    progress = 1;
-  } else {
-    const start = threshold(d.level);
-    progress = unit((d.totalXp - start) / (d.nextThreshold - start));
-    xpLine = fmt(T.cards.next, { n: Math.max(0, d.nextThreshold - d.totalXp), lv: d.level + 1 });
-  }
-  const pct = Math.round(progress * 100);
-
-  const rows = STATS.map((key) => {
-    const value = Math.round(d[key]);
-    return (
-      `<div class="pd-s ${key}"><div class="pd-sh">${T.home.stats[key]}</div>` +
-      `<div class="pd-bar"><i style="width:${value}%"></i></div><b>${value}</b></div>`
-    );
+  const { xpLine, progress, pct } = xpParts(snap, T);
+  const rows = STATS.map((stat) => {
+    const value = Math.round(d[stat.key]);
+    return `<span class="pd-stat ${stat.cls}"><i></i>${statLabel(T, stat.key)}<b>${value}</b></span>`;
   }).join("");
   const html =
-    `<div class="pd">` +
-    `<div class="pd-name">${escapeHtml(pet.name)}</div>` +
-    `<div class="pd-top"><img class="pd-pet" src="${cardSprite(pet.species, d.stage)}" alt="" width="56" height="56">` +
-    `<div class="pd-who"><span class="pd-lv">Lv.${d.level}</span><span class="pd-stage">${escapeHtml(stageName)}</span></div></div>` +
+    `<div class="pd pdp">` +
+    `<div class="pd-art"><i class="pd-floor"></i>` +
+    `<img class="pd-pet" src="${cardSprite(pet.species, d.stage)}" alt="" width="84" height="84"></div>` +
+    `<div class="pd-head"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
+    `<span class="pd-meta"><b class="pd-lv">Lv.${d.level}</b>` +
+    `<span class="pd-form">· ${escapeHtml(stageName)}</span></span></div>` +
+    `<div class="pd-sub">${escapeHtml(world)} · ${escapeHtml(stageName)}</div>` +
     `<div class="pd-stats">${rows}</div>` +
-    `<div class="pd-xp"><div class="pd-xh"><span>${escapeHtml(xpLine)}</span><b>${pct}%</b></div>` +
-    `<div class="pd-bar"><i style="width:${pct}%"></i></div></div>` +
+    `<div class="pd-xp">${xpRow(xpLine, pct)}</div>` +
     `</div>`;
 
   return {
-    title,
+    title: clipTitle(`${pet.name} · ${world}`),
     value: `Lv.${d.level}`,
     text: `${stageName}\n${xpLine}`,
     progress,
+    html
+  };
+}
+
+function careCard(snap: Snapshot, lang: Lang): Card | null {
+  const pet = snap.pet;
+  if (!pet) return null;
+  const T = ui(lang);
+  const d = snap.derived;
+  const world = worldName(SPECIES[pet.species].world, T);
+  const stageName = stageLabel(T, formCount(pet.species), d.stage);
+  const values = STATS.map((stat) => Math.round(d[stat.key]));
+  let lowest = 0;
+  for (let i = 1; i < STATS.length; i++) {
+    if (values[i] < values[lowest]) lowest = i;
+  }
+  const needCare = STATS[lowest];
+  const hint = `<span class="pd-hint ${needCare.cls}"><i></i>` +
+    `${escapeHtml(fmt(T.cards.careHint, { stat: T.cards.shortStats[needCare.key] }))}</span>`;
+  // Taps land in the background: data-action names the same care action the page and the agent use.
+  const actions = STATS.map((stat, i) => {
+    const label = escapeHtml(T.panel[stat.action]);
+    const note = i === lowest ? ` · ${escapeHtml(T.cards.needCare)}` : "";
+    return (
+      `<span class="pd-act ${stat.cls}${i === lowest ? " pd-pri" : ""}" data-action="${stat.action}" ` +
+      `aria-label="${label} ${values[i]}${note}">` +
+      `${ICONS[stat.key]}<span class="pd-num">${values[i]}</span><span class="pd-lab">${label}</span></span>`
+    );
+  }).join("");
+  const html =
+    `<div class="pd pdc">` +
+    `<div class="pd-head"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
+    `<b class="pd-lv">Lv.${d.level}</b>${hint}</div>` +
+    `<div class="pd-art"><i class="pd-floor"></i>` +
+    `<img class="pd-pet" src="${cardSprite(pet.species, d.stage)}" alt="" width="84" height="84"></div>` +
+    `<div class="pd-actions">${actions}</div>` +
+    `</div>`;
+
+  return {
+    title: clipTitle(`${T.cards.careTitle} · ${pet.name}`),
+    value: `Lv.${d.level}`,
+    text: `${world} · ${stageName}\n${STATS.map((stat, i) => `${T.home.stats[stat.key]} ${values[i]}`).join(" · ")}`,
     html
   };
 }
@@ -119,6 +196,7 @@ async function publish(): Promise<void> {
   const snap = read.snap;
   const wanted: Record<string, Card | null> = {
     [PET_CARD]: petCard(snap, lang),
+    [CARE_CARD]: careCard(snap, lang),
     [ARCHIVE_CARD]: archiveCard(snap, lang)
   };
   // Only send what differs from what is already published: the host counts cards among the 60 writes a minute,
@@ -165,4 +243,9 @@ export function scheduleCards(): void {
     timer = undefined;
     void publishSoon();
   }, 300);
+}
+
+/** A widget tap or a midnight refresh is waited on by the host, so send the new cards before resolving. */
+export async function publishCardsNow(): Promise<void> {
+  await publishSoon();
 }
