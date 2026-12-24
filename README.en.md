@@ -33,3 +33,4 @@ No network, no task edits, no analytics. Day parts come from the local clock onl
 - **Does changing the world pack move my current pal?** No. The yard follows the world of the pal you are raising; only welcoming a new pal changes your current companion.
 - **Do tasks finished while NextTodo was closed count?** Yes. Completed tasks that have not been claimed yet turn into XP next time you open the app.
 - **What if my save can't be read for a moment?** The den, cards and panels say so instead of showing an empty file. Tap "Try again" in the den; nothing is written while the save is unreadable, and your progress is there once it's back.
+- **What if the den is open in more than one place, or a retry happens?** Each feed, play or clean is saved once, so XP, daily counts and cooldowns move together and a retry is never counted twice. If another page cared for the pal first, this page recalculates from the latest progress instead of overwriting it.

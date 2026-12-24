@@ -28,6 +28,12 @@
 - `nexttodo-plugin` 1.5.0 的 `build` 不会把 `plugin.json` 里 `cards.css` / `badges.css` 指向的文件拷进包里，`check --strict` 会报「cards.css ... isn't in the package」。`scripts/pack-cards.mjs` 负责把它们拷进 `dist/plugin/` 并重打 `dist/plugin.zip`；升级 SDK 后若官方已修复，可以去掉这一步。`npm run dev` 不经过该脚本。
 - README 只面向用户（`## 怎么用`、`## 设置`、`## 权限`、`## 常见问题`）；SDK 1.5 的严格检查不再允许 README 出现开发/安装/素材许可等给开发者看的二级标题和 `npm` 等命令，所以它们移到了本文件。两份 README 的 `> **vX.Y.Z**` 版本记录要同步维护。
 
+### 存档布局（v2.39.4）
+
+- `state/v1` 自带照料账本：`rev`（每次写 +1）、`care: { day, counts, total }`、`lastOpId` / `lastOp`（同一照料重试时重放原结果，不再写第二次）。喂食、玩耍、清洁只写一次 `state/v1`，数值、冷却、当日次数和经验在同一次 `set` 里落地；`readSnapshot` 不再遍历 `care/*`。
+- 写前会重读 `state/v1` 比对 `rev`，不一致就按最新状态重算或如实拒绝（例如已经用掉次数）；这不是宿主的 CAS，只能收窄并发窗口。`care/YYYY-MM-DD` 只做旧存档读取，`settleOnOpen` / `performCare` 迁入账本后尽力删除旧键。
+- `scripts/check-storage-safety.mjs` 覆盖故障注入、旧档迁移、opId 重放与写前冲突，改照料或存档逻辑时先跑它。
+
 ## 素材与许可
 
 - 插件代码：MIT 许可。
@@ -42,3 +48,7 @@ Requires Node.js 22.12 or newer. `npm run build` runs the type check, the single
 ### Plugin cards
 
 `plugin.json` requires API 1.5 and names `cards.css`. `src/cards.ts` publishes `pet` and `archive` through `nt.cards`: the pal card carries a sanitised HTML layout with the current form's sprite (24/28/32px frames, rendered at 56px) plus `title`, `value`, `text` and `progress` fallbacks used by text-only views; the archive card is a standard card. All values come from `readSnapshot`; no save keys, growth numbers, backdrops or pages changed. Writes are debounced, compared against `nt.cards.list()` and sent only when something differs. Visible frames (home, Up next, tray) and the background schedule updates on data, task events, `changed`, context changes and a one-minute tick.
+
+### Save layout (v2.39.4)
+
+`state/v1` now carries the care ledger (`care: { day, counts, total }`), a write counter (`rev`) and the last care operation for idempotent retries. One feed, play or clean is one `state/v1` set holding stats, cooldown, daily counts and the lifetime total; a pre-write re-read of `rev` makes a racing writer recalculate from the newer state or refuse honestly. `care/YYYY-MM-DD` is read-only legacy data that is migrated and pruned on the next settle or care action. `scripts/check-storage-safety.mjs` exercises fault injection, migration, replay and write conflicts.

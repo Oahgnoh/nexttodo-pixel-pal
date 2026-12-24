@@ -1,6 +1,7 @@
-// Guards the "never guess on a failed read, never leave half a hatch" rules:
+// Guards the "never guess on a failed read, never leave half a hatch, never lose a care action" rules:
 // fault-injected storage must refuse writes, a committed hatch must finish on the next open,
-// a hatch that never committed must leave the old companion untouched, and old saves still open.
+// a hatch that never committed must leave the old companion untouched, old saves still open and
+// migrate their care ledger, and one care action commits in one rev-checked state/v1 set.
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
@@ -15,17 +16,32 @@ let failGet = null;
 let failSet = null;
 let failRemove = null;
 let wrote = false;
+let setKeys = [];
+let getKeys = [];
+let stateHook = null; // { countdown, run(storedState) } simulates another document writing state/v1
 
 globalThis.nt = {
   context: { language: "zh" },
   storage: {
     async get(key) {
       if (failGet && failGet(key)) throw new Error("injected read failure");
+      getKeys.push(key);
+      if (key === "state/v1" && stateHook) {
+        stateHook.countdown -= 1;
+        if (stateHook.countdown <= 0) {
+          const hook = stateHook;
+          stateHook = null;
+          const changed = hook.run(structuredClone(store.get(key)));
+          store.set(key, changed);
+          return structuredClone(changed);
+        }
+      }
       return store.get(key);
     },
     async set(key, value) {
       if (failSet && failSet(key, value)) throw new Error("injected write failure");
       wrote = true;
+      setKeys.push(key);
       store.set(key, value);
     },
     async remove(key) {
@@ -46,6 +62,9 @@ try {
     store = new Map();
     completions = [];
     wrote = false;
+    setKeys = [];
+    getKeys = [];
+    stateHook = null;
     failGet = null;
     failSet = null;
     failRemove = null;
@@ -154,7 +173,178 @@ try {
     assert.equal(SPECIES_IDS.length >= 34, true, "whole roster still loads");
   }
 
-  console.log("Storage safety passed: failed reads refuse writes; interrupted hatches finish forward without touching the old pal early; graduated pals are archived once; legacy saves still open.");
+  // 6. Care lives in state/v1: one set commits stats, cooldown, today's counts and the lifetime total.
+  {
+    seed();
+    const opened = await core.settleOnOpen(NOW, "zh");
+    assert.equal(opened.ok, true, "open succeeds");
+    let st = store.get(core.STATE_KEY);
+    assert.deepEqual(st.care, { day: "2026-06-15", counts: { feed: 0, play: 0, clean: 0 }, total: 0 }, "open seeds an empty ledger");
+    const revBefore = st.rev;
+    setKeys = [];
+    getKeys = [];
+    const res = await core.performCare("feed", NOW, { lang: "zh", opId: "op-1" });
+    assert.equal(res.ok, true, "care succeeds");
+    assert.deepEqual(setKeys, [core.STATE_KEY], "exactly one set, on state/v1 only");
+    assert.equal(getKeys.some((k) => k.startsWith("care/")), false, "no care/* document is written or read");
+    st = store.get(core.STATE_KEY);
+    assert.equal(st.rev, revBefore + 1, "rev bumps once per state write");
+    assert.deepEqual(st.care, { day: "2026-06-15", counts: { feed: 1, play: 0, clean: 0 }, total: 1 });
+    assert.equal(st.lastOpId, "op-1", "last op id is recorded");
+    assert.equal(st.satiety, res.satiety, "stats and ledger commit together");
+    assert.equal(res.satiety, 89.9);
+    const snap = (await core.readSnapshot(NOW, "zh")).snap;
+    assert.equal(snap.derived.today.feed, 1, "today's count comes from the ledger");
+    assert.equal(snap.derived.careTotal, 1);
+    assert.equal(snap.derived.careXp, 5);
+    assert.equal(snap.derived.totalXp, 5, "care XP comes from the ledger");
+
+    // Replaying the same opId returns the original outcome without writing or counting twice.
+    setKeys = [];
+    const replay = await core.performCare("feed", NOW + 1000, { lang: "zh", opId: "op-1" });
+    assert.deepEqual(replay, res, "duplicate opId replays the original outcome");
+    assert.deepEqual(setKeys, [], "duplicate opId writes nothing");
+    // A fresh opId still meets the cooldown.
+    const blocked = await core.performCare("feed", NOW + 1000, { lang: "zh", opId: "op-2" });
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.reason, "cooldown");
+    assert.deepEqual(setKeys, [], "refused care writes nothing");
+    assert.equal(store.get(core.STATE_KEY).care.total, 1, "total did not move");
+  }
+
+  // 7. Legacy care/* saves still read the same numbers, then fold into state/v1 and stop being read.
+  {
+    seed();
+    store.set("care/2026-06-14", { feed: 1, play: 1, clean: 0 });
+    store.set("care/2026-06-15", { feed: 2, play: 0, clean: 1 });
+    setKeys = [];
+    const legacy = await core.readSnapshot(NOW, "zh");
+    assert.equal(legacy.ok, true);
+    assert.deepEqual(legacy.snap.derived.today, { feed: 2, play: 0, clean: 1 }, "legacy read sees today's counts");
+    assert.equal(legacy.snap.derived.careTotal, 5, "legacy read sums care/*");
+    assert.equal(legacy.snap.derived.careXp, 25);
+    assert.deepEqual(setKeys, [], "readSnapshot still writes nothing");
+
+    setKeys = [];
+    const opened = await core.settleOnOpen(NOW, "zh");
+    assert.equal(opened.ok, true);
+    assert.equal(setKeys.filter((k) => k === core.STATE_KEY).length, 1, "settle folds the ledger into one state set");
+    assert.equal(setKeys.some((k) => k.startsWith("care/")), false, "settle writes no care/* document");
+    const st = store.get(core.STATE_KEY);
+    assert.deepEqual(st.care, { day: "2026-06-15", counts: { feed: 2, play: 0, clean: 1 }, total: 5 });
+    assert.equal([...store.keys()].some((k) => k.startsWith("care/")), false, "old care docs are retired");
+    assert.equal(opened.snap.derived.careTotal, 5, "migration keeps the same total");
+    assert.equal(opened.snap.derived.today.feed, 2, "migration keeps today's counts");
+
+    // Even a stale care/* document left behind cannot override the ledger or gets read again.
+    store.set("care/2026-06-15", { feed: 4, play: 4, clean: 2 });
+    getKeys = [];
+    const after = (await core.readSnapshot(NOW, "zh")).snap.derived;
+    assert.equal(after.today.feed, 2, "the ledger wins over stale care/*");
+    assert.equal(after.careTotal, 5);
+    assert.equal(getKeys.some((k) => k.startsWith("care/")), false, "a ledger snapshot never touches care/*");
+  }
+
+  // 8. A legacy save cared for before any open still commits in one set and retires care/*.
+  {
+    seed();
+    store.set("care/2026-06-14", { feed: 2, play: 0, clean: 1 });
+    store.set("care/2026-06-15", { feed: 1, play: 0, clean: 0 });
+    setKeys = [];
+    const res = await core.performCare("play", NOW, { lang: "zh", opId: "legacy-1" });
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.careToday, { feed: 1, play: 1, clean: 0 });
+    assert.deepEqual(setKeys, [core.STATE_KEY], "legacy care action is one state set");
+    assert.equal([...store.keys()].some((k) => k.startsWith("care/")), false, "old care docs are retired");
+    const st = store.get(core.STATE_KEY);
+    assert.equal(st.rev, 1);
+    assert.deepEqual(st.care, { day: "2026-06-15", counts: { feed: 1, play: 1, clean: 0 }, total: 5 });
+    assert.equal((await core.readSnapshot(NOW, "zh")).snap.derived.careTotal, 5);
+  }
+
+  // 9. A new day rolls today's counts back to zero but keeps the lifetime total; care works on a fresh allowance.
+  {
+    seed();
+    await core.performCare("feed", NOW, { lang: "zh", opId: "day-1" });
+    const NEXT = NOW + 86400_000;
+    const rolled = (await core.readSnapshot(NEXT, "zh")).snap.derived;
+    assert.deepEqual(rolled.today, { feed: 0, play: 0, clean: 0 }, "counts roll over on a new day");
+    assert.equal(rolled.careTotal, 1, "lifetime total survives the day change");
+    assert.equal(rolled.careXp, 5);
+    const res = await core.performCare("feed", NEXT, { lang: "zh", opId: "day-2" });
+    assert.equal(res.ok, true, "new day gives a fresh allowance");
+    assert.deepEqual(res.careToday, { feed: 1, play: 0, clean: 0 });
+    assert.deepEqual(store.get(core.STATE_KEY).care, { day: "2026-06-16", counts: { feed: 1, play: 0, clean: 0 }, total: 2 });
+  }
+
+  // 10. Pre-write re-read: another page's newer rev is never overwritten.
+  {
+    seed();
+    await core.settleOnOpen(NOW, "zh");
+    // 10a. The other writer already fed the pet: our write backs off and the fresh state refuses on cooldown.
+    setKeys = [];
+    stateHook = { countdown: 2, run: (st) => ({ ...st, rev: st.rev + 1, cooldown: { ...st.cooldown, feed: NOW + core.CARE.feed.cooldownMs } }) };
+    const res = await core.performCare("feed", NOW, { lang: "zh", opId: "race-1" });
+    assert.equal(stateHook, null, "hook fired on the pre-write re-read");
+    assert.equal(res.ok, false);
+    assert.equal(res.reason, "cooldown", "the fresh state decides");
+    assert.deepEqual(setKeys, [], "no stale overwrite");
+    let st = store.get(core.STATE_KEY);
+    assert.equal(st.rev, 2, "the other writer's rev survives");
+    assert.deepEqual(st.care.counts, { feed: 0, play: 0, clean: 0 }, "no care was applied from the stale read");
+
+    // 10b. The other writer only changed mood: our retry reloads it and applies play on top.
+    seed();
+    await core.settleOnOpen(NOW, "zh");
+    setKeys = [];
+    stateHook = { countdown: 2, run: (s) => ({ ...s, rev: s.rev + 1, mood: 40 }) };
+    const play = await core.performCare("play", NOW, { lang: "zh", opId: "race-2" });
+    assert.equal(play.ok, true, "retry succeeds on the fresh state");
+    assert.equal(play.mood, 65, "play is applied to the other writer's mood, not the stale one");
+    assert.equal(stateHook, null, "hook fired on the pre-write re-read");
+    assert.deepEqual(setKeys, [core.STATE_KEY], "exactly one committed set after the conflict");
+    st = store.get(core.STATE_KEY);
+    assert.equal(st.rev, 3, "the other writer's rev plus our retry");
+    assert.equal(st.mood, 65, "the other writer's change was not clobbered");
+    assert.deepEqual(st.care, { day: "2026-06-15", counts: { feed: 0, play: 1, clean: 0 }, total: 1 });
+  }
+
+  // 11. Task mood keeps the ledger; a new pal gets a fresh ledger; claiming tasks bumps rev.
+  {
+    seed();
+    await core.performCare("feed", NOW, { lang: "zh", opId: "keep-1" });
+    const cared = store.get(core.STATE_KEY);
+    completions = [{ id: "t1", deleted: false, completedAt: NOW }];
+    const claimed = await core.claimTaskMood(NOW + 1000);
+    assert.equal(claimed.applied, 1, "pending task is claimed");
+    const afterClaim = store.get(core.STATE_KEY);
+    assert.equal(afterClaim.rev, cared.rev + 1, "claiming task mood bumps rev");
+    assert.deepEqual(afterClaim.care, cared.care, "claiming task mood keeps the ledger");
+    assert.equal(afterClaim.mood, Math.min(100, cared.mood + 3), "task mood still applies");
+
+    await core.hatchPet("aqua", "小水", NOW + 2000, "zh");
+    assert.deepEqual(store.get(core.STATE_KEY).care, { day: "2026-06-15", counts: { feed: 0, play: 0, clean: 0 }, total: 0 }, "new pal starts with an empty ledger");
+    const snap = (await core.readSnapshot(NOW + 2000, "zh")).snap.derived;
+    assert.equal(snap.careTotal, 0, "new pal starts with zero care XP");
+    assert.equal(snap.careXp, 0);
+  }
+
+  // 12. A damaged ledger falls back to legacy care/* for reading, then heals on the next open.
+  {
+    seed();
+    store.set(core.STATE_KEY, { ...store.get(core.STATE_KEY), rev: 4, care: "broken" });
+    store.set("care/2026-06-15", { feed: 2, play: 0, clean: 0 });
+    const broken = await core.readSnapshot(NOW, "zh");
+    assert.equal(broken.snap.corrupt.care, true, "damaged ledger is reported");
+    assert.equal(broken.snap.derived.today.feed, 2, "legacy care/* still answers while the ledger is damaged");
+    const healed = await core.settleOnOpen(NOW, "zh");
+    assert.equal(healed.ok, true);
+    assert.equal(store.get(core.STATE_KEY).rev, 5, "healing bumps rev from the stored one");
+    assert.deepEqual(store.get(core.STATE_KEY).care, { day: "2026-06-15", counts: { feed: 2, play: 0, clean: 0 }, total: 2 }, "ledger is rebuilt");
+    assert.equal([...store.keys()].some((k) => k.startsWith("care/")), false, "rebuilt ledger retires the old docs");
+  }
+
+  console.log("Storage safety passed: failed reads refuse writes; interrupted hatches finish forward; care commits in one rev-checked state/v1 set with opId replay; legacy care/* reads and migrates; concurrent writers do not clobber each other.");
 } finally {
   await server.close();
 }
