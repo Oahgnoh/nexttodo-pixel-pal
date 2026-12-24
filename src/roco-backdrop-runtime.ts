@@ -1,11 +1,11 @@
 /**
  * Roco World's Lakeside Academy of Magic: a fully procedural 160x100 pixel
- * stage. Six day parts share one 20-second loop, so every motion closes on
+ * stage. Six day parts share one 48-second loop, so every motion closes on
  * itself without a seam. `t` is elapsed milliseconds.
  */
 import type { DayPart } from "./core";
 
-export const ROCO_LOOP_MS = 20000;
+export const ROCO_LOOP_MS = 48000;
 const W = 160;
 const H = 100;
 const WATER_Y = 63;

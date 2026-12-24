@@ -1,14 +1,14 @@
 /**
  * The First Home meadow as a layered stage. The original painting stays intact beneath
  * drifting clouds, birds, butterflies, wind-blown petals, twinkling stars and fireflies.
- * Every motion completes a whole number of cycles in one 24-second loop, so the scene
+ * Every motion completes a whole number of cycles in one 48-second loop, so the scene
  * wraps without a jump. `t` is elapsed milliseconds; 0 is the calm frame used for
  * reduced motion.
  */
 import type { DayPart } from "./core";
 import { ORIGIN_CLOUD_STRIPS, ORIGIN_PLATES, ORIGIN_STARS } from "./origin-backdrop";
 
-export const ORIGIN_LOOP_MS = 24000;
+export const ORIGIN_LOOP_MS = 48000;
 
 const TAU = Math.PI * 2;
 const STAGE_W = 160;
