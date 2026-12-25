@@ -73,6 +73,10 @@ export interface PetState {
   lastOpId?: string;
   /** Result of that action, replayed verbatim for a duplicate opId. */
   lastOp?: LastCareOp;
+  /** One-off task ids already credited, so unchecking another task never makes a new one free. */
+  creditedOnce?: string[];
+  /** Completion records already credited; deleting an old record does not take a new repetition's XP. */
+  creditedRepeats?: string[];
 }
 
 export interface DayCare {
@@ -154,6 +158,9 @@ export interface Derived {
   clean: number;
   /** Completions seen since the last settled write; their +3 mood is folded into `mood` in memory. */
   pendingTasks: number;
+  /** Union of stored credits and currently finished tasks/records, ready for the next state write. */
+  onceCredits: string[];
+  repeatCredits: string[];
 }
 
 export interface Snapshot {
@@ -324,6 +331,15 @@ export function normalizeTime(v: unknown, fallback = "20:00"): string {
   return fallback;
 }
 
+function creditIds(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return [...new Set(v.filter((x): x is string => typeof x === "string" && x.length > 0))];
+}
+
+function sameIds(a: readonly string[] | undefined, b: readonly string[]): boolean {
+  return !!a && a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 function parsePet(raw: unknown, now: number, lang: Lang): { pet: Pet | null; corrupt: boolean; repaired: boolean } {
   if (raw === undefined) return { pet: null, corrupt: false, repaired: false };
   const o = asObject(raw);
@@ -414,6 +430,10 @@ function parseState(raw: unknown, now: number): { state: PetState; corrupt: bool
     rev: Math.max(0, Math.trunc(num(o.rev, 0)))
   };
   if (ledger.ledger) state.care = ledger.ledger;
+  const once = creditIds(o.creditedOnce);
+  const repeats = creditIds(o.creditedRepeats);
+  if (once) state.creditedOnce = once;
+  if (repeats) state.creditedRepeats = repeats;
   if (lastOp) {
     state.lastOpId = lastOp.id;
     state.lastOp = lastOp;
@@ -632,16 +652,25 @@ async function readKeys(): Promise<KeysRead> {
   }
 }
 
-async function readCompletionCount(): Promise<{ count: number; unavailable: boolean }> {
+async function readCompletionCount(): Promise<{ repeatKeys: string[]; onceIds: string[]; unavailable: boolean }> {
   try {
     const data = await nt.data();
     // Repeating tasks record every repetition; one-off tasks only end with done_at.
     const records = data.completions ?? [];
     const recorded = new Set(records.map((c) => c.task_id));
-    const finishedOnce = (data.tasks ?? []).filter((t) => t.done_at !== null && !t.dropped && !recorded.has(t.id)).length;
-    return { count: records.filter((c) => !c.deleted).length + finishedOnce, unavailable: false };
+    const onceIds = (data.tasks ?? [])
+      .filter((t) => t.done_at !== null && !t.dropped && !recorded.has(t.id) && typeof t.id === "string")
+      .map((t) => t.id);
+    const repeatKeys = records
+      .filter((c) => !c.deleted)
+      .map((c) => {
+        // Real records carry task_id/due/done/again; the id/completedAt fallbacks keep old test data distinct.
+        const r = c as unknown as Record<string, unknown>;
+        return JSON.stringify([r.task_id ?? r.id ?? "", r.due ?? "", r.done ?? "", r.again ?? "", r.completedAt ?? ""]);
+      });
+    return { repeatKeys, onceIds, unavailable: false };
   } catch {
-    return { count: 0, unavailable: true };
+    return { repeatKeys: [], onceIds: [], unavailable: true };
   }
 }
 
@@ -717,14 +746,19 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   const state = stateParsed.state;
   const settled = settledStats(state, now);
   const pet = petParsed.pet;
+  // Credits only ever grow. A count-based high-water mark lost track after an unchecked task was
+  // replaced, and lowering the hatch baseline let old tasks pay out again.
+  const onceCredits = [...new Set([...(state.creditedOnce ?? []), ...completed.onceIds])].sort();
+  const repeatCredits = [...new Set([...(state.creditedRepeats ?? []), ...completed.repeatKeys])].sort();
+  const completedCount = onceCredits.length + repeatCredits.length;
   // Tasks completed since the last settled write are worth +3 mood each. Fold them into the
   // derived mood so reads show the real value, and any later state write persists them together
   // with the new completion count instead of silently dropping the mood.
-  const pendingTasks = state.knownCompletions >= 0 ? Math.max(0, completed.count - state.knownCompletions) : 0;
+  const pendingTasks = state.knownCompletions >= 0 ? Math.max(0, completedCount - state.knownCompletions) : 0;
   const mood = clamp(round1(settled.mood + pendingTasks * TASK_MOOD), MIN, MAX);
   const legacyBase = !!pet && pet.baseCompletions < 0;
-  const baseCompletions = !pet ? completed.count : legacyBase ? completed.count : Math.min(pet.baseCompletions, completed.count);
-  const petXp = pet ? Math.max(0, completed.count - baseCompletions) * TASK_XP : completed.count * TASK_XP;
+  const baseCompletions = !pet || legacyBase ? completedCount : pet.baseCompletions;
+  const petXp = pet ? Math.max(0, completedCount - baseCompletions) * TASK_XP : completedCount * TASK_XP;
   // A legacy save counted every task ever finished, including ones from before hatch; a one-time reset
   // keeps only the experience that was really earned by caring.
   const floor = pet ? (legacyBase ? 0 : pet.xpFloor) : 0;
@@ -741,7 +775,7 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     totalXp,
     level,
     stage,
-    completedCount: completed.count,
+    completedCount,
     careTotal,
     today: todayCare,
     days,
@@ -749,7 +783,9 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     satiety: settled.satiety,
     mood,
     clean: settled.clean,
-    pendingTasks
+    pendingTasks,
+    onceCredits,
+    repeatCredits
   };
 
   return {
@@ -783,6 +819,8 @@ function stateValue(s: PetState): Record<string, Json> {
     rev: s.rev
   };
   if (s.care) out.care = { day: s.care.day, counts: { feed: s.care.counts.feed, play: s.care.counts.play, clean: s.care.counts.clean }, total: s.care.total };
+  if (s.creditedOnce) out.creditedOnce = [...s.creditedOnce];
+  if (s.creditedRepeats) out.creditedRepeats = [...s.creditedRepeats];
   if (s.lastOpId) out.lastOpId = s.lastOpId;
   if (s.lastOp) {
     const op = s.lastOp;
@@ -1207,6 +1245,8 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
     migratingCare ||
     snap.state.lastVisitDate !== today ||
     snap.state.knownCompletions !== d.completedCount ||
+    !sameIds(snap.state.creditedOnce, d.onceCredits) ||
+    !sameIds(snap.state.creditedRepeats, d.repeatCredits) ||
     snap.clockBack ||
     snap.corrupt.state ||
     d.satiety !== snap.state.satiety ||
@@ -1224,6 +1264,8 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
       cooldown: { ...snap.state.cooldown },
       lastVisitDate: today,
       knownCompletions: d.completedCount,
+      creditedOnce: [...d.onceCredits],
+      creditedRepeats: [...d.repeatCredits],
       rev: snap.state.rev + 1,
       care: ledger
     };
@@ -1290,6 +1332,10 @@ function pendingState(raw: unknown): PetState | null {
     rev: Math.max(0, Math.trunc(num(o.rev, 0)))
   };
   if (ledger.ledger) state.care = ledger.ledger;
+  const once = creditIds(o.creditedOnce);
+  const repeats = creditIds(o.creditedRepeats);
+  if (once) state.creditedOnce = once;
+  if (repeats) state.creditedRepeats = repeats;
   if (lastOp) {
     state.lastOpId = lastOp.id;
     state.lastOp = lastOp;
@@ -1410,6 +1456,8 @@ export async function hatchPet(species: Species, inputName: string, now = Date.n
       cooldown: { feed: 0, play: 0, clean: 0 },
       lastVisitDate: dayStr(now),
       knownCompletions: completed,
+      creditedOnce: [...snap.derived.onceCredits],
+      creditedRepeats: [...snap.derived.repeatCredits],
       rev: snap.state.rev + 1,
       // A new companion never inherits the old one's care counts or total, whatever care/* leftovers exist.
       care: { day: dayStr(now), counts: { feed: 0, play: 0, clean: 0 }, total: 0 }
@@ -1519,6 +1567,8 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
         cooldown: { ...snap.state.cooldown, [action]: now + def.cooldownMs },
         lastVisitDate: today,
         knownCompletions: d.completedCount,
+        creditedOnce: [...d.onceCredits],
+        creditedRepeats: [...d.repeatCredits],
         rev: snap.state.rev + 1,
         care: { day: today, counts: after, total: d.careTotal + 1 },
         lastOpId: opId,
@@ -1572,6 +1622,8 @@ export async function claimTaskMood(now = Date.now()): Promise<{ mood: number; l
         cooldown: { ...snap.state.cooldown },
         lastVisitDate: dayStr(now),
         knownCompletions: d.completedCount,
+        creditedOnce: [...d.onceCredits],
+        creditedRepeats: [...d.repeatCredits],
         rev: snap.state.rev + 1
       };
       const committed = await commitState(nextState, snap.state.rev);

@@ -376,7 +376,50 @@ try {
     assert.equal(claimed.totalXp, 20, "claimed one-off XP reaches the HUD total");
   }
 
-  console.log("Storage safety passed: failed reads refuse writes; interrupted hatches finish forward; care commits in one rev-checked state/v1 set with opId replay; legacy care/* reads and migrates; concurrent writers do not clobber each other.");
+  // 14. Credits are per task/record, not a count that an unchecked task can lower: replacing an old task still pays,
+  // while rechecking an already-credited task or resetting the hatch baseline never pays twice.
+  {
+    seed();
+    tasks = [{ id: "a", done_at: NOW, dropped: false }];
+    const first = await core.settleOnOpen(NOW, "zh");
+    assert.equal(first.snap.derived.totalXp, 10, "first one-off task pays once");
+    assert.deepEqual(store.get(core.STATE_KEY).creditedOnce, ["a"], "the credited task id is saved with the state");
+    tasks[0].done_at = null;
+    let d = (await core.readSnapshot(NOW, "zh")).snap.derived;
+    assert.deepEqual([d.completedCount, d.totalXp], [1, 10], "unchecking does not revoke the earned XP");
+    tasks.push({ id: "b", done_at: NOW, dropped: false });
+    const next = await core.claimTaskMood(NOW + 1000);
+    assert.equal(next.applied, 1, "a new task still pays after an old one was unchecked");
+    assert.equal(next.totalXp, 20, "replacement task adds its own +10");
+    tasks[0].done_at = NOW;
+    assert.equal((await core.readSnapshot(NOW + 1000, "zh")).snap.derived.totalXp, 20, "rechecking an old task pays nothing");
+    const again = await core.claimTaskMood(NOW + 2000);
+    assert.equal(again.applied, 0, "a re-checked credited task is not pending again");
+
+    seed();
+    tasks = [{ id: "before-1", done_at: NOW, dropped: false }, { id: "before-2", done_at: NOW, dropped: false }];
+    await core.hatchPet("aqua", "小水", NOW, "zh");
+    assert.equal((await core.readSnapshot(NOW, "zh")).snap.derived.totalXp, 0, "tasks completed before hatching give the new pal nothing");
+    for (const t of tasks) t.done_at = null;
+    await core.settleOnOpen(NOW + 1000, "zh");
+    for (const t of tasks) t.done_at = NOW;
+    d = (await core.readSnapshot(NOW + 1000, "zh")).snap.derived;
+    assert.deepEqual([d.baseCompletions, d.completedCount, d.totalXp], [2, 2, 0], "unchecking and rechecking old tasks cannot lower the baseline to farm XP");
+    tasks.push({ id: "after", done_at: NOW, dropped: false });
+    d = (await core.readSnapshot(NOW + 1000, "zh")).snap.derived;
+    assert.deepEqual([d.pendingTasks, d.totalXp], [1, 10], "only the genuinely new task pays");
+
+    seed();
+    completions = [{ task_id: "repeat", due: "2026-06-15", done: "2026-06-15", again: 0 }];
+    await core.settleOnOpen(NOW, "zh");
+    completions[0].deleted = true;
+    assert.equal((await core.readSnapshot(NOW, "zh")).snap.derived.totalXp, 10, "deleting a credited record keeps its XP");
+    completions.push({ task_id: "repeat", due: "2026-06-16", done: "2026-06-16", again: 0 });
+    d = (await core.readSnapshot(NOW, "zh")).snap.derived;
+    assert.deepEqual([d.pendingTasks, d.totalXp], [1, 20], "a new repetition pays even after the old record was deleted");
+  }
+
+  console.log("Storage safety passed: failed reads refuse writes; interrupted hatches finish forward; care commits in one rev-checked state/v1 set with opId replay; legacy care/* reads and migrates; concurrent writers do not clobber each other; task XP credits survive unchecking, deletion and re-hatching without double payment.");
 } finally {
   await server.close();
 }

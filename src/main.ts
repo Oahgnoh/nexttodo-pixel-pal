@@ -2457,8 +2457,9 @@ async function flushDone() {
   const offline = S.pendingOffline;
   S.pendingOffline = false;
   const prevLevel = S.lastLevel;
+  let claimed: Awaited<ReturnType<typeof claimTaskMood>>;
   try {
-    await claimTaskMood(Date.now());
+    claimed = await claimTaskMood(Date.now());
   } catch {
     S.pendingDone += n;
     S.pendingOffline = S.pendingOffline || offline;
@@ -2472,7 +2473,7 @@ async function flushDone() {
     return;
   }
   applySnapshot(read.snap, now);
-  showTaskFeedback(n, offline);
+  if (claimed && claimed.applied > 0) showTaskFeedback(claimed.applied, offline);
   S.lastLevel = S.level;
   queueUnseenEvolutions();
   if (!S.evolveQueue.length && S.level > prevLevel) S.pendingLevel = S.level;
