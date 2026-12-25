@@ -170,8 +170,8 @@ const ZH = {
   cards: {
     archiveTitle: "成长图鉴",
     careTitle: "互动照料",
-    careHint: "先照顾{stat}",
-    needCare: "需要照顾",
+    bubbles: { satiety: "有点饿啦", mood: "陪我玩嘛", clean: "想洗香香" },
+    allWell: "我现在超好！",
     shortStats: { satiety: "饱食", mood: "心情", clean: "清洁" },
     next: "还差 {n} 经验升级",
     max: "已经满级",
@@ -379,8 +379,8 @@ const EN: typeof ZH = {
   cards: {
     archiveTitle: "Growth Archive",
     careTitle: "Care",
-    careHint: "{stat} first",
-    needCare: "needs care",
+    bubbles: { satiety: "A little hungry", mood: "Play with me?", clean: "Bath time?" },
+    allWell: "I feel great!",
     shortStats: { satiety: "Food", mood: "Mood", clean: "Clean" },
     next: "{n} XP to Lv.{lv}",
     max: "Max level",

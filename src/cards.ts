@@ -18,20 +18,36 @@ const STATS = [
   { key: "clean", cls: "pd-clean", action: "clean" }
 ] as const;
 
-// Keep the paths short; the care card repeats these icons three times in every saved widget.
+// The home screen's 16×16 care glyphs, redrawn as crisp SVG pixels for widgets (cards can't run canvas).
+function pixelIcon(action: "feed" | "play" | "clean"): string {
+  const rects: string[] = [];
+  const R = (x: number, y: number, w: number, h: number, col: string) =>
+    rects.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`);
+  if (action === "feed") {
+    R(6, 3, 4, 1, "#3E5B33"); R(5, 4, 6, 1, "#3E5B33"); R(4, 5, 8, 1, "#3E5B33"); R(4, 6, 8, 5, "#3E5B33");
+    R(3, 7, 10, 2, "#5E9B4A"); R(4, 5, 8, 5, "#9EDB7A"); R(5, 6, 2, 1, "#D8F2BC"); R(7, 3, 2, 2, "#5E9B4A");
+    R(9, 4, 2, 1, "#7DC46B"); R(4, 10, 8, 1, "#4E8340");
+  } else if (action === "play") {
+    R(5, 4, 6, 1, "#3A3227"); R(4, 5, 8, 1, "#3A3227"); R(3, 6, 10, 4, "#3A3227"); R(4, 10, 8, 1, "#3A3227");
+    R(5, 11, 6, 1, "#3A3227"); R(4, 6, 8, 4, "#FFF6E2"); R(5, 5, 6, 1, "#FFF6E2"); R(5, 10, 6, 1, "#FFF6E2");
+    R(5, 6, 3, 2, "#3C86C6"); R(5, 8, 2, 2, "#3C86C6"); R(9, 8, 3, 2, "#E0708F");
+  } else {
+    const ring = (cx: number, cy: number, r: number, col: string) => {
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.sqrt(dx * dx + dy * dy);
+        if (d <= r && d > r - 1.1) R(x, y, 1, 1, col);
+      }
+    };
+    ring(6.5, 9, 4.5, "#4F93C5"); ring(6.5, 9, 4.5, "#BFE9FA"); R(4, 6, 2, 1, "#FFFFFF");
+    ring(12, 4.5, 2.6, "#4F93C5"); R(13, 3, 1, 1, "#FFFFFF"); R(3, 13, 2, 1, "#7FC3EA");
+  }
+  return `<svg viewBox="0 0 16 16" width="16" height="16">${rects.join("")}</svg>`;
+}
+
 const ICONS: Record<(typeof STATS)[number]["key"], string> = {
-  satiety:
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">` +
-    `<path d="M4 11.5h16a8 8 0 0 1-16 0Z"></path>` +
-    `<path d="M8.5 4.5c0 1.2 1.2 1.5 1.2 2.6M12 3.5c0 1.2 1.2 1.5 1.2 2.6M15.5 4.5c0 1.2 1.2 1.5 1.2 2.6"></path></svg>`,
-  mood:
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">` +
-    `<circle cx="12" cy="12" r="8.5"></circle>` +
-    `<path d="M4.6 9.3c4.8 1.6 9.8 5 12.5 10.2M19.4 9.6c-4.8 1.6-9.4 4.8-12 9.8"></path></svg>`,
-  clean:
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">` +
-    `<path d="M12 3.2c3.6 4.7 5.8 7.1 5.8 10.6a5.8 5.8 0 0 1-11.6 0c0-3.5 2.2-5.9 5.8-10.6Z"></path>` +
-    `<path d="M9.6 14c.2 1.5 1.1 2.3 2.5 2.5"></path></svg>`
+  satiety: pixelIcon("feed"),
+  mood: pixelIcon("play"),
+  clean: pixelIcon("clean")
 };
 
 function worldName(world: World, T: Ui): string {
@@ -59,31 +75,15 @@ function unit(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function xpParts(snap: Snapshot, T: Ui): { xpLine: string; progress: number; pct: number } {
+function xpParts(snap: Snapshot, T: Ui): { xpLine: string; progress: number } {
   const d = snap.derived;
-  if (d.level >= MAX_LEVEL || d.nextThreshold === null) return { xpLine: T.cards.max, progress: 1, pct: 100 };
+  if (d.level >= MAX_LEVEL || d.nextThreshold === null) return { xpLine: T.cards.max, progress: 1 };
   const start = threshold(d.level);
   const progress = unit((d.totalXp - start) / (d.nextThreshold - start));
   return {
     xpLine: fmt(T.cards.next, { n: Math.max(0, d.nextThreshold - d.totalXp), lv: d.level + 1 }),
-    progress,
-    pct: Math.round(progress * 100)
+    progress
   };
-}
-
-function statLabel(T: Ui, key: (typeof STATS)[number]["key"]): string {
-  // The square card has room for a short English label; the wide one keeps the UI's own name.
-  return (
-    `<span class="pd-lf">${escapeHtml(T.home.stats[key])}</span>` +
-    `<span class="pd-ls">${escapeHtml(T.cards.shortStats[key])}</span>`
-  );
-}
-
-function xpRow(xpLine: string, pct: number): string {
-  return (
-    `<div class="pd-xr"><span>${escapeHtml(xpLine)}</span><b>${pct}%</b></div>` +
-    `<div class="pd-bar"><i style="width:${pct}%"></i></div>`
-  );
 }
 
 function petCard(snap: Snapshot, lang: Lang): Card | null {
@@ -93,22 +93,23 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
   const d = snap.derived;
   const world = worldName(SPECIES[pet.species].world, T);
   const stageName = stageLabel(T, formCount(pet.species), d.stage);
-  const { xpLine, progress, pct } = xpParts(snap, T);
-  const rows = STATS.map((stat) => {
+  const { xpLine, progress } = xpParts(snap, T);
+  const rows = STATS.map((stat, i) => {
     const value = Math.round(d[stat.key]);
-    return `<span class="pd-stat ${stat.cls}"><i></i>${statLabel(T, stat.key)}<b>${value}</b></span>`;
+    return (
+      `${i ? `<i class="pd-sep"></i>` : ""}` +
+      `<span class="pd-need ${stat.cls}">${escapeHtml(T.cards.shortStats[stat.key])}<b>${value}</b></span>`
+    );
   }).join("");
   const html =
-    `<div class="pd pdp">` +
-    `<div class="pd-art"><i class="pd-floor"></i>` +
-    `<img class="pd-pet" src="${cardSprite(pet.species, d.stage)}" alt="" width="84" height="84"></div>` +
-    `<div class="pd-head"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
-    `<span class="pd-meta"><b class="pd-lv">Lv.${d.level}</b>` +
-    `<span class="pd-form">· ${escapeHtml(stageName)}</span></span></div>` +
-    `<div class="pd-sub">${escapeHtml(world)} · ${escapeHtml(stageName)}</div>` +
-    `<div class="pd-stats">${rows}</div>` +
-    `<div class="pd-xp">${xpRow(xpLine, pct)}</div>` +
-    `</div>`;
+    `<div class="pd-box"><div class="pd pd-pet lang-${lang}">` +
+    `<div class="pd-top"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
+    `<span class="pd-lv">Lv.${d.level}</span></div>` +
+    `<div class="pd-stage"><div class="pd-art"><i class="pd-shadow"></i>` +
+    `<img class="pd-pet-img" src="${cardSprite(pet.species, d.stage)}" alt="" width="74" height="74"></div></div>` +
+    `<div class="pd-foot"><div class="pd-needs">${rows}</div>` +
+    `<div class="pd-xr">${escapeHtml(xpLine)}</div></div>` +
+    `</div></div>`;
 
   return {
     title: clipTitle(`${pet.name} · ${world}`),
@@ -127,31 +128,31 @@ function careCard(snap: Snapshot, lang: Lang): Card | null {
   const world = worldName(SPECIES[pet.species].world, T);
   const stageName = stageLabel(T, formCount(pet.species), d.stage);
   const values = STATS.map((stat) => Math.round(d[stat.key]));
-  let lowest = 0;
+  let lowest: number | null = 0;
   for (let i = 1; i < STATS.length; i++) {
     if (values[i] < values[lowest]) lowest = i;
   }
-  const needCare = STATS[lowest];
-  const hint = `<span class="pd-hint ${needCare.cls}"><i></i>` +
-    `${escapeHtml(fmt(T.cards.careHint, { stat: T.cards.shortStats[needCare.key] }))}</span>`;
+  if (values.every((value) => value >= 100)) lowest = null;
+  const bubble = lowest === null ? T.cards.allWell : T.cards.bubbles[STATS[lowest].key];
   // Taps land in the background: data-action names the same care action the page and the agent use.
   const actions = STATS.map((stat, i) => {
     const label = escapeHtml(T.panel[stat.action]);
-    const note = i === lowest ? ` · ${escapeHtml(T.cards.needCare)}` : "";
     return (
       `<span class="pd-act ${stat.cls}${i === lowest ? " pd-pri" : ""}" data-action="${stat.action}" ` +
-      `aria-label="${label} ${values[i]}${note}">` +
-      `${ICONS[stat.key]}<span class="pd-num">${values[i]}</span><span class="pd-lab">${label}</span></span>`
+      `aria-label="${label} ${values[i]}">` +
+      `<span class="pd-ico">${ICONS[stat.key]}<span class="pd-count">${values[i]}</span></span></span>`
     );
   }).join("");
+  const allLabel = lowest === null
+    ? ` aria-label="${escapeHtml(STATS.map((stat, i) => `${T.panel[stat.action]} ${values[i]}`).join(", "))}"`
+    : "";
   const html =
-    `<div class="pd pdc">` +
-    `<div class="pd-head"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
-    `<b class="pd-lv">Lv.${d.level}</b>${hint}</div>` +
-    `<div class="pd-art"><i class="pd-floor"></i>` +
-    `<img class="pd-pet" src="${cardSprite(pet.species, d.stage)}" alt="" width="84" height="84"></div>` +
-    `<div class="pd-actions">${actions}</div>` +
-    `</div>`;
+    `<div class="pd-box"><div class="pd pd-care lang-${lang}"${allLabel}>` +
+    `<div class="pd-top"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
+    `<span class="pd-bubble">${escapeHtml(bubble)}</span></div>` +
+    `<div class="pd-stage"><div class="pd-art"><i class="pd-shadow"></i>` +
+    `<img class="pd-pet-img" src="${cardSprite(pet.species, d.stage)}" alt="" width="54" height="54"></div></div>` +
+    `<div class="pd-actions">${actions}</div></div></div>`;
 
   return {
     title: clipTitle(`${T.cards.careTitle} · ${pet.name}`),
