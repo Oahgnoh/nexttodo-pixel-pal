@@ -12,6 +12,7 @@ const server = await createServer({ configFile: false, root, server: { middlewar
 
 let store = new Map();
 let completions = [];
+let tasks = [];
 let failGet = null;
 let failSet = null;
 let failRemove = null;
@@ -51,7 +52,7 @@ globalThis.nt = {
     },
     async keys() { return [...store.keys()]; }
   },
-  async data() { return { completions }; }
+  async data() { return { completions, tasks }; }
 };
 
 try {
@@ -61,6 +62,7 @@ try {
   function seed(patch = {}) {
     store = new Map();
     completions = [];
+    tasks = [];
     wrote = false;
     setKeys = [];
     getKeys = [];
@@ -342,6 +344,36 @@ try {
     assert.equal(store.get(core.STATE_KEY).rev, 5, "healing bumps rev from the stored one");
     assert.deepEqual(store.get(core.STATE_KEY).care, { day: "2026-06-15", counts: { feed: 2, play: 0, clean: 0 }, total: 2 }, "ledger is rebuilt");
     assert.equal([...store.keys()].some((k) => k.startsWith("care/")), false, "rebuilt ledger retires the old docs");
+  }
+
+  // 13. Finished one-off tasks earn XP too; dropped tasks and a finished repeat's final record are not double-counted.
+  {
+    seed();
+    completions = [
+      { task_id: "r1", due: "2026-06-15", done: "2026-06-15", again: 0 },
+      { task_id: "r1", due: "2026-06-15", done: "2026-06-15", again: 0, deleted: true }
+    ];
+    tasks = [
+      { id: "single", done_at: NOW, dropped: false },
+      { id: "dropped", done_at: NOW, dropped: true },
+      { id: "open", done_at: null, dropped: false }
+    ];
+    let d = (await core.readSnapshot(NOW, "zh")).snap.derived;
+    assert.equal(d.completedCount, 2, "one repeat record and one finished task");
+    assert.equal(d.petXp, 20, "a finished one-off task is worth +10 XP");
+    assert.equal(d.pendingTasks, 2, "a finished one-off task counts once in pending tasks");
+
+    tasks.push({ id: "repeat-done", done_at: NOW, dropped: false, completions: { count: 1, last: "2026-06-15" } });
+    completions.push({ task_id: "repeat-done", due: "2026-06-15", done: "2026-06-15", again: 0 });
+    d = (await core.readSnapshot(NOW, "zh")).snap.derived;
+    assert.equal(d.completedCount, 3, "the last repetition of a finished repeating task counts once");
+    assert.equal(d.petXp, 30);
+
+    tasks[0].done_at = null;
+    d = (await core.readSnapshot(NOW, "zh")).snap.derived;
+    assert.equal(d.completedCount, 2, "an unfinished task does not count");
+    const claimed = await core.claimTaskMood(NOW + 1000);
+    assert.equal(claimed.totalXp, 20, "claimed one-off XP reaches the HUD total");
   }
 
   console.log("Storage safety passed: failed reads refuse writes; interrupted hatches finish forward; care commits in one rev-checked state/v1 set with opId replay; legacy care/* reads and migrates; concurrent writers do not clobber each other.");

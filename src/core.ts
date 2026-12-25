@@ -635,7 +635,11 @@ async function readKeys(): Promise<KeysRead> {
 async function readCompletionCount(): Promise<{ count: number; unavailable: boolean }> {
   try {
     const data = await nt.data();
-    return { count: data.completions.filter((c) => !c.deleted).length, unavailable: false };
+    // Repeating tasks record every repetition; one-off tasks only end with done_at.
+    const records = data.completions ?? [];
+    const recorded = new Set(records.map((c) => c.task_id));
+    const finishedOnce = (data.tasks ?? []).filter((t) => t.done_at !== null && !t.dropped && !recorded.has(t.id)).length;
+    return { count: records.filter((c) => !c.deleted).length + finishedOnce, unavailable: false };
   } catch {
     return { count: 0, unavailable: true };
   }
