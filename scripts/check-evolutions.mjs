@@ -19,12 +19,15 @@ try {
 
   // All earlier companions keep their exact original timeline and names.
   const newcomers = ["abu", "demonding", "dimo"];
+  const newRoco = ["guarddog", "unicorn", "snowbunny", "latt"];
+  const twoStage = ["guarddog", "unicorn", "latt"];
   const jojo = ["jonathan", "joseph", "jotaro", "josuke", "giorno", "jolyne", "johnny", "gappy"];
   const singleForm = ["abu", "dimo", ...jojo];
-  const legacy = SPECIES_IDS.filter((id) => !newcomers.includes(id) && !jojo.includes(id));
-  assert.equal(SPECIES_IDS.length, 42);
+  const legacy = SPECIES_IDS.filter((id) => !newcomers.includes(id) && !newRoco.includes(id) && !jojo.includes(id));
+  assert.equal(SPECIES_IDS.length, 46);
   assert.equal(legacy.length, 31);
-  assert.deepEqual(SPECIES_IDS.slice(-11, -8), newcomers, "Abu, Demon Ding and Dimo follow the existing roster");
+  assert.deepEqual(SPECIES_IDS.slice(-15, -12), newcomers, "Abu, Demon Ding and Dimo keep their place after the existing roster");
+  assert.deepEqual(SPECIES_IDS.slice(-12, -8), newRoco, "Guard Hound, Little Unicorn, Big-Ear Bonnet and Latt join Roco World before JOJO");
   assert.deepEqual(SPECIES_IDS.slice(-8), jojo, "the eight JOJO companions keep story-arc order");
   for (const id of jojo) {
     assert.deepEqual(levels(id), [], `${id} has no evolution levels`);
@@ -79,6 +82,33 @@ try {
     const snap = (await core.readSnapshot(NOW(), "zh")).snap;
     assert.equal(snap.derived.stage, 2);
     assert.equal(snap.derived.level, 12);
+  });
+
+  // Guard Hound, Little Unicorn and Latt evolve once at Lv.5 and graduate in their final form.
+  for (const id of twoStage) {
+    assert.deepEqual(levels(id), [5], `${id} timeline`);
+    assert.equal(core.formCount(id), 2, `${id} forms`);
+    assert.deepEqual([1, 4, 5, 11, 12].map((lv) => core.stageFromLevel(id, lv)), [1, 1, 2, 2, 2], `${id} forms by level`);
+    assert.deepEqual(core.nextEvolution(id, 1), { stage: 2, atLevel: 5 }, `${id} next evolution`);
+    assert.equal(core.nextEvolution(id, 2), null, `${id} final form`);
+    assert.deepEqual([1, 2].map((st) => core.stageLevel(id, st)), [1, 5], `${id} stage levels`);
+    await withStorage(core, async () => {
+      const one = await feedFromLevel(core, 4, id);
+      assert.deepEqual([one.level, one.stage, one.evolvedTo], [5, 2, 2], `${id} Lv.5 evolution plays`);
+      const final = await feedFromLevel(core, 11, id);
+      assert.deepEqual([final.level, final.stage, final.evolvedTo, final.leveledTo], [12, 2, null, 12], `${id} Lv.12 is graduation only`);
+    });
+  }
+  // Big-Ear Bonnet keeps both evolutions: Bonnet Doll at Lv.5, Snowshade Doll at Lv.12.
+  assert.deepEqual(levels("snowbunny"), [5, 12], "Big-Ear Bonnet timeline");
+  assert.equal(core.formCount("snowbunny"), 3, "Big-Ear Bonnet forms");
+  assert.deepEqual([1, 4, 5, 11, 12].map((lv) => core.stageFromLevel("snowbunny", lv)), [1, 1, 2, 2, 3], "Big-Ear Bonnet forms by level");
+  assert.deepEqual([1, 2, 3].map((st) => core.stageLevel("snowbunny", st)), [1, 5, 12], "Big-Ear Bonnet stage levels");
+  await withStorage(core, async () => {
+    const mid = await feedFromLevel(core, 4, "snowbunny");
+    assert.deepEqual([mid.level, mid.stage, mid.evolvedTo], [5, 2, 2], "the real Lv.5 evolution plays");
+    const last = await feedFromLevel(core, 11, "snowbunny");
+    assert.deepEqual([last.level, last.stage, last.evolvedTo], [12, 3, 3], "the real Lv.12 evolution plays");
   });
 
   // Same label helper for sparse species, in both languages.
@@ -176,7 +206,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 31 legacy companions unchanged; Abu, Dimo and the eight JOJO companions stay in one form; Demon Ding evolves once at Lv.5 into Ding Demon; 0/1/2-evolution timelines and saves checked.");
+  console.log("Evolution rules passed: 46 companions; 31 legacy timelines unchanged; Guard Hound, Little Unicorn and Latt evolve once at Lv.5; Big-Ear Bonnet evolves at Lv.5 and Lv.12; Abu, Dimo and the eight JOJO companions stay in one form; Demon Ding evolves once at Lv.5; 0/1/2-evolution timelines and saves checked.");
 } finally {
   await server.close();
 }

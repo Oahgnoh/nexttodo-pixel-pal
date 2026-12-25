@@ -72,6 +72,11 @@ export const PAL: Record<Species, Pal> = {
   abu: { base: "#E9ECF4", shade: "#B9C2D8", outline: "#222A48", belly: "#FFFFFF", cheek: "#F09AA0" },
   demonding: { base: "#594653", shade: "#382D39", outline: "#30242E", belly: "#F3E2AE", cheek: "#E89846" },
   dimo: { base: "#4A97EE", shade: "#2F63BF", outline: "#1E2A44", belly: "#F4F4F6", cheek: "#D7899A" },
+  // Later Roco arrivals also carry their own frames; these palettes only feed egg spots and shared typing.
+  guarddog: { base: "#F2D39C", shade: "#D7A45D", outline: "#3B2417", belly: "#FFF1CF", cheek: "#E8786B" },
+  unicorn: { base: "#F4F6E6", shade: "#6FBF9A", outline: "#1F3D3A", belly: "#FFFFFF", cheek: "#F1A7B5" },
+  snowbunny: { base: "#E9F4FF", shade: "#8CB9E6", outline: "#1B2C44", belly: "#FFFFFF", cheek: "#F2A0B4" },
+  latt: { base: "#F4D75C", shade: "#4E9BD8", outline: "#2B2A1C", belly: "#FFF2A8", cheek: "#EE8B7B" },
   // JOJO World: eight single-form pals; these palettes only feed egg spots and shared typing.
   jonathan: { base: "#441B6B", shade: "#2A1246", outline: "#120A1C", belly: "#FFD0B1", cheek: "#FBA984" },
   joseph: { base: "#AC28B5", shade: "#6A186E", outline: "#170B1C", belly: "#FFD2B5", cheek: "#FBA984" },
