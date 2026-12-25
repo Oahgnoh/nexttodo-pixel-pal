@@ -186,7 +186,7 @@ const ZH = {
     clean: "清洁",
     detail: "完成这件事，{name} +10 经验 · 距 Lv.{lv} 还差 {n} 件",
     detailFull: "完成这件事，{name} +10 经验 · 已经满级",
-    detailHatch: "完成这件事，口袋小屋里的伙伴 +10 经验",
+    detailGraduate: "完成这件事，{name} +10 经验 · 就能满级啦！",
     notYet: "先去口袋小屋领一只伙伴吧"
   },
   notice: {
@@ -392,7 +392,7 @@ const EN: typeof ZH = {
     clean: "Clean",
     detail: "Finish this, and {name} gets +10 XP · {n} more to Lv.{lv}",
     detailFull: "Finish this, and {name} gets +10 XP · already max level",
-    detailHatch: "Finish this, and your pal in Pocket Den gets +10 XP",
+    detailGraduate: "Finish this, and {name} earns +10 XP and reaches max level!",
     notYet: "Hatch a pal in Pocket Den first"
   },
   notice: {

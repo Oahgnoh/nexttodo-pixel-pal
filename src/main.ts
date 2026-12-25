@@ -3,11 +3,14 @@ import "./style.css";
 import "./cartridge.css";
 import "./hatch.css";
 import {
+  CARE,
   CARE_ACTIONS,
+  CARE_XP,
   DEFAULT_SETTINGS,
   MAX_LEVEL,
   MET_LEVEL,
   STAT_KEYS,
+  TASK_XP,
   claimTaskMood,
   archiveGraduation,
   careAvailability,
@@ -30,6 +33,7 @@ import {
   readSnapshot,
   saveSettings,
   settleOnOpen,
+  settledStats,
   statTier,
   stageLevel,
   StorageUnavailableError,
@@ -228,6 +232,8 @@ interface Anim {
   fired: boolean;
   stage?: Stage;
   count?: number;
+  gain?: number;
+  offline?: boolean;
 }
 type IdleType = "look" | "yawn" | "hop" | "stretch";
 
@@ -248,6 +254,7 @@ const S = {
   completedCount: 0,
   baseCompletions: 0,
   days: 0,
+  statSource: null as { state: Snapshot["state"]; pending: number } | null,
   satiety: 70,
   mood: 80,
   clean: 80,
@@ -316,6 +323,15 @@ function toast(text: string) {
 /* ------------------------------------------------------------- snapshot */
 
 function applySnapshot(snap: Snapshot, now: number) {
+  if (S.pet && S.pet.hatchedAt !== snap.pet?.hatchedAt) {
+    S.anim = null;
+    S.evolveQueue = [];
+    S.pendingGrad = null;
+    S.pendingLevel = S.pendingDone = 0;
+    S.pendingOffline = false;
+    S.lastLevel = snap.derived.level;
+    if (!gradOverlay.hidden) hideGraduationModal();
+  }
   S.pet = snap.pet;
   S.settings = snap.settings;
   S.dex = { ...snap.dex };
@@ -331,6 +347,7 @@ function applySnapshot(snap: Snapshot, now: number) {
   S.completedCount = d.completedCount;
   S.baseCompletions = d.baseCompletions;
   S.days = d.days;
+  S.statSource = { state: snap.state, pending: d.pendingTasks };
   S.satiety = d.satiety;
   S.mood = d.mood;
   S.clean = d.clean;
@@ -479,7 +496,7 @@ async function retryFromStorageDown() {
   }
 }
 
-async function reloadReadOnly() {
+async function reloadReadOnly(resuming = false) {
   if (!S.ready && !S.pet) return;
   if (S.storageDown) {
     await retryFromStorageDown();
@@ -528,6 +545,7 @@ async function reloadReadOnly() {
   if (S.view === "archive") void renderArchive();
   if (S.view === "home") {
     updateHUD(nowMs());
+    if (resuming) resumeRoom();
     if (S.pet && !S.anim && S.evolveQueue.length) startEvolution();
   }
 }
@@ -852,25 +870,23 @@ function fireEffect(a: Anim) {
   if (!pet) return;
   const lines = SPECIES[pet.species].lines[lang];
   const now = nowMs();
+  if (a.type !== "task" && a.type !== "evolve") {
+    if (a.gain) floatText(fmt(T.home.xpFloatStat, { k: T.home.statLabel[CARE[a.type].stat], n: a.gain }), S.petX - 12, 52);
+    floatText(fmt(T.home.xpFloat, { n: CARE_XP }), S.petX + 26, 44);
+  }
   if (a.type === "feed") {
-    floatText(fmt(T.home.xpFloatStat, { k: T.home.statLabel.satiety, n: 30 }), S.petX - 12, 52);
-    floatText(fmt(T.home.xpFloat, { n: 5 }), S.petX + 26, 44);
     addParts(S.petX, 58, "heart", 2);
     say(pick(lines.eat, S.lastLine), 2000);
     playSound("eat");
     S.expr = "happy";
     S.exprUntil = now + 900;
   } else if (a.type === "play") {
-    floatText(fmt(T.home.xpFloatStat, { k: T.home.statLabel.mood, n: 25 }), S.petX - 12, 52);
-    floatText(fmt(T.home.xpFloat, { n: 5 }), S.petX + 26, 44);
     addParts(S.petX, 58, "star", 3);
     say(pick(lines.play, S.lastLine), 2000);
     playSound("tap");
     S.expr = "happy";
     S.exprUntil = now + 900;
   } else if (a.type === "clean") {
-    floatText(fmt(T.home.xpFloatStat, { k: T.home.statLabel.clean, n: 40 }), S.petX - 12, 52);
-    floatText(fmt(T.home.xpFloat, { n: 5 }), S.petX + 26, 44);
     addParts(S.petX, 58, "spark", 4);
     say(pick(lines.clean, S.lastLine), 2000);
     playSound("tap");
@@ -878,8 +894,8 @@ function fireEffect(a: Anim) {
     S.exprUntil = now + 900;
   } else if (a.type === "task") {
     const n = a.count ?? 1;
-    floatText(fmt(T.home.xpFloat, { n: n * 10 }), S.petX, 46);
-    if (!S.pendingOffline) addParts(S.petX, 56, "star", 2);
+    floatText(fmt(T.home.xpFloat, { n: n * TASK_XP }), S.petX, 46);
+    if (!a.offline) addParts(S.petX, 56, "star", 2);
     S.expr = "happy";
     S.exprUntil = now + 800;
     playSound(n > 1 || S.level > S.lastLevel ? "level" : "tap");
@@ -958,33 +974,33 @@ function startEvolution() {
 async function finishEvolution(st: Stage) {
   if (S.finishing || !S.pet) return;
   S.finishing = true;
-  const sp = S.pet.species;
+  const { species: sp, hatchedAt } = S.pet;
   try {
-    const updated = await updatePet({ seenStage: st, evolvedAt: { [String(st)]: Date.now() } }, Date.now());
-    if (updated) {
-      const now = Date.now();
-      const read = await readSnapshot(now, lang);
-      if (!read.ok) {
-        S.finishing = false;
-        enterStorageDown();
-        return;
-      }
-      applySnapshot(read.snap, now);
-      S.lastLevel = S.level;
+    const updated = await updatePet({ hatchedAt, seenStage: st, evolvedAt: { [String(st)]: Date.now() } });
+    const now = Date.now();
+    const read = await readSnapshot(now, lang);
+    if (!read.ok) {
+      enterStorageDown();
+      return;
     }
+    if (S.pet?.hatchedAt !== hatchedAt) return;
+    applySnapshot(read.snap, now);
+    S.lastLevel = S.level;
+    if (!updated || read.snap.pet?.hatchedAt !== hatchedAt || updated.seenStage < st) return;
   } catch {
     // Not saved: the evolution is queued again so it replays (and writes) next time.
-    if (!S.evolveQueue.includes(st)) S.evolveQueue.unshift(st);
-    S.finishing = false;
+    if (S.pet?.hatchedAt === hatchedAt && !S.evolveQueue.includes(st)) S.evolveQueue.unshift(st);
     void reloadReadOnly().catch(() => undefined);
     return;
+  } finally {
+    S.finishing = false;
   }
-  S.finishing = false;
   S.evolveQueue = S.evolveQueue.filter((s) => s !== st);
   S.expr = "happy";
   S.exprUntil = nowMs() + 1400;
   say(pick(SPECIES[sp].lines[lang].evolve, S.lastLine), 2800);
   if (S.evolveQueue.length) window.setTimeout(() => startEvolution(), 700);
+  else if (S.pendingDone > 0) void flushDone();
   if (S.view === "archive") void renderArchive();
   if (S.level >= MAX_LEVEL) void checkGraduation();
 }
@@ -997,8 +1013,9 @@ async function doCare(action: CareAction) {
   unlockAudio();
   S.caring = true;
   const now = Date.now();
+  const hatchedAt = S.pet.hatchedAt;
   try {
-    const res = await performCare(action, now, { lang });
+    const res = await performCare(action, now, { lang, hatchedAt });
     if (!res.ok) {
       if (res.reason === "storage_unavailable") enterStorageDown();
       else await reloadReadOnly();
@@ -1011,8 +1028,10 @@ async function doCare(action: CareAction) {
       return;
     }
     applySnapshot(read.snap, freshNow);
+    if (read.snap.pet?.hatchedAt !== hatchedAt) return;
     S.anim = {
       type: action,
+      gain: res.gain,
       t0: nowMs(),
       dur: action === "feed" ? 1900 : action === "play" ? 1700 : 1800,
       hit: action === "feed" ? 650 : action === "play" ? 600 : 800,
@@ -1206,7 +1225,7 @@ function updateHUD(now: number) {
   const today = dayStr(Date.now());
   if (today !== S.todayStr && !dayReloading) {
     dayReloading = true;
-    void reloadReadOnly().catch(() => undefined).finally(() => {
+    void reloadReadOnly(true).catch(() => undefined).finally(() => {
       dayReloading = false;
     });
   }
@@ -1720,7 +1739,7 @@ function showHome() {
         if (S.view === "home" && !S.anim) startEvolution();
       }, 380);
     }
-    if (S.pendingDone > 0 && !document.hidden) void flushDone();
+    resumeRoom();
   }
 }
 
@@ -2176,37 +2195,29 @@ let gradRecording = 0;
 
 async function onGraduated(species: Species) {
   const pet = S.pet;
-  if (!pet || pet.species !== species) return;
+  if (!pet || pet.species !== species || S.level < MAX_LEVEL) return;
   if (gradRecording === pet.hatchedAt) return;
   gradRecording = pet.hatchedAt;
   try {
     const now = Date.now();
+    const read = await readSnapshot(now, lang);
+    if (!read.ok || read.snap.pet?.hatchedAt !== pet.hatchedAt || read.snap.derived.level < MAX_LEVEL) return;
     const g = await markGraduated(species, now);
+    if (S.pet?.hatchedAt !== pet.hatchedAt) return;
     S.dex = g.dex;
     S.met = g.met;
-    // Snapshot this companion into the archive (idempotent on hatchedAt). This is the live
-    // graduation path; the offline path is handled in settleOnOpen.
-    let archivedNewly = false;
-    try {
-      const read = await readSnapshot(now, lang);
-      if (read.ok) {
-        const a = await archiveGraduation(read.snap, now);
-        S.archive = a.archive;
-        archivedNewly = a.newly;
-      }
-    } catch {
-      /* an archive write failure must not block the celebration */
-    }
+    const a = await archiveGraduation(read.snap, now);
+    if (S.pet?.hatchedAt !== pet.hatchedAt) return;
+    S.archive = a.archive;
     if (S.view === "archive") void renderArchive();
     // Celebrate each companion's first graduation. archiveGraduation is idempotent per
     // hatchedAt, so reopening an already-graduated pal never repeats the celebration.
-    if ((g.newly || archivedNewly) && S.pet?.hatchedAt === pet.hatchedAt) {
+    if (g.newly || a.newly) {
       S.pendingGrad = species;
       tryShowGraduation();
     }
   } catch {
-    // Storage unavailable: the graduation is retried the next time the page can read it.
-    void reloadReadOnly().catch(() => undefined);
+    // A forced reload here would immediately attempt the same failed write again.
   } finally {
     if (gradRecording === pet.hatchedAt) gradRecording = 0;
   }
@@ -2306,7 +2317,7 @@ function waitHatchBeat(): Promise<void> {
 function nameError(): string {
   const raw = nameInput.value.trim();
   if (!raw) return "";
-  const cleaned = cleanName(raw);
+  const cleaned = cleanName(raw, S.hatchSpecies ?? undefined);
   if (cleaned.ok) return "";
   return cleaned.code === "long" ? T.hatch.errLong : T.hatch.errBad;
 }
@@ -2317,7 +2328,7 @@ async function onHatchClick() {
   const sp = S.hatchSpecies;
   // A blank field simply keeps the companion's own name.
   const typed = nameInput.value.trim() ? nameInput.value : SPECIES[sp].names[lang][0];
-  const cleaned = cleanName(typed);
+  const cleaned = cleanName(typed, sp);
   if (!cleaned.ok) {
     setNameError(cleaned.code === "long" ? T.hatch.errLong : cleaned.code === "empty" ? T.hatch.errEmpty : T.hatch.errBad);
     nameInput.focus();
@@ -2437,6 +2448,20 @@ worldSheet.addEventListener("keydown", (e) => trapFocus(e, worldSheet));
 
 /* ---------------------------------------------------------- task feedback */
 
+function resumeRoom() {
+  if (document.hidden || S.view !== "home" || !S.pet || !S.statSource || S.storageDown) return;
+  const { state, pending } = S.statSource;
+  const now = Date.now();
+  const firstVisit = state.lastVisitDate !== dayStr(now);
+  if (firstVisit) void cancelTodayReminder(now);
+  // Even with no tasks, the first visible visit must persist today's date before reminders resync.
+  if (firstVisit || pending || state.unheardTasks) {
+    S.pendingOffline = true;
+    S.pendingDone = Math.max(1, S.pendingDone);
+  }
+  if (S.pendingDone && !S.anim) void flushDone();
+}
+
 function showTaskFeedback(n: number, offline: boolean) {
   S.idle = null;
   S.nextIdleAt = nowMs() + 5000;
@@ -2446,7 +2471,7 @@ function showTaskFeedback(n: number, offline: boolean) {
     addParts(S.petX, 56, "star", 3);
   }
   if (S.anim) S.anim = null;
-  S.anim = { type: "task", t0: nowMs(), dur: 750, hit: 0, fired: false, count: n };
+  S.anim = { type: "task", t0: nowMs(), dur: 750, hit: 0, fired: false, count: n, offline };
 }
 
 async function flushDone() {
@@ -2456,11 +2481,13 @@ async function flushDone() {
   S.pendingDone = 0;
   const offline = S.pendingOffline;
   S.pendingOffline = false;
+  const hatchedAt = S.pet.hatchedAt;
   const prevLevel = S.lastLevel;
   let claimed: Awaited<ReturnType<typeof claimTaskMood>>;
   try {
-    claimed = await claimTaskMood(Date.now());
+    claimed = await claimTaskMood(Date.now(), hatchedAt);
   } catch {
+    if (S.pet?.hatchedAt !== hatchedAt) return;
     S.pendingDone += n;
     S.pendingOffline = S.pendingOffline || offline;
     void reloadReadOnly().catch(() => undefined);
@@ -2472,7 +2499,9 @@ async function flushDone() {
     enterStorageDown();
     return;
   }
+  if (S.pet?.hatchedAt !== hatchedAt) return;
   applySnapshot(read.snap, now);
+  if (read.snap.pet?.hatchedAt !== hatchedAt) return;
   if (claimed && claimed.applied > 0) showTaskFeedback(claimed.applied, offline);
   S.lastLevel = S.level;
   queueUnseenEvolutions();
@@ -2579,9 +2608,8 @@ async function boot() {
     S.pendingGrad = graduatedNow;
   }
   if (missedDone > 0) {
-    S.pendingDone = missedDone;
-    S.pendingOffline = true;
-    await flushDone();
+    // settleOnOpen already committed these credits. Claiming again would return zero.
+    showTaskFeedback(missedDone, true);
     if (S.evolveQueue.length) window.setTimeout(() => startEvolution(), 1000);
   } else if (S.evolveQueue.length) {
     window.setTimeout(() => startEvolution(), 380);
@@ -2718,21 +2746,28 @@ document.addEventListener("visibilitychange", () => {
       await reloadReadOnly().catch(() => undefined);
       return;
     }
-    await reloadReadOnly().catch(() => undefined);
+    await reloadReadOnly(true).catch(() => undefined);
     if (!S.pet || S.storageDown) return;
     if (S.view === "home") {
       S.lastLevel = S.level;
       if (!S.anim && S.evolveQueue.length) startEvolution();
       if (!S.anim && S.pendingLevel > 0) afterAnimEnd();
-      if (!S.anim && S.pendingDone > 0) void flushDone();
     }
   })();
 });
 
-// A new day (midnight in this device's timezone) needs fresh care counts and stats: compare once a minute.
+// Recompute from the stored timestamp, never from the previously rounded display values.
 window.setInterval(() => {
-  if (!S.ready || document.hidden) return;
-  if (dayStr(Date.now()) !== S.todayStr) void reloadReadOnly().catch(() => undefined);
+  if (!S.ready || document.hidden || S.storageDown || !S.pet || !S.statSource) return;
+  const now = Date.now();
+  if (dayStr(now) !== S.todayStr) {
+    if (!dayReloading) void reloadReadOnly(true).catch(() => undefined);
+    return;
+  }
+  const stats = settledStats(S.statSource.state, now, S.statSource.pending);
+  S.satiety = stats.satiety;
+  S.mood = stats.mood;
+  S.clean = stats.clean;
 }, 60_000);
 
 /* -------------------------------------------------------------------- init */

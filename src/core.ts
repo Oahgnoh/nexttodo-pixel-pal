@@ -63,8 +63,12 @@ export interface PetState {
   statsAt: number;
   cooldown: Record<CareAction, number>;
   lastVisitDate: string;
-  /** How many (non-deleted) completion records the pet had seen last time a page looked; lets a later visit say how many tasks were finished meanwhile. */
+  /** Credits already folded into the saved mood and XP. */
   knownCompletions: number;
+  /** XP already earned at this exact credit count, including any legacy floor. */
+  bankedXp?: number;
+  /** Tasks committed by care before the room had a chance to acknowledge them. */
+  unheardTasks?: number;
   /** Bumped on every state write; a writer re-reads it right before its set and backs off when another page got there first. */
   rev: number;
   /** Care ledger that replaces the old care/YYYY-MM-DD documents. Absent in legacy saves. */
@@ -98,6 +102,7 @@ export interface CareLedger {
 export interface LastCareOp {
   id: string;
   action: CareAction;
+  gain: number;
   xp: number;
   level: number;
   stage: StageNo;
@@ -158,6 +163,7 @@ export interface Derived {
   clean: number;
   /** Completions seen since the last settled write; their +3 mood is folded into `mood` in memory. */
   pendingTasks: number;
+  detailEligible: boolean;
   /** Union of stored credits and currently finished tasks/records, ready for the next state write. */
   onceCredits: string[];
   repeatCredits: string[];
@@ -314,15 +320,15 @@ function defaultName(species: Species, lang: Lang): string {
   return SPECIES[species].names[lang][0];
 }
 
-/** Longest accepted name; covers the longest built-in English species name ("Charmander", 10). */
+/** Custom names are limited; a species' own first-form name may be longer. */
 export const MAX_NAME_LEN = 12;
 
 /** Validates a user-typed name: trimmed, 1–12 characters, no control characters. */
-export function cleanName(input: string): { ok: true; name: string } | { ok: false; code: "empty" | "long" | "bad" } {
+export function cleanName(input: string, species?: Species): { ok: true; name: string } | { ok: false; code: "empty" | "long" | "bad" } {
   const name = input.trim();
   if (!name) return { ok: false, code: "empty" };
   if (/[\u0000-\u001f\u007f-\u009f]/.test(name)) return { ok: false, code: "bad" };
-  if (Array.from(name).length > MAX_NAME_LEN) return { ok: false, code: "long" };
+  if (Array.from(name).length > MAX_NAME_LEN && !(species && (name === defaultName(species, "en") || name === defaultName(species, "zh")))) return { ok: false, code: "long" };
   return { ok: true, name };
 }
 
@@ -348,7 +354,7 @@ function parsePet(raw: unknown, now: number, lang: Lang): { pet: Pet | null; cor
   let species: Species = "sprout";
   if (typeof o.species === "string" && (SPECIES_IDS as string[]).includes(o.species)) species = o.species as Species;
   else repaired = true;
-  const clean = typeof o.name === "string" ? cleanName(o.name) : null;
+  const clean = typeof o.name === "string" ? cleanName(o.name, species) : null;
   const name = clean && clean.ok ? clean.name : defaultName(species, lang);
   const hatchedAt = typeof o.hatchedAt === "number" && Number.isFinite(o.hatchedAt) && o.hatchedAt > 0 ? o.hatchedAt : now;
   const xpFloor = Math.max(0, num(o.xpFloor, 0));
@@ -388,6 +394,7 @@ function parseLastOp(raw: unknown): LastCareOp | null {
   return {
     id: o.id,
     action: o.action,
+    gain: num(o.gain, 0),
     xp: Math.max(0, num(o.xp, 0)),
     level: Math.max(1, Math.round(num(o.level, 1))),
     stage: Math.min(3, Math.max(1, Math.round(num(o.stage, 1)))) as StageNo,
@@ -432,6 +439,8 @@ function parseState(raw: unknown, now: number): { state: PetState; corrupt: bool
   if (ledger.ledger) state.care = ledger.ledger;
   const once = creditIds(o.creditedOnce);
   const repeats = creditIds(o.creditedRepeats);
+  if (typeof o.bankedXp === "number") state.bankedXp = count(o.bankedXp);
+  if (count(o.unheardTasks)) state.unheardTasks = count(o.unheardTasks);
   if (once) state.creditedOnce = once;
   if (repeats) state.creditedRepeats = repeats;
   if (lastOp) {
@@ -607,14 +616,24 @@ function parseSettings(raw: unknown): { settings: Settings; corrupt: boolean } {
 /* ------------------------------------------------------------------ decay */
 
 /** Stats after the time that passed since `statsAt`: at most 16 hours, sleep 23:00–07:00 not counted, clamped to [20, 100]. */
-export function settledStats(state: PetState, now: number): { satiety: number; mood: number; clean: number; decayed: boolean } {
-  if (now <= state.statsAt) return { satiety: state.satiety, mood: state.mood, clean: state.clean, decayed: false };
-  const span = Math.min(now - state.statsAt, OFFLINE_CAP_MS);
+function preciseStats(state: PetState, now: number, pendingTasks: number) {
+  const span = clamp(now - state.statsAt, 0, OFFLINE_CAP_MS);
   const awake = Math.max(0, span - nightOverlapMs(state.statsAt, state.statsAt + span));
   const hours = awake / 3600_000;
-  const satiety = clamp(round1(state.satiety - DECAY_PER_HOUR.satiety * hours), MIN, MAX);
-  const mood = clamp(round1(state.mood - DECAY_PER_HOUR.mood * hours), MIN, MAX);
-  const clean = clamp(round1(state.clean - DECAY_PER_HOUR.clean * hours), MIN, MAX);
+  const mood = clamp(state.mood - DECAY_PER_HOUR.mood * hours, MIN, MAX);
+  return {
+    satiety: clamp(state.satiety - DECAY_PER_HOUR.satiety * hours, MIN, MAX),
+    mood: clamp(mood + pendingTasks * TASK_MOOD, MIN, MAX),
+    clean: clamp(state.clean - DECAY_PER_HOUR.clean * hours, MIN, MAX)
+  };
+}
+
+// Rounding on every passive write would make decay depend on how often a page is opened.
+export function settledStats(state: PetState, now: number, pendingTasks = 0) {
+  const raw = preciseStats(state, now, pendingTasks);
+  const satiety = round1(raw.satiety);
+  const mood = round1(raw.mood);
+  const clean = round1(raw.clean);
   const decayed = satiety !== state.satiety || mood !== state.mood || clean !== state.clean;
   return { satiety, mood, clean, decayed };
 }
@@ -652,7 +671,7 @@ async function readKeys(): Promise<KeysRead> {
   }
 }
 
-async function readCompletionCount(): Promise<{ repeatKeys: string[]; onceIds: string[]; unavailable: boolean }> {
+async function readCompletionCount() {
   try {
     const data = await nt.data();
     // Repeating tasks record every repetition; one-off tasks only end with done_at.
@@ -668,9 +687,11 @@ async function readCompletionCount(): Promise<{ repeatKeys: string[]; onceIds: s
         const r = c as unknown as Record<string, unknown>;
         return JSON.stringify([r.task_id ?? r.id ?? "", r.due ?? "", r.done ?? "", r.again ?? "", r.completedAt ?? ""]);
       });
-    return { repeatKeys, onceIds, unavailable: false };
+    const task = nt.context.task ? data.tasks?.find((t) => t.id === nt.context.task) : undefined;
+    const detailOpen = !!task && task.done_at === null && !task.dropped && (!!task.due?.repeat || !recorded.has(task.id));
+    return { repeatKeys, onceIds, detailOpen, unavailable: false };
   } catch {
-    return { repeatKeys: [], onceIds: [], unavailable: true };
+    return { repeatKeys: [], onceIds: [], detailOpen: false, unavailable: true };
   }
 }
 
@@ -694,22 +715,23 @@ export async function saveSettings(next: Settings): Promise<void> {
 }
 
 export type SnapshotRead = { ok: true; snap: Snapshot } | { ok: false; reason: "storage_unavailable" };
-const STORAGE_DOWN: SnapshotRead = { ok: false, reason: "storage_unavailable" };
+const STORAGE_DOWN = { ok: false, reason: "storage_unavailable" } as const;
 
 /** Reads the save keys and the completion records, settles stats in memory, derives everything. Writes nothing.
  *  Any failed read fails the whole snapshot: an empty collection or a missing pet would otherwise look real.
  *  Once state/v1 carries the care ledger, the legacy care/* documents are not read at all. */
 export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.language): Promise<SnapshotRead> {
   const today = dayStr(now);
-  const [petRead, stateRead, settingsRead, completed, dexParsed, archiveParsed] = await Promise.all([
-    readKey(PET_KEY),
+  const [petRead, pending] = await Promise.all([readKey(PET_KEY), readKey(PENDING_HATCH_KEY)]);
+  if (isUnavailable(petRead) || pending.kind !== "not_found") return STORAGE_DOWN;
+  const [stateRead, settingsRead, completed, dexParsed, archiveParsed] = await Promise.all([
     readKey(STATE_KEY),
     readKey(SETTINGS_KEY),
     readCompletionCount(),
     readDex(),
     readArchive()
   ]);
-  if (isUnavailable(petRead) || isUnavailable(stateRead) || isUnavailable(settingsRead) || completed.unavailable || dexParsed.unavailable || archiveParsed.unavailable) {
+  if (isUnavailable(stateRead) || isUnavailable(settingsRead) || completed.unavailable || dexParsed.unavailable || archiveParsed.unavailable) {
     return STORAGE_DOWN;
   }
   const petParsed = parsePet(readValue(petRead), now, lang);
@@ -744,8 +766,9 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   }
 
   const state = stateParsed.state;
-  const settled = settledStats(state, now);
   const pet = petParsed.pet;
+  // A hatch may span the parallel reads. Never join a newborn to the previous care ledger.
+  if (!(await currentPetMatches(asObject(readValue(petRead))?.hatchedAt))) return STORAGE_DOWN;
   // Credits only ever grow. A count-based high-water mark lost track after an unchecked task was
   // replaced, and lowering the hatch baseline let old tasks pay out again.
   const onceCredits = [...new Set([...(state.creditedOnce ?? []), ...completed.onceIds])].sort();
@@ -755,14 +778,16 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   // derived mood so reads show the real value, and any later state write persists them together
   // with the new completion count instead of silently dropping the mood.
   const pendingTasks = state.knownCompletions >= 0 ? Math.max(0, completedCount - state.knownCompletions) : 0;
-  const mood = clamp(round1(settled.mood + pendingTasks * TASK_MOOD), MIN, MAX);
+  const settled = settledStats(state, now, pendingTasks);
   const legacyBase = !!pet && pet.baseCompletions < 0;
   const baseCompletions = !pet || legacyBase ? completedCount : pet.baseCompletions;
   const petXp = pet ? Math.max(0, completedCount - baseCompletions) * TASK_XP : completedCount * TASK_XP;
   // A legacy save counted every task ever finished, including ones from before hatch; a one-time reset
   // keeps only the experience that was really earned by caring.
   const floor = pet ? (legacyBase ? 0 : pet.xpFloor) : 0;
-  const totalXp = Math.max(floor, petXp + careXp);
+  // A legacy floor may exceed the remaining history. New rewards start on top of that balance.
+  const earned = !pet || legacyBase ? 0 : (state.bankedXp ?? floor) + pendingTasks * TASK_XP;
+  const totalXp = Math.max(floor, petXp + careXp, earned);
   const level = levelFromXp(totalXp);
   const stage = pet ? stageFromLevel(pet.species, level) : 1;
   const days = pet ? Math.max(1, Math.round((startOfDay(now) - startOfDay(pet.hatchedAt)) / 86400_000) + 1) : 0;
@@ -781,9 +806,10 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     days,
     nextThreshold: level < MAX_LEVEL ? threshold(level + 1) : null,
     satiety: settled.satiety,
-    mood,
+    mood: settled.mood,
     clean: settled.clean,
     pendingTasks,
+    detailEligible: completed.detailOpen && !onceCredits.includes(nt.context.task ?? ""),
     onceCredits,
     repeatCredits
   };
@@ -819,6 +845,8 @@ function stateValue(s: PetState): Record<string, Json> {
     rev: s.rev
   };
   if (s.care) out.care = { day: s.care.day, counts: { feed: s.care.counts.feed, play: s.care.counts.play, clean: s.care.counts.clean }, total: s.care.total };
+  if (s.bankedXp !== undefined) out.bankedXp = s.bankedXp;
+  if (s.unheardTasks) out.unheardTasks = s.unheardTasks;
   if (s.creditedOnce) out.creditedOnce = [...s.creditedOnce];
   if (s.creditedRepeats) out.creditedRepeats = [...s.creditedRepeats];
   if (s.lastOpId) out.lastOpId = s.lastOpId;
@@ -827,6 +855,7 @@ function stateValue(s: PetState): Record<string, Json> {
     out.lastOp = {
       id: op.id,
       action: op.action,
+      gain: op.gain,
       xp: op.xp,
       level: op.level,
       stage: op.stage,
@@ -847,16 +876,41 @@ export async function writeState(s: PetState): Promise<void> {
 
 type StateCommit = "ok" | "conflict" | "unavailable";
 
-/** Re-reads state/v1 right before the set: a different rev means another page already moved it on.
- *  Storage offers no compare-and-swap, so this narrows the race window instead of closing it fully. */
-async function commitState(next: PetState, baseRev: number): Promise<StateCommit> {
-  const current = await readKey(STATE_KEY);
-  if (current.kind === "unavailable") return "unavailable";
-  const stored = asObject(readValue(current));
-  const rev = stored ? Math.max(0, Math.trunc(num(stored.rev, 0))) : 0;
-  if (rev !== baseRev) return "conflict";
-  await nt.storage.set(STATE_KEY, stateValue(next));
-  return "ok";
+// Same-origin frames can share a Web Lock. Opaque host frames still use identity/rev checks.
+async function withSaveLock<T>(job: () => Promise<T>): Promise<T> {
+  let started = false;
+  try {
+    const locks = globalThis.navigator?.locks;
+    if (locks) return await locks.request("oahgnoh/pocket-den/save", () => {
+      started = true;
+      return job();
+    });
+  } catch (error) {
+    if (started || (error as Error)?.name !== "SecurityError") throw error;
+  }
+  return job();
+}
+
+async function currentPetMatches(expected: unknown): Promise<boolean> {
+  const [pet, pending] = await Promise.all([readKey(PET_KEY), readKey(PENDING_HATCH_KEY)]);
+  return pet.kind !== "unavailable" && pending.kind === "not_found" && asObject(readValue(pet))?.hatchedAt === expected;
+}
+
+async function commitState(next: PetState, baseRev: number, hatchedAt: number): Promise<StateCommit> {
+  return withSaveLock<StateCommit>(async () => {
+    if (!(await currentPetMatches(hatchedAt))) return "unavailable";
+    const current = await readKey(STATE_KEY);
+    if (current.kind === "unavailable") return "unavailable";
+    const stored = asObject(readValue(current));
+    if (count(stored?.rev) !== baseRev) return "conflict";
+    await nt.storage.set(STATE_KEY, stateValue(next));
+    // Without CAS, two writers may both have passed the same rev check. Retry the lost operation.
+    const check = await readKey(STATE_KEY);
+    if (check.kind !== "ok") return "unavailable";
+    const saved = asObject(check.value);
+    if (saved?.rev === next.rev && saved.lastOpId !== next.lastOpId) return "conflict";
+    return "ok";
+  });
 }
 
 /** Read → validate → commit attempts before a writer gives up on a busy state/v1. */
@@ -886,6 +940,7 @@ function lastOpOutcome(op: LastCareOp): CareOutcome {
   return {
     ok: true,
     action: op.action,
+    gain: op.gain,
     satiety: op.satiety,
     mood: op.mood,
     clean: op.clean,
@@ -904,8 +959,23 @@ function petValue(p: Pet): Record<string, Json> {
   return { species: p.species, name: p.name, hatchedAt: p.hatchedAt, xpFloor: p.xpFloor, baseCompletions: p.baseCompletions, seenStage: p.seenStage, evolvedAt: evolved };
 }
 
-export async function writePet(p: Pet): Promise<void> {
-  await nt.storage.set(PET_KEY, petValue(p));
+async function writeCurrentPet(p: Pet): Promise<Pet | null> {
+  return withSaveLock(async () => {
+    const [raw, pending] = await Promise.all([readKey(PET_KEY), readKey(PENDING_HATCH_KEY)]);
+    if (raw.kind === "unavailable" || pending.kind === "unavailable") throw new StorageUnavailableError();
+    const current = asObject(readValue(raw));
+    if (pending.kind !== "not_found" || current?.hatchedAt !== p.hatchedAt) return null;
+    const saved = parsePet(current, p.hatchedAt, nt.context.language).pet;
+    if (!saved || saved.species !== p.species) return null;
+    const next = {
+      ...p,
+      seenStage: Math.max(saved.seenStage, p.seenStage) as StageNo,
+      evolvedAt: { ...p.evolvedAt, ...saved.evolvedAt },
+      xpFloor: Math.max(saved.baseCompletions < 0 ? 0 : saved.xpFloor, p.xpFloor)
+    };
+    await nt.storage.set(PET_KEY, petValue(next));
+    return next;
+  });
 }
 
 export async function writeCare(day: string, care: DayCare): Promise<void> {
@@ -948,15 +1018,17 @@ export async function markMet(species: Species, now = Date.now()): Promise<{ met
  * Returns the fresh collection and whether this call was the first gold graduation of that species.
  */
 export async function markGraduated(species: Species, now = Date.now()): Promise<{ dex: Dex; met: Dex; newly: boolean }> {
-  return serial(async () => {
-    const { dex, met, unavailable } = await readDex();
-    if (unavailable) throw new StorageUnavailableError();
-    if (isGraduated(dex, species)) return { dex, met, newly: false };
-    const next: Dex = { ...dex, [species]: now };
-    await nt.storage.set(DEX_PREFIX + species, now);
-    if (!isMet(met, species)) await nt.storage.set(MET_PREFIX + species, now);
-    return { dex: next, met: isMet(met, species) ? met : { ...met, [species]: now }, newly: true };
-  });
+  return serial(() => recordGold(species, now));
+}
+
+async function recordGold(species: Species, now: number) {
+  const { dex, met, unavailable } = await readDex();
+  if (unavailable) throw new StorageUnavailableError();
+  if (isGraduated(dex, species)) return { dex, met, newly: false };
+  const next: Dex = { ...dex, [species]: now };
+  await nt.storage.set(DEX_PREFIX + species, now);
+  if (!isMet(met, species)) await nt.storage.set(MET_PREFIX + species, now);
+  return { dex: next, met: isMet(met, species) ? met : { ...met, [species]: now }, newly: true };
 }
 
 /**
@@ -967,7 +1039,7 @@ export async function markGraduated(species: Species, now = Date.now()): Promise
 export async function archiveGraduation(snap: Snapshot, now = Date.now()): Promise<{ archive: PetArchive; newly: boolean }> {
   return serial(async () => {
     const pet = snap.pet;
-    if (!pet) return { archive: snap.archive, newly: false };
+    if (!pet || snap.derived.level < MAX_LEVEL || !(await currentPetMatches(pet.hatchedAt))) return { archive: snap.archive, newly: false };
     const { archive, unavailable } = await readArchive();
     if (unavailable) throw new StorageUnavailableError();
     if (archive.some((e) => e.id === pet.hatchedAt)) return { archive, newly: false };
@@ -1176,25 +1248,42 @@ export type OpenResult =
     }
   | { ok: false; reason: "storage_unavailable" };
 
-/**
- * Runs when a page or panel opens: derives everything, persists what the daily first settle should persist,
- * and reports how many tasks were finished while the user was away.
- */
-export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.language): Promise<OpenResult> {
+/** Panels can recover an interrupted hatch but must not spend a visit or a celebration. */
+export async function readPanelSnapshot(now = Date.now(), lang: Lang = nt.context.language): Promise<SnapshotRead> {
   try {
     await recoverPendingHatch(now);
   } catch {
-    // A half-finished hatch must be completed before the snapshot can be trusted.
-    return { ok: false, reason: "storage_unavailable" };
+    return STORAGE_DOWN;
   }
   await migrateKeys();
-  const read = await readSnapshot(now, lang);
+  return readSnapshot(now, lang);
+}
+
+function settledState(snap: Snapshot, now: number): PetState {
+  const d = snap.derived;
+  return {
+    ...snap.state,
+    ...preciseStats(snap.state, now, d.pendingTasks),
+    statsAt: now,
+    lastVisitDate: dayStr(now),
+    knownCompletions: d.completedCount,
+    bankedXp: d.totalXp,
+    unheardTasks: 0,
+    creditedOnce: d.onceCredits,
+    creditedRepeats: d.repeatCredits,
+    rev: snap.state.rev + 1
+  };
+}
+
+/** Only the room consumes offline feedback and first-graduation celebrations. */
+export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.language): Promise<OpenResult> {
+  const read = await readPanelSnapshot(now, lang);
   if (!read.ok) return read;
   const snap = read.snap;
   if (!snap.pet) return { ok: true, snap, missedDone: 0, graduatedNow: null, graduatedAll: false };
   const today = dayStr(now);
   const d = snap.derived;
-  const missedDone = d.pendingTasks;
+  const missedDone = d.pendingTasks + (snap.state.unheardTasks ?? 0);
 
   // Reaching the growth stage at Lv.5 lights the ordinary dex entry. This also backfills any
   // in-progress pet from an older version; a legacy gold key already counts as met via readDex.
@@ -1227,58 +1316,47 @@ export async function settleOnOpen(now = Date.now(), lang: Lang = nt.context.lan
   // doubles as the old "all graduated" popup.
   const graduatedAll = false;
 
-  // pet/v1: xpFloor only ever goes up (except the one-time legacy reset); a repaired species or missing
-  // baseline is written back.
-  const nextFloor = Math.max(d.legacyBase ? 0 : snap.pet.xpFloor, d.totalXp);
-  if (nextFloor !== snap.pet.xpFloor || d.legacyBase || snap.pet.baseCompletions !== d.baseCompletions || snap.repairedSpecies) {
-    const nextPet: Pet = { ...snap.pet, xpFloor: nextFloor, baseCompletions: d.baseCompletions };
-    try {
-      await writePet(nextPet);
-      snap.pet = nextPet;
-    } catch {
-      /* a failed settle is retried next time; it must not block the page */
-    }
-  }
-
   const migratingCare = snap.state.care === undefined;
   const needsState =
     migratingCare ||
+    snap.state.bankedXp !== d.totalXp ||
+    !!snap.state.unheardTasks ||
     snap.state.lastVisitDate !== today ||
     snap.state.knownCompletions !== d.completedCount ||
     !sameIds(snap.state.creditedOnce, d.onceCredits) ||
     !sameIds(snap.state.creditedRepeats, d.repeatCredits) ||
     snap.clockBack ||
     snap.corrupt.state ||
-    d.satiety !== snap.state.satiety ||
-    d.mood !== snap.state.mood ||
-    d.clean !== snap.state.clean;
+    d.satiety !== round1(snap.state.satiety) ||
+    d.mood !== round1(snap.state.mood) ||
+    d.clean !== round1(snap.state.clean);
   if (needsState) {
     // Fold legacy care/* counts into state/v1 once; a state that already has its ledger keeps it as is.
     const ledger: CareLedger = snap.state.care ?? { day: today, counts: { ...d.today }, total: d.careTotal };
-    const nextState: PetState = {
-      ...snap.state,
-      satiety: d.satiety,
-      mood: d.mood,
-      clean: d.clean,
-      statsAt: now,
-      cooldown: { ...snap.state.cooldown },
-      lastVisitDate: today,
-      knownCompletions: d.completedCount,
-      creditedOnce: [...d.onceCredits],
-      creditedRepeats: [...d.repeatCredits],
-      rev: snap.state.rev + 1,
-      care: ledger
-    };
+    const nextState = { ...settledState(snap, now), care: ledger };
     try {
-      const committed = await commitState(nextState, snap.state.rev);
+      const committed = await commitState(nextState, snap.state.rev, snap.pet.hatchedAt);
       if (committed === "ok") {
         snap.state = nextState;
+        d.pendingTasks = 0;
         if (migratingCare) await purgeLegacyCare();
+      } else if (!(await currentPetMatches(snap.pet.hatchedAt))) {
+        return STORAGE_DOWN;
       }
       // "conflict": another page settled state/v1 meanwhile and its write is the fresher one.
-      // "unavailable": the re-read failed; this open still succeeds and the next one retries the settle.
+      // If only the state was unavailable, the next open retries the settle.
     } catch {
       /* same as above */
+    }
+  }
+  // Write the floor only after banking the matching IDs: a failed state write must not pay twice.
+  if (snap.state.bankedXp === d.totalXp && (snap.pet.xpFloor !== d.totalXp || d.legacyBase || snap.repairedSpecies)) {
+    try {
+      const saved = await writeCurrentPet({ ...snap.pet, xpFloor: d.totalXp, baseCompletions: d.baseCompletions });
+      if (!saved) return STORAGE_DOWN;
+      snap.pet = saved;
+    } catch {
+      /* The banked state remains authoritative until the next open. */
     }
   }
   return { ok: true, snap, missedDone, graduatedNow, graduatedAll };
@@ -1301,12 +1379,13 @@ function pendingPet(raw: unknown): Pet | null {
   if (!o) return null;
   const species = o.species as Species;
   if (!isSpeciesKey(species) || !validTs(o.hatchedAt)) return null;
+  const name = typeof o.name === "string" ? cleanName(o.name, species) : null;
   const evolvedAt: Record<string, number> = {};
   const evolved = asObject(o.evolvedAt);
   if (evolved) for (const [k, v] of Object.entries(evolved)) if (validTs(v)) evolvedAt[k] = v;
   return {
     species,
-    name: typeof o.name === "string" && o.name.trim() ? o.name.slice(0, MAX_NAME_LEN) : defaultName(species, "zh"),
+    name: name?.ok ? name.name : defaultName(species, "zh"),
     hatchedAt: o.hatchedAt,
     xpFloor: Math.max(0, num(o.xpFloor, 0)),
     baseCompletions: num(o.baseCompletions, -1),
@@ -1329,6 +1408,7 @@ function pendingState(raw: unknown): PetState | null {
     cooldown: { feed: num(cooldown.feed, 0), play: num(cooldown.play, 0), clean: num(cooldown.clean, 0) },
     lastVisitDate: typeof o.lastVisitDate === "string" ? o.lastVisitDate : "",
     knownCompletions: num(o.knownCompletions, -1),
+    bankedXp: 0,
     rev: Math.max(0, Math.trunc(num(o.rev, 0)))
   };
   if (ledger.ledger) state.care = ledger.ledger;
@@ -1392,13 +1472,18 @@ async function applyPendingHatch(pending: PendingHatch): Promise<void> {
   await nt.storage.set(STATE_KEY, stateValue(pending.state));
   if (pending.previous?.entry) {
     const entry = pending.previous.entry;
+    await recordGold(entry.species, entry.graduatedAt);
     await nt.storage.set(ARCHIVE_PREFIX + entry.id, { ...entry });
   }
   for (const key of pending.careKeys) await nt.storage.remove(key);
   await nt.storage.remove(PENDING_HATCH_KEY);
 }
 
-async function recoverPendingHatchInner(now: number): Promise<void> {
+function recoverPendingHatchInner(now: number): Promise<void> {
+  return withSaveLock(() => replayHatch(now));
+}
+
+async function replayHatch(now: number): Promise<void> {
   const pendingRead = await readKey(PENDING_HATCH_KEY);
   if (pendingRead.kind === "unavailable") throw new StorageUnavailableError();
   if (pendingRead.kind === "not_found") return;
@@ -1419,6 +1504,7 @@ async function recoverPendingHatchInner(now: number): Promise<void> {
     // Only the archive row the committed hatch promised for the previous companion is still owed.
     const entry = pending.previous?.entry;
     if (entry) {
+      await recordGold(entry.species, entry.graduatedAt);
       const key = ARCHIVE_PREFIX + entry.id;
       const existing = await readKey(key);
       if (existing.kind === "unavailable") throw new StorageUnavailableError();
@@ -1437,7 +1523,7 @@ export function recoverPendingHatch(now = Date.now()): Promise<void> {
 }
 
 export async function hatchPet(species: Species, inputName: string, now = Date.now(), lang: Lang = nt.context.language): Promise<Pet> {
-  const cleaned = cleanName(inputName);
+  const cleaned = cleanName(inputName, species);
   if (!cleaned.ok) throw new Error("invalid name");
   return serial(async () => {
     await recoverPendingHatchInner(now);
@@ -1456,6 +1542,7 @@ export async function hatchPet(species: Species, inputName: string, now = Date.n
       cooldown: { feed: 0, play: 0, clean: 0 },
       lastVisitDate: dayStr(now),
       knownCompletions: completed,
+      bankedXp: 0,
       creditedOnce: [...snap.derived.onceCredits],
       creditedRepeats: [...snap.derived.repeatCredits],
       rev: snap.state.rev + 1,
@@ -1471,8 +1558,13 @@ export async function hatchPet(species: Species, inputName: string, now = Date.n
       careKeys: keysRead.keys.filter((k) => k.startsWith(CARE_PREFIX))
     };
     // The single commit point: before this write the old pet is untouched; after it the new pet always wins.
-    await nt.storage.set(PENDING_HATCH_KEY, pending as unknown as NonNullable<Json>);
-    await applyPendingHatch(pending);
+    await withSaveLock(async () => {
+      if (!(await currentPetMatches(snap.pet?.hatchedAt))) throw new StorageUnavailableError();
+      const current = await readKey(STATE_KEY);
+      if (isUnavailable(current) || count(asObject(readValue(current))?.rev) !== snap.state.rev) throw new StorageUnavailableError();
+      await nt.storage.set(PENDING_HATCH_KEY, pending as unknown as NonNullable<Json>);
+      await applyPendingHatch(pending);
+    });
     return pet;
   });
 }
@@ -1482,6 +1574,7 @@ export async function hatchPet(species: Species, inputName: string, now = Date.n
 export interface CareOutcome {
   ok: true;
   action: CareAction;
+  gain: number;
   satiety: number;
   mood: number;
   clean: number;
@@ -1516,15 +1609,18 @@ function serial<T>(job: () => Promise<T>): Promise<T> {
  * the care ledger in ONE state/v1 set. Passing a stable opId makes retries idempotent; a concurrent
  * writer that moved rev first makes this re-read and validate again instead of overwriting it.
  */
-export function performCare(action: CareAction, now = Date.now(), options: { lang?: Lang; opId?: string } = {}): Promise<CareOutcome | CareRefusal> {
+export function performCare(action: CareAction, now = Date.now(), options: { lang?: Lang; opId?: string; hatchedAt?: number } = {}): Promise<CareOutcome | CareRefusal> {
   return serial(async () => {
     await recoverPendingHatchInner(now);
     const opId = options.opId ?? newOpId(now);
+    let expected = options.hatchedAt;
     for (let attempt = 0; attempt < STATE_COMMIT_ATTEMPTS; attempt++) {
       const read = await readSnapshot(now, options.lang ?? nt.context.language);
       if (!read.ok) return { ok: false, reason: "storage_unavailable", action } as CareRefusal;
       const snap = read.snap;
       if (!snap.pet) return { ok: false, reason: "not_hatched", action } as CareRefusal;
+      expected ??= snap.pet.hatchedAt;
+      if (expected !== snap.pet.hatchedAt) return { ok: false, reason: "busy", action } as CareRefusal;
       // Same opId already committed (e.g. the response was lost and the request replayed): replay its answer.
       const last = snap.state.lastOp;
       if (snap.state.lastOpId === opId && last && last.id === opId && last.action === action) return lastOpOutcome(last);
@@ -1541,13 +1637,14 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
       const def = CARE[action];
       stats[def.stat] = clamp(round1(stats[def.stat] + def.amount), MIN, MAX);
       const after: DayCare = { ...before, [action]: before[action] + 1 };
-      const totalXp = Math.max(snap.pet.xpFloor, d.petXp + d.careXp + CARE_XP);
+      const totalXp = d.totalXp + CARE_XP;
       const level = levelFromXp(totalXp);
       const stage = stageFromLevel(snap.pet.species, level);
       const prevStage = stageFromLevel(snap.pet.species, d.level);
       const outcome: CareOutcome = {
         ok: true,
         action,
+        gain: round1(stats[def.stat] - d[def.stat]),
         satiety: stats.satiety,
         mood: stats.mood,
         clean: stats.clean,
@@ -1559,22 +1656,17 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
         evolvedTo: stage > prevStage ? stage : null
       };
       const nextState: PetState = {
-        ...snap.state,
-        satiety: stats.satiety,
-        mood: stats.mood,
-        clean: stats.clean,
-        statsAt: now,
+        ...settledState(snap, now),
+        [def.stat]: stats[def.stat],
         cooldown: { ...snap.state.cooldown, [action]: now + def.cooldownMs },
-        lastVisitDate: today,
-        knownCompletions: d.completedCount,
-        creditedOnce: [...d.onceCredits],
-        creditedRepeats: [...d.repeatCredits],
-        rev: snap.state.rev + 1,
+        bankedXp: totalXp,
+        unheardTasks: (snap.state.unheardTasks ?? 0) + d.pendingTasks,
         care: { day: today, counts: after, total: d.careTotal + 1 },
         lastOpId: opId,
         lastOp: {
           id: opId,
           action,
+          gain: outcome.gain,
           xp: outcome.xp,
           level: outcome.level,
           stage: outcome.stage,
@@ -1586,7 +1678,7 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
           evolvedTo: outcome.evolvedTo
         }
       };
-      const committed = await commitState(nextState, snap.state.rev);
+      const committed = await commitState(nextState, snap.state.rev, expected);
       if (committed === "unavailable") return { ok: false, reason: "storage_unavailable", action } as CareRefusal;
       if (committed === "conflict") continue;
       // First write after a legacy save also retires the old per-day documents; the ledger wins from now on.
@@ -1604,7 +1696,7 @@ export function performCare(action: CareAction, now = Date.now(), options: { lan
  * one state write that records the new completion count. Returns what changed, including how many
  * completions were newly counted.
  */
-export async function claimTaskMood(now = Date.now()): Promise<{ mood: number; level: number; stage: StageNo; leveledTo: number | null; totalXp: number; applied: number } | null> {
+export async function claimTaskMood(now = Date.now(), expected?: number): Promise<{ mood: number; level: number; stage: StageNo; leveledTo: number | null; totalXp: number; applied: number } | null> {
   return serial(async () => {
     await recoverPendingHatchInner(now);
     for (let attempt = 0; attempt < STATE_COMMIT_ATTEMPTS; attempt++) {
@@ -1612,55 +1704,43 @@ export async function claimTaskMood(now = Date.now()): Promise<{ mood: number; l
       if (!read.ok) throw new StorageUnavailableError();
       const snap = read.snap;
       if (!snap.pet) return null;
+      expected ??= snap.pet.hatchedAt;
+      if (expected !== snap.pet.hatchedAt) return null;
       const d = snap.derived;
-      const nextState: PetState = {
-        ...snap.state,
-        satiety: d.satiety,
-        mood: d.mood,
-        clean: d.clean,
-        statsAt: now,
-        cooldown: { ...snap.state.cooldown },
-        lastVisitDate: dayStr(now),
-        knownCompletions: d.completedCount,
-        creditedOnce: [...d.onceCredits],
-        creditedRepeats: [...d.repeatCredits],
-        rev: snap.state.rev + 1
-      };
-      const committed = await commitState(nextState, snap.state.rev);
+      const nextState = settledState(snap, now);
+      const committed = await commitState(nextState, snap.state.rev, expected);
       if (committed === "unavailable") throw new StorageUnavailableError();
       if (committed === "conflict") continue;
-      const totalXp = Math.max(snap.pet.xpFloor, d.petXp + d.careXp);
-      const level = levelFromXp(totalXp);
-      return { mood: d.mood, level, stage: stageFromLevel(snap.pet.species, level), leveledTo: level > d.level ? level : null, totalXp, applied: d.pendingTasks };
+      const applied = d.pendingTasks + (snap.state.unheardTasks ?? 0);
+      return { mood: d.mood, level: d.level, stage: d.stage, leveledTo: null, totalXp: d.totalXp, applied };
     }
     // Another page kept winning the race: report failure so the caller keeps its pending completions.
     throw new StorageUnavailableError();
   });
 }
 
-/** Writes the new xpFloor / seenStage / evolvedAt after a level-up or an evolution finished. Returns the fresh pet. */
-export async function updatePet(patch: { xpFloor?: number; seenStage?: StageNo; evolvedAt?: Record<string, number> }, now = Date.now()): Promise<Pet | null> {
+/** An animation can finish after a handover. Never apply it to a different companion. */
+export async function updatePet(patch: { hatchedAt: number; seenStage: StageNo; evolvedAt: Record<string, number> }, now = Date.now()): Promise<Pet | null> {
   return serial(async () => {
     await recoverPendingHatchInner(now);
     const read = await readSnapshot(now);
     if (!read.ok) throw new StorageUnavailableError();
     const snap = read.snap;
-    if (!snap.pet) return null;
-    const forms = formCount(snap.pet.species);
+    if (!snap.pet || snap.pet.hatchedAt !== patch.hatchedAt) return null;
+    const forms = snap.derived.stage;
     const evolvedAt = { ...snap.pet.evolvedAt };
-    for (const [k, v] of Object.entries(patch.evolvedAt ?? {})) {
+    for (const [k, v] of Object.entries(patch.evolvedAt)) {
       const st = Number(k);
       if (Number.isInteger(st) && st >= 2 && st <= forms && (evolvedAt[k] === undefined || v < evolvedAt[k])) evolvedAt[k] = v;
     }
     const next: Pet = {
       ...snap.pet,
-      xpFloor: Math.max(snap.derived.legacyBase ? 0 : snap.pet.xpFloor, snap.derived.totalXp, patch.xpFloor ?? 0),
+      xpFloor: Math.max(snap.derived.legacyBase ? 0 : snap.pet.xpFloor, snap.state.bankedXp ?? 0),
       baseCompletions: snap.derived.baseCompletions,
-      seenStage: Math.min(forms, Math.max(snap.pet.seenStage, patch.seenStage ?? 1)) as StageNo,
+      seenStage: Math.min(forms, Math.max(snap.pet.seenStage, patch.seenStage)) as StageNo,
       evolvedAt
     };
-    await writePet(next);
-    return next;
+    return writeCurrentPet(next);
   });
 }
 

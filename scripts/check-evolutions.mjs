@@ -199,7 +199,7 @@ try {
       assert.equal(snap.derived.stage, 2);
       assert.equal(snap.pet.seenStage, 2);
       assert.deepEqual(Object.keys(snap.pet.evolvedAt), ["2"]);
-      await core.updatePet({ seenStage: 3, evolvedAt: { "3": NOW() } });
+      await core.updatePet({ hatchedAt: snap.pet.hatchedAt, seenStage: 3, evolvedAt: { "3": NOW() } });
       const after = (await core.readSnapshot(NOW(), "zh")).snap;
       assert.equal(after.pet.seenStage, 2);
       assert.deepEqual(Object.keys(after.pet.evolvedAt), ["2"], "an ignored form cannot write an evolution stamp");

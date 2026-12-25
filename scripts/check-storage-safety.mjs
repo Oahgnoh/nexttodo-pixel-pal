@@ -322,7 +322,8 @@ try {
     const afterClaim = store.get(core.STATE_KEY);
     assert.equal(afterClaim.rev, cared.rev + 1, "claiming task mood bumps rev");
     assert.deepEqual(afterClaim.care, cared.care, "claiming task mood keeps the ledger");
-    assert.equal(afterClaim.mood, Math.min(100, cared.mood + 3), "task mood still applies");
+    const elapsedDecay = core.DECAY_PER_HOUR.mood / 3600;
+    assert.equal(afterClaim.mood, Math.min(100, cared.mood - elapsedDecay + 3), "one second of decay and the full task bonus are saved");
 
     await core.hatchPet("aqua", "小水", NOW + 2000, "zh");
     assert.deepEqual(store.get(core.STATE_KEY).care, { day: "2026-06-15", counts: { feed: 0, play: 0, clean: 0 }, total: 0 }, "new pal starts with an empty ledger");
@@ -419,7 +420,111 @@ try {
     assert.deepEqual([d.pendingTasks, d.totalXp], [1, 20], "a new repetition pays even after the old record was deleted");
   }
 
-  console.log("Storage safety passed: failed reads refuse writes; interrupted hatches finish forward; care commits in one rev-checked state/v1 set with opId replay; legacy care/* reads and migrates; concurrent writers do not clobber each other; task XP credits survive unchecking, deletion and re-hatching without double payment.");
+  // Independent bundles have separate in-memory queues, just like the room and a panel.
+  const panel = await server.ssrLoadModule("/src/core.ts?panel");
+  {
+    seed();
+    await core.settleOnOpen(NOW, "zh");
+    const results = await Promise.all([core.performCare("feed", NOW), panel.performCare("play", NOW)]);
+    assert.ok(results.every(r => r.ok));
+    assert.deepEqual(store.get(core.STATE_KEY).care.counts, { feed: 1, play: 1, clean: 0 });
+    assert.equal((await core.readSnapshot(NOW)).snap.derived.totalXp, 10);
+
+    const old = seed();
+    tasks = Array.from({ length: 28 }, (_, i) => ({ id: `old${i}`, done_at: NOW, dropped: false }));
+    const original = nt.storage.set;
+    let swapped = false;
+    nt.storage.set = async (key, value) => {
+      await original(key, value);
+      if (!swapped && key === "met/sprout") {
+        swapped = true;
+        await panel.hatchPet("ember", "new", NOW + 1);
+      }
+    };
+    try {
+      assert.equal((await core.settleOnOpen(NOW)).ok, false, "a superseded snapshot is not shown");
+    } finally { nt.storage.set = original; }
+    assert.ok(swapped);
+    assert.equal(store.get(core.PET_KEY).species, "ember", "a delayed settle cannot restore the previous pet");
+    assert.equal(await core.updatePet({ hatchedAt: old.hatchedAt, seenStage: 2, evolvedAt: { 2: NOW } }), null);
+    assert.equal((await core.performCare("feed", NOW + 2, { hatchedAt: old.hatchedAt })).ok, false);
+    const fresh = (await core.readSnapshot(NOW + 2)).snap;
+    assert.deepEqual([fresh.pet.seenStage, fresh.derived.totalXp], [1, 0]);
+    assert.equal((await core.archiveGraduation(fresh)).newly, false, "no Lv.1 memory");
+    assert.ok(fresh.met.sprout && !fresh.dex.sprout && fresh.archive.length === 0);
+  }
+
+  // An old floor is a starting balance, not a debt that absorbs the next task and care action.
+  {
+    seed({ xpFloor: 30, baseCompletions: 8 });
+    store.get(core.STATE_KEY).knownCompletions = 11;
+    await core.settleOnOpen(NOW);
+    tasks = [{ id: "new", done_at: NOW + 1, dropped: false }];
+    assert.equal((await core.claimTaskMood(NOW + 1)).totalXp, 40);
+    assert.equal((await core.performCare("feed", NOW + 2)).xp, 45);
+    assert.equal((await core.settleOnOpen(NOW + 3)).snap.derived.totalXp, 45);
+    nt.context.task = "new";
+    tasks[0].done_at = null;
+    assert.equal((await core.readSnapshot(NOW + 4)).snap.derived.detailEligible, false);
+    tasks[0].id = nt.context.task = "unclaimed";
+    assert.equal((await core.readSnapshot(NOW + 4)).snap.derived.detailEligible, true);
+    delete nt.context.task;
+
+    seed();
+    tasks = [{ id: "once", done_at: NOW, dropped: false }];
+    failSet = k => k === core.STATE_KEY;
+    await core.settleOnOpen(NOW);
+    failSet = null;
+    assert.equal((await core.settleOnOpen(NOW)).snap.derived.totalXp, 10, "failed credit commit is not paid twice");
+  }
+
+  {
+    seed();
+    store.get(core.STATE_KEY).lastVisitDate = "2026-06-14";
+    tasks = Array.from({ length: 112 }, (_, i) => ({ id: String(i), done_at: NOW - 2 * 86400_000, dropped: false }));
+    const preview = await panel.readPanelSnapshot(NOW);
+    assert.equal(preview.snap.derived.totalXp, 1120, "existing historical catch-up is preserved");
+    assert.equal(store.get(core.STATE_KEY).lastVisitDate, "2026-06-14");
+    assert.equal(preview.snap.archive.length, 0);
+    const room = await core.settleOnOpen(NOW);
+    assert.deepEqual([room.missedDone, room.graduatedNow, room.snap.state.lastVisitDate], [112, "sprout", "2026-06-15"]);
+    const again = await core.settleOnOpen(NOW);
+    assert.deepEqual([again.missedDone, again.graduatedNow], [0, null]);
+
+    seed();
+    Object.assign(store.get(core.STATE_KEY), { satiety: 95, clean: 100, statsAt: NOW });
+    tasks = [{ id: "before-care", done_at: NOW, dropped: false }];
+    assert.equal((await panel.performCare("feed", NOW)).gain, 5);
+    assert.equal((await panel.performCare("clean", NOW)).gain, 0);
+    assert.equal((await core.settleOnOpen(NOW)).missedDone, 1, "panel care does not swallow task feedback");
+    assert.equal((await core.settleOnOpen(NOW)).missedDone, 0);
+
+    seed();
+    const hour = NOW + 3600_000;
+    const once = (await core.readSnapshot(hour)).snap.derived;
+    for (let i = 1; i <= 60; i++) await core.settleOnOpen(NOW + i * 60000);
+    const frequent = (await core.readSnapshot(hour)).snap.derived;
+    for (const stat of core.STAT_KEYS) assert.equal(frequent[stat], once[stat], stat + " independent of open frequency");
+  }
+
+  {
+    seed({ xpFloor: core.threshold(12) });
+    const { SPECIES } = await server.ssrLoadModule("/src/species.ts");
+    const long = SPECIES_IDS.filter(id => SPECIES[id].names.en[0].length > core.MAX_NAME_LEN);
+    assert.ok(long.length > 0);
+    for (const id of long) assert.ok(core.cleanName(SPECIES[id].names.en[0], id).ok);
+    const name = SPECIES[long[0]].names.en[0];
+    assert.equal(core.cleanName(name, "sprout").ok, false);
+    failSet = k => k === core.STATE_KEY;
+    await assert.rejects(() => core.hatchPet(long[0], name, NOW, "en"));
+    assert.equal((await core.readSnapshot(NOW)).ok, false, "read-only consumers never see a mixed hatch");
+    failSet = null;
+    const result = await core.settleOnOpen(NOW + 1, "zh");
+    assert.deepEqual([result.snap.pet.name, result.snap.derived.level], [name, 1]);
+    assert.ok(result.snap.dex.sprout && result.snap.met.sprout && result.snap.archive.length === 1);
+  }
+
+  console.log("Storage safety passed: recovery, independent writers, XP credits, visits, growth, decay and hatch names.");
 } finally {
   await server.close();
 }

@@ -24,15 +24,22 @@ async function draw() {
     return;
   }
   const pet = snap.pet;
+  if (!snap.derived.detailEligible) {
+    line.textContent = "";
+    line.hidden = true;
+    return;
+  }
   if (!pet) {
-    line.textContent = T.panel.detailHatch;
+    line.textContent = T.panel.notYet;
     line.hidden = false;
     return;
   }
   const after = snap.derived.totalXp + TASK_XP;
   const lv = levelFromXp(after);
-  if (lv >= MAX_LEVEL) {
+  if (snap.derived.level >= MAX_LEVEL) {
     line.textContent = fmt(T.panel.detailFull, { name: pet.name });
+  } else if (lv >= MAX_LEVEL) {
+    line.textContent = fmt(T.panel.detailGraduate, { name: pet.name });
   } else {
     // Tasks still needed AFTER this one to reach the next level (the +10 XP is already included).
     const need = Math.max(1, Math.ceil((threshold(lv + 1) - after) / TASK_XP));

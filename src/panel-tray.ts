@@ -1,7 +1,7 @@
 // The desktop tray panel: a small portrait, three 5-segment stats and one quick care button.
 import "./panel.css";
 import "./cartridge.css";
-import { MAX, MIN, STAT_KEYS, dayStr, performCare, readSnapshot, settleOnOpen, settledStats, statTier, type CareAction, type DayCare, type Pet, type Snapshot } from "./core";
+import { MAX, MIN, STAT_KEYS, dayStr, performCare, readPanelSnapshot, readSnapshot, settledStats, statTier, type CareAction, type DayCare, type Pet, type Snapshot } from "./core";
 import { scheduleCards } from "./cards";
 import { fmt, ui, type Lang } from "./i18n";
 import { actionLine, patLine, quickAction, statusSentence } from "./panel-kit";
@@ -121,9 +121,7 @@ function render() {
 async function load(first: boolean) {
   if (first) await preloadSprites();
   try {
-    // settleOnOpen also folds in any tasks completed since the last visit (+3 mood each),
-    // so opening the panel never swallows that mood bonus.
-    const result = await settleOnOpen(Date.now(), lang());
+    const result = await readPanelSnapshot(Date.now(), lang());
     if (!result.ok) {
       unavailable = true;
       render();
@@ -151,11 +149,12 @@ petBtn.addEventListener("click", () => {
 quickBtn.addEventListener("click", () => {
   const action = quickBtn.dataset.action as CareAction | "";
   if (!action || busy || !pet || unavailable) return;
+  const hatchedAt = pet.hatchedAt;
   busy = true;
   quickBtn.setAttribute("disabled", "");
   void (async () => {
     try {
-      const res = await performCare(action, Date.now(), { lang: lang() });
+      const res = await performCare(action, Date.now(), { lang: lang(), hatchedAt });
       if (!res.ok && res.reason === "storage_unavailable") {
         unavailable = true;
       } else {
@@ -166,7 +165,7 @@ quickBtn.addEventListener("click", () => {
         } else {
           apply(read.snap);
           scheduleCards();
-          if (res.ok && pet) {
+          if (res.ok && pet?.hatchedAt === hatchedAt) {
             override = { text: actionLine(pet.species, lang(), action), until: nowMs() + 2400 };
             window.clearTimeout(restoreTimer);
             restoreTimer = window.setTimeout(render, 2460);
@@ -191,7 +190,7 @@ function refreshClock() {
     void load(false);
     return;
   }
-  const settled = settledStats(snap.state, now);
+  const settled = settledStats(snap.state, now, snap.derived.pendingTasks);
   stats = { satiety: settled.satiety, mood: settled.mood, clean: settled.clean };
   render();
 }
