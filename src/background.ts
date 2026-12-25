@@ -1,6 +1,6 @@
 // Runs while NextTodo is open: keeps the daily reminder in order and answers the agent's two actions.
 import type { Json } from "@nexttodo/plugin";
-import { CARE_CARD, publishCardsNow, scheduleCards } from "./cards";
+import { publishCardsNow, scheduleCards } from "./cards";
 import { MAX_LEVEL, TASK_XP, formCount, nextEvolution, performCare, readSnapshot, recoverPendingHatch, threshold, type CareAction } from "./core";
 import { stageLabel, ui } from "./i18n";
 import { syncReminders } from "./reminders";
@@ -117,12 +117,4 @@ nt.on("task.completed", scheduleCards);
 nt.on("task.updated", scheduleCards);
 nt.on("task.deleted", scheduleCards);
 
-// A tap in the care widget runs the same care action as the page; the host redraws after this promise settles.
-nt.on("card.action", async (event) => {
-  if (event.card !== CARE_CARD) return;
-  const action = event.action;
-  if (action !== "feed" && action !== "play" && action !== "clean") return;
-  await performCare(action, Date.now(), { lang: lang() });
-  await publishCardsNow();
-});
 nt.on("card.refresh", () => publishCardsNow());

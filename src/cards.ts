@@ -1,55 +1,24 @@
-// Publishes the pal, care and growth cards that other plugins, the widgets and the agent can read.
+// Publishes the pal and growth cards that other plugins, the widgets and the agent can read.
 // Visible frames and the background both call scheduleCards() after anything that may change the save.
 import type { Card } from "@nexttodo/plugin";
 import { cardSprite } from "./card-sprites";
-import { MAX_LEVEL, careAvailability, formCount, graduatedCount, litCount, readSnapshot, threshold, type Snapshot } from "./core";
+import { MAX_LEVEL, formCount, graduatedCount, litCount, readSnapshot, threshold, type Snapshot } from "./core";
 import { fmt, stageLabel, ui, type Lang, type Ui } from "./i18n";
 import { SPECIES, SPECIES_IDS, type World } from "./species";
 
 /** Names other plugins write in <nt-plugin-card name="...">. */
 export const PET_CARD = "pet";
-export const CARE_CARD = "care";
 export const ARCHIVE_CARD = "archive";
+// Earlier versions published this card; send null once so hosts remove any existing copy.
+const RETIRED_CARE_CARD = "care";
 
 const TITLE_MAX = 20;
 // The host shares one 8 KB stylesheet between cards, so internal selectors stay short.
 const STATS = [
-  { key: "satiety", cls: "r", action: "feed" },
-  { key: "mood", cls: "s", action: "play" },
-  { key: "clean", cls: "t", action: "clean" }
+  { key: "satiety", cls: "r" },
+  { key: "mood", cls: "s" },
+  { key: "clean", cls: "t" }
 ] as const;
-
-// The home screen's 16×16 care glyphs, redrawn as crisp SVG pixels for widgets (cards can't run canvas).
-function pixelIcon(action: "feed" | "play" | "clean"): string {
-  const rects: string[] = [];
-  const R = (x: number, y: number, w: number, h: number, col: string) =>
-    rects.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`);
-  if (action === "feed") {
-    R(6, 3, 4, 1, "#3E5B33"); R(5, 4, 6, 1, "#3E5B33"); R(4, 5, 8, 1, "#3E5B33"); R(4, 6, 8, 5, "#3E5B33");
-    R(3, 7, 10, 2, "#5E9B4A"); R(4, 5, 8, 5, "#9EDB7A"); R(5, 6, 2, 1, "#D8F2BC"); R(7, 3, 2, 2, "#5E9B4A");
-    R(9, 4, 2, 1, "#7DC46B"); R(4, 10, 8, 1, "#4E8340");
-  } else if (action === "play") {
-    R(5, 4, 6, 1, "#3A3227"); R(4, 5, 8, 1, "#3A3227"); R(3, 6, 10, 4, "#3A3227"); R(4, 10, 8, 1, "#3A3227");
-    R(5, 11, 6, 1, "#3A3227"); R(4, 6, 8, 4, "#FFF6E2"); R(5, 5, 6, 1, "#FFF6E2"); R(5, 10, 6, 1, "#FFF6E2");
-    R(5, 6, 3, 2, "#3C86C6"); R(5, 8, 2, 2, "#3C86C6"); R(9, 8, 3, 2, "#E0708F");
-  } else {
-    const ring = (cx: number, cy: number, r: number, col: string) => {
-      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-        const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.sqrt(dx * dx + dy * dy);
-        if (d <= r && d > r - 1.1) R(x, y, 1, 1, col);
-      }
-    };
-    ring(6.5, 9, 4.5, "#4F93C5"); ring(6.5, 9, 4.5, "#BFE9FA"); R(4, 6, 2, 1, "#FFFFFF");
-    ring(12, 4.5, 2.6, "#4F93C5"); R(13, 3, 1, 1, "#FFFFFF"); R(3, 13, 2, 1, "#7FC3EA");
-  }
-  return `<svg viewBox="0 0 16 16" width="16" height="16">${rects.join("")}</svg>`;
-}
-
-const ICONS: Record<(typeof STATS)[number]["key"], string> = {
-  satiety: pixelIcon("feed"),
-  mood: pixelIcon("play"),
-  clean: pixelIcon("clean")
-};
 
 function worldName(world: World, T: Ui): string {
   if (world === "origin") return T.hatch.worldOrigin;
@@ -149,51 +118,6 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
   };
 }
 
-function careCard(snap: Snapshot, lang: Lang, now: number): Card | null {
-  const pet = snap.pet;
-  if (!pet) return null;
-  const T = ui(lang);
-  const d = snap.derived;
-  const world = worldName(SPECIES[pet.species].world, T);
-  const stageName = stageLabel(T, formCount(pet.species), d.stage);
-  const values = STATS.map((stat) => Math.round(d[stat.key]));
-  const avail = STATS.map((stat) => careAvailability(stat.action, snap.state.cooldown, d.today, now));
-  let lowest: number | null = null;
-  for (let i = 0; i < STATS.length; i++) {
-    if (avail[i].ok && values[i] < 100 && (lowest === null || values[i] < values[lowest])) lowest = i;
-  }
-  const full = values.every((value) => value >= 100);
-  const bubble = full ? T.cards.allWell : lowest === null ? T.cards.resting : T.cards.bubbles[STATS[lowest].key];
-  // Taps land in the background: data-action names the same care action the page and the agent use.
-  const actions = STATS.map((stat, i) => {
-    const label = escapeHtml(T.panel[stat.action]);
-    const note = avail[i].ok ? "" : ` · ${escapeHtml(avail[i].reason === "daily" ? T.cards.dailyDone : T.cards.cooling)}`;
-    const tap = avail[i].ok ? ` data-action="${stat.action}"` : "";
-    return (
-      `<span class="e ${stat.cls}${i === lowest ? " u" : ""}${avail[i].ok ? "" : " aa"}"${tap} ` +
-      `aria-label="${label} ${values[i]}${note}">` +
-      `<span class="o">${ICONS[stat.key]}<span class="v">${values[i]}</span></span></span>`
-    );
-  }).join("");
-  const allLabel = lowest === null
-    ? ` aria-label="${escapeHtml(STATS.map((stat, i) => `${T.panel[stat.action]} ${values[i]}`).join(", "))}"`
-    : "";
-  const html =
-    `<div class="w"><div class="x"><div class="a c lang-${lang}"${allLabel}>` +
-    `<div class="f"><span class="l">${escapeHtml(pet.name)}</span>` +
-    `<span class="g">${escapeHtml(bubble)}</span></div>` +
-    `<div class="m"><div class="q"><i class="y"></i>` +
-    `<img class="z" src="${cardSprite(pet.species, d.stage)}" alt="" width="54" height="54"></div></div>` +
-    `<div class="k">${actions}</div></div></div></div>`;
-
-  return {
-    title: clipTitle(`${T.cards.careTitle} · ${pet.name}`),
-    value: `Lv.${d.level}`,
-    text: `${world} · ${stageName}\n${STATS.map((stat, i) => `${T.home.stats[stat.key]} ${values[i]}`).join(" · ")}`,
-    html
-  };
-}
-
 function archiveCard(snap: Snapshot, lang: Lang): Card {
   const T = ui(lang);
   const lit = litCount(snap.met);
@@ -230,8 +154,8 @@ async function publish(): Promise<void> {
   const snap = read.snap;
   const wanted: Record<string, Card | null> = {
     [PET_CARD]: petCard(snap, lang),
-    [CARE_CARD]: careCard(snap, lang, now),
-    [ARCHIVE_CARD]: archiveCard(snap, lang)
+    [ARCHIVE_CARD]: archiveCard(snap, lang),
+    [RETIRED_CARE_CARD]: null
   };
   // Only send what differs from what is already published: the host counts cards among the 60 writes a minute,
   // and a data event also arrives for our own write.
