@@ -102,14 +102,14 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
     );
   }).join("");
   const html =
-    `<div class="pd-box"><div class="pd pd-pet lang-${lang}">` +
+    `<div class="pd-frame"><div class="pd-box"><div class="pd pd-pet lang-${lang}">` +
     `<div class="pd-top"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
     `<span class="pd-lv">Lv.${d.level}</span></div>` +
     `<div class="pd-stage"><div class="pd-art"><i class="pd-shadow"></i>` +
     `<img class="pd-pet-img" src="${cardSprite(pet.species, d.stage)}" alt="" width="74" height="74"></div></div>` +
     `<div class="pd-foot"><div class="pd-needs">${rows}</div>` +
     `<div class="pd-xr">${escapeHtml(xpLine)}</div></div>` +
-    `</div></div>`;
+    `</div></div></div>`;
 
   return {
     title: clipTitle(`${pet.name} · ${world}`),
@@ -151,12 +151,12 @@ function careCard(snap: Snapshot, lang: Lang, now: number): Card | null {
     ? ` aria-label="${escapeHtml(STATS.map((stat, i) => `${T.panel[stat.action]} ${values[i]}`).join(", "))}"`
     : "";
   const html =
-    `<div class="pd-box"><div class="pd pd-care lang-${lang}"${allLabel}>` +
+    `<div class="pd-frame"><div class="pd-box"><div class="pd pd-care lang-${lang}"${allLabel}>` +
     `<div class="pd-top"><span class="pd-name">${escapeHtml(pet.name)}</span>` +
     `<span class="pd-bubble">${escapeHtml(bubble)}</span></div>` +
     `<div class="pd-stage"><div class="pd-art"><i class="pd-shadow"></i>` +
     `<img class="pd-pet-img" src="${cardSprite(pet.species, d.stage)}" alt="" width="54" height="54"></div></div>` +
-    `<div class="pd-actions">${actions}</div></div></div>`;
+    `<div class="pd-actions">${actions}</div></div></div></div>`;
 
   return {
     title: clipTitle(`${T.cards.careTitle} · ${pet.name}`),
