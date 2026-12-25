@@ -131,10 +131,9 @@ function careCard(snap: Snapshot, lang: Lang, now: number): Card | null {
   const avail = STATS.map((stat) => careAvailability(stat.action, snap.state.cooldown, d.today, now));
   let lowest: number | null = null;
   for (let i = 0; i < STATS.length; i++) {
-    if (avail[i].ok && (lowest === null || values[i] < values[lowest])) lowest = i;
+    if (avail[i].ok && values[i] < 100 && (lowest === null || values[i] < values[lowest])) lowest = i;
   }
   const full = values.every((value) => value >= 100);
-  if (full) lowest = null;
   const bubble = full ? T.cards.allWell : lowest === null ? T.cards.resting : T.cards.bubbles[STATS[lowest].key];
   // Taps land in the background: data-action names the same care action the page and the agent use.
   const actions = STATS.map((stat, i) => {
@@ -216,42 +215,35 @@ async function publish(): Promise<void> {
 }
 
 let timer: number | undefined;
-let running: Promise<void> | null = null;
+let publishTail = Promise.resolve();
 let queued = false;
-
-async function publishSoon(): Promise<void> {
-  if (running) {
-    queued = true;
-    return running;
-  }
-  running = (async () => {
-    try {
-      await publish();
-    } catch {
-      // A card is only another view of the save; failing to publish it must not disturb care, tasks or the page.
-    }
-  })();
-  try {
-    await running;
-  } finally {
-    running = null;
-    if (queued) {
-      queued = false;
-      scheduleCards();
-    }
-  }
-}
 
 /** Coalesces bursts of changes (one task completion touches several keys) into one publish attempt. */
 export function scheduleCards(): void {
   if (timer !== undefined) return;
   timer = window.setTimeout(() => {
     timer = undefined;
-    void publishSoon();
+    void publishCardsNow();
   }, 300);
 }
 
 /** A widget tap or a midnight refresh is waited on by the host, so send the new cards before resolving. */
-export async function publishCardsNow(): Promise<void> {
-  await publishSoon();
+export function publishCardsNow(): Promise<void> {
+  if (timer !== undefined) {
+    window.clearTimeout(timer);
+    timer = undefined;
+  }
+  // Callers can share a queued read, but an in-flight snapshot may predate the tap.
+  if (!queued) {
+    queued = true;
+    publishTail = publishTail.then(async () => {
+      queued = false;
+      try {
+        await publish();
+      } catch {
+        // A failed card update must not block care or later refreshes.
+      }
+    });
+  }
+  return publishTail;
 }
