@@ -2,7 +2,7 @@
 // Visible frames and the background both call scheduleCards() after anything that may change the save.
 import type { Card } from "@nexttodo/plugin";
 import { cardSprite } from "./card-sprites";
-import { MAX_LEVEL, formCount, graduatedCount, litCount, readSnapshot, threshold, type Snapshot } from "./core";
+import { MAX_LEVEL, careAvailability, formCount, graduatedCount, litCount, readSnapshot, threshold, type Snapshot } from "./core";
 import { fmt, stageLabel, ui, type Lang, type Ui } from "./i18n";
 import { SPECIES, SPECIES_IDS, type World } from "./species";
 
@@ -120,7 +120,7 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
   };
 }
 
-function careCard(snap: Snapshot, lang: Lang): Card | null {
+function careCard(snap: Snapshot, lang: Lang, now: number): Card | null {
   const pet = snap.pet;
   if (!pet) return null;
   const T = ui(lang);
@@ -128,18 +128,22 @@ function careCard(snap: Snapshot, lang: Lang): Card | null {
   const world = worldName(SPECIES[pet.species].world, T);
   const stageName = stageLabel(T, formCount(pet.species), d.stage);
   const values = STATS.map((stat) => Math.round(d[stat.key]));
-  let lowest: number | null = 0;
-  for (let i = 1; i < STATS.length; i++) {
-    if (values[i] < values[lowest]) lowest = i;
+  const avail = STATS.map((stat) => careAvailability(stat.action, snap.state.cooldown, d.today, now));
+  let lowest: number | null = null;
+  for (let i = 0; i < STATS.length; i++) {
+    if (avail[i].ok && (lowest === null || values[i] < values[lowest])) lowest = i;
   }
-  if (values.every((value) => value >= 100)) lowest = null;
-  const bubble = lowest === null ? T.cards.allWell : T.cards.bubbles[STATS[lowest].key];
+  const full = values.every((value) => value >= 100);
+  if (full) lowest = null;
+  const bubble = full ? T.cards.allWell : lowest === null ? T.cards.resting : T.cards.bubbles[STATS[lowest].key];
   // Taps land in the background: data-action names the same care action the page and the agent use.
   const actions = STATS.map((stat, i) => {
     const label = escapeHtml(T.panel[stat.action]);
+    const note = avail[i].ok ? "" : ` · ${escapeHtml(avail[i].reason === "daily" ? T.cards.dailyDone : T.cards.cooling)}`;
+    const tap = avail[i].ok ? ` data-action="${stat.action}"` : "";
     return (
-      `<span class="pd-act ${stat.cls}${i === lowest ? " pd-pri" : ""}" data-action="${stat.action}" ` +
-      `aria-label="${label} ${values[i]}">` +
+      `<span class="pd-act ${stat.cls}${i === lowest ? " pd-pri" : ""}${avail[i].ok ? "" : " pd-cool"}"${tap} ` +
+      `aria-label="${label} ${values[i]}${note}">` +
       `<span class="pd-ico">${ICONS[stat.key]}<span class="pd-count">${values[i]}</span></span></span>`
     );
   }).join("");
@@ -191,13 +195,14 @@ function sameCard(was: Card | null, want: Card | null): boolean {
 async function publish(): Promise<void> {
   if (!nt.cards) return;
   const lang = nt.context.language;
-  const read = await readSnapshot(Date.now(), lang);
+  const now = Date.now();
+  const read = await readSnapshot(now, lang);
   // Keep whatever is published when the save can't be read; an empty card would be a lie, not a refresh.
   if (!read.ok) return;
   const snap = read.snap;
   const wanted: Record<string, Card | null> = {
     [PET_CARD]: petCard(snap, lang),
-    [CARE_CARD]: careCard(snap, lang),
+    [CARE_CARD]: careCard(snap, lang, now),
     [ARCHIVE_CARD]: archiveCard(snap, lang)
   };
   // Only send what differs from what is already published: the host counts cards among the 60 writes a minute,
