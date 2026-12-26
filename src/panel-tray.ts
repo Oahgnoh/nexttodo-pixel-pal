@@ -5,7 +5,6 @@ import { MAX, MIN, STAT_KEYS, dayStr, performCare, readPanelSnapshot, readSnapsh
 import { scheduleCards } from "./cards";
 import { fmt, ui, type Lang } from "./i18n";
 import { actionLine, patLine, quickAction, statusSentence } from "./panel-kit";
-import { SPECIES } from "./species";
 import { drawPortrait, preloadSprites } from "./sprites";
 
 const card = document.querySelector<HTMLElement>("#card")!;
@@ -139,8 +138,7 @@ async function load(first: boolean) {
 
 petBtn.addEventListener("click", () => {
   if (!pet || unavailable) return;
-  const lines = SPECIES[pet.species].lines[lang()];
-  override = { text: patLine(pet.species, lang()) || lines.pat[0], until: nowMs() + 2200 };
+  override = { text: patLine(pet.species, lang()), until: nowMs() + 2200 };
   render();
   window.clearTimeout(restoreTimer);
   restoreTimer = window.setTimeout(render, 2260);

@@ -1,5 +1,5 @@
 // Helpers the two compact panels share: which stat needs attention, what to say about it, which action to offer.
-import { CARE, CARE_ACTIONS, careAvailability, type CareAction, type DayCare } from "./core";
+import { careAvailability, type CareAction, type DayCare } from "./core";
 import type { Lang } from "./i18n";
 import { SPECIES, type Species } from "./species";
 
@@ -40,9 +40,3 @@ export function quickAction(cooldown: Record<CareAction, number>, today: DayCare
   }
   return null;
 }
-
-export function cooldownLeft(action: CareAction, cooldown: Record<CareAction, number>, now: number): number {
-  return Math.max(0, (cooldown[action] || 0) - now);
-}
-
-export { CARE, CARE_ACTIONS };

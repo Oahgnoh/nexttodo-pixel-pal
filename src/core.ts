@@ -198,11 +198,6 @@ export function dayStr(d: Date | number): string {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
 
-export function parseDay(day: string): Date {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-}
-
 function startOfDay(t: number): number {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
@@ -901,10 +896,6 @@ function stateValue(s: PetState): Record<string, Json> {
   return out;
 }
 
-export async function writeState(s: PetState): Promise<void> {
-  await nt.storage.set(STATE_KEY, stateValue(s));
-}
-
 type StateCommit = "ok" | "conflict" | "unavailable";
 
 // Same-origin frames can share a Web Lock. Opaque host frames still use identity/rev checks.
@@ -1009,10 +1000,6 @@ async function writeCurrentPet(p: Pet): Promise<Pet | null> {
   });
 }
 
-export async function writeCare(day: string, care: DayCare): Promise<void> {
-  await nt.storage.set(CARE_PREFIX + day, { feed: care.feed, play: care.play, clean: care.clean });
-}
-
 /** True when a companion of this species has ever graduated. */
 export function isGraduated(dex: Dex, species: Species): boolean {
   return typeof dex[species] === "number" && (dex[species] as number) > 0;
@@ -1089,44 +1076,6 @@ export async function archiveGraduation(snap: Snapshot, now = Date.now()): Promi
     await nt.storage.set(ARCHIVE_PREFIX + entry.id, { ...entry });
     const next = [...archive.filter((e) => e.id !== entry.id), entry].sort((a, b) => a.graduatedAt - b.graduatedAt);
     return { archive: next, newly: true };
-  });
-}
-
-/**
- * Refreshes a companion's archive row at re-hatch / world switch so the memory reflects the
- * LAST interaction, not the graduation moment. Only max-level (graduated) companions are
- * remembered — this preserves the "graduates only" rule: a pet swapped out before graduation
- * still leaves no record. Idempotent on `id` (hatchedAt): updates an existing row in place,
- * or inserts one as a fallback if graduation-time archiving never happened.
- * `world` is derived from the species (not the current setting), so a world switch cannot
- * mislabel the outgoing companion.
- */
-export async function archiveLatest(snap: Snapshot, now = Date.now()): Promise<{ archive: PetArchive; changed: boolean }> {
-  return serial(async () => {
-    const pet = snap.pet;
-    if (!pet) return { archive: snap.archive, changed: false };
-    const d = snap.derived;
-    if (d.level < MAX_LEVEL) return { archive: snap.archive, changed: false };
-
-    const read = await readArchive();
-    if (read.unavailable) throw new StorageUnavailableError();
-    const archive = read.archive;
-    const stats = {
-      name: pet.name,
-      nameMode: pet.nameMode,
-      world: SPECIES[pet.species].world,
-      tasksDone: Math.max(0, d.completedCount - d.baseCompletions),
-      days: d.days,
-      careTotal: d.careTotal
-    };
-    const idx = archive.findIndex((e) => e.id === pet.hatchedAt);
-    const entry: ArchiveEntry = idx >= 0
-      ? { ...archive[idx], ...stats }
-      : { id: pet.hatchedAt, species: pet.species, graduatedAt: now, ...stats };
-    await nt.storage.set(ARCHIVE_PREFIX + entry.id, { ...entry });
-    const next = idx >= 0 ? archive.map((e, i) => (i === idx ? entry : e)) : [...archive, entry];
-    next.sort((a, b) => a.graduatedAt - b.graduatedAt);
-    return { archive: next, changed: true };
   });
 }
 
@@ -1482,7 +1431,7 @@ function parsePending(raw: unknown): PendingHatch | null {
   return { at: num(o.at, 0), pet, state, previous, careKeys };
 }
 
-/** The archive row a departing companion leaves when the new one is welcomed. Mirrors archiveLatest:
+/** The archive row a departing companion leaves when the new one is welcomed:
  *  only Lv.12 companions are remembered, and an existing row is refreshed with the last stats. */
 function archiveEntryForDeparting(snap: Snapshot, now: number): ArchiveEntry | null {
   const pet = snap.pet;
@@ -1794,8 +1743,4 @@ export async function updatePet(patch: { hatchedAt: number; seenStage: StageNo; 
 /** Status word tier for a stat: 0 = 70+, 1 = 40–69, 2 = 20–39. */
 export function statTier(v: number): 0 | 1 | 2 {
   return v >= 70 ? 0 : v >= 40 ? 1 : 2;
-}
-
-export function speciesColor(species: Species): string {
-  return SPECIES[species].color;
 }
