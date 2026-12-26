@@ -43,8 +43,10 @@ try {
 
       assert.deepEqual(rows.map((row) => row.lv), [1, 5, 12], `${id} ${lang}: one milestone per real level, never two at Lv.12`);
       assert.equal(new Set(rows.map((row) => row.lv)).size, rows.length, `${id} ${lang}: no duplicate levels`);
+      assert.deepEqual(rows.map((row) => row.kind), key === "" ? ["meeting", "dex", "graduate"] : ["meeting", "evolve", "graduate"], `${id} ${lang}: each milestone has its own icon kind`);
       assert.deepEqual(rows[0], {
         lv: 1,
+        kind: "meeting",
         title: t.journeyStart,
         desc: fmt(t.journeyStartDesc, { world: hatch[worldKeys[SPECIES[id].world]] })
       });

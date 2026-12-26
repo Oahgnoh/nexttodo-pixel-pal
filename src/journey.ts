@@ -8,12 +8,14 @@ export interface JourneyStop {
   lv: number;
   title: string;
   desc: string;
+  /** The kind of moment this is, independent of its translated title. */
+  kind: "meeting" | "evolve" | "dex" | "graduate";
 }
 
 export function buildJourney(sp: Species, lang: Lang, worldLabel: string): JourneyStop[] {
   const t = ui(lang).home;
   const rows: JourneyStop[] = [
-    { lv: 1, title: t.journeyStart, desc: fmt(t.journeyStartDesc, { world: worldLabel }) }
+    { lv: 1, kind: "meeting", title: t.journeyStart, desc: fmt(t.journeyStartDesc, { world: worldLabel }) }
   ];
   const evo = evolutionLevels(sp);
   for (const lv of evo) {
@@ -21,23 +23,25 @@ export function buildJourney(sp: Species, lang: Lang, worldLabel: string): Journ
     const stage = (evo.filter((at) => at <= lv).length + 1) as StageNo;
     rows.push({
       lv,
+      kind: "evolve",
       title: fmt(t.journeyEvolve, { name: speciesName(sp, stage, lang) }),
       desc: lv === MET_LEVEL ? t.journeyEvolveMetDesc : t.journeyEvolveDesc
     });
   }
   // A species that evolves at Lv.5 gets no separate "lit" row: its evolution explains both changes.
   if (!evo.includes(MET_LEVEL) && MET_LEVEL < MAX_LEVEL) {
-    rows.push({ lv: MET_LEVEL, title: t.journeyLit, desc: t.journeyLitDesc });
+    rows.push({ lv: MET_LEVEL, kind: "dex", title: t.journeyLit, desc: t.journeyLitDesc });
   }
   if (evo.includes(MAX_LEVEL)) {
     // Reaching Lv.12 unlocks the final form and earns the gold frame in the same moment: one milestone.
     rows.push({
       lv: MAX_LEVEL,
+      kind: "graduate",
       title: fmt(t.journeyFinale, { name: speciesName(sp, formCount(sp), lang) }),
       desc: t.journeyFinaleDesc
     });
   } else {
-    rows.push({ lv: MAX_LEVEL, title: t.codexGrad, desc: t.journeyGradDesc });
+    rows.push({ lv: MAX_LEVEL, kind: "graduate", title: t.codexGrad, desc: t.journeyGradDesc });
   }
   rows.sort((a, b) => a.lv - b.lv);
   return rows;

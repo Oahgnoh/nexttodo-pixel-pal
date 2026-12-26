@@ -2030,6 +2030,17 @@ function setArchTab(tab: "current" | "dex" | "history") {
 }
 
 /** Renders the species' real evolution timeline, with shared events kept on one milestone. */
+const LIT_DEX_GLYPH = [
+  '<svg viewBox="0 0 24 24" class="journey-glyph--dex" aria-hidden="true">',
+  '  <g transform="translate(-1.5 .9)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter">',
+  '    <path d="M10.5 7.4C8.4 5.8 5.8 5.2 2.8 5.7V18c2.9-.5 5.5 0 7.7 1.5V7.4Z"/>',
+  '    <path d="M10.5 7.4c2.1-1.6 4.7-2.2 7.7-1.7V18c-3-.5-5.6 0-7.7 1.5V7.4Z"/>',
+  '    <path d="M10.5 7.4v12.1M5.2 9.7c1.1 0 2 .2 2.9.6M5.2 12.4c1.1 0 2 .2 2.9.6"/>',
+  '  </g>',
+  '  <path fill="currentColor" d="M20.2 1.3l.83 2.37 2.37.83-2.37.83-.83 2.37-.83-2.37-2.37-.83 2.37-.83.83-2.37Z"/>',
+  '</svg>'
+].join("");
+
 function renderJourney(sp: Species): void {
   const rows = buildJourney(sp, lang, worldName(SPECIES[sp].world));
   let nextMarked = false;
@@ -2042,7 +2053,16 @@ function renderJourney(sp: Species): void {
     const node = document.createElement("span");
     node.className = "journey-node";
     node.setAttribute("aria-hidden", "true");
-    node.textContent = done ? "✓" : row.lv === MAX_LEVEL ? "★" : "·";
+    node.dataset.kind = row.kind;
+    if (row.kind === "dex") {
+      // Lighting the Dex is its own reward: keep the little lit book even once complete.
+      const glyph = document.createElement("span");
+      glyph.className = "journey-glyph";
+      glyph.innerHTML = LIT_DEX_GLYPH;
+      node.append(glyph);
+    } else {
+      node.textContent = done ? "✓" : row.lv === MAX_LEVEL ? "★" : "·";
+    }
     const copy = document.createElement("div");
     copy.className = "journey-copy";
     const title = document.createElement("strong");

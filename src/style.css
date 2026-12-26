@@ -2628,13 +2628,21 @@ button.codexItem:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* Archive: the current pal reads as one framed summary card. */
-#paneCurrent .arch-hero {
-  margin: 4px var(--nt-card-margin) 0;
-  padding: calc(var(--pd-space) * 0.85);
+/* Archive: the summary, growth forms and growth journey share one surface. */
+#paneCurrent .arch-hero,
+#paneCurrent .journey-card {
   border-radius: var(--pd-radius);
   background: var(--nt-surface-container);
   box-shadow: var(--nt-card-edge), 2px 2px 0 color-mix(in srgb, var(--nt-text) 10%, transparent);
+}
+
+#paneCurrent .arch-hero {
+  margin: 4px var(--nt-card-margin) 0;
+  padding: calc(var(--pd-space) * 0.85);
+}
+
+#paneCurrent .journey-card {
+  margin-inline: var(--nt-card-margin);
 }
 
 #paneCurrent #archName {
@@ -2689,6 +2697,19 @@ button.codexItem:focus-visible {
 .journey-step.next .journey-node {
   background: var(--nt-primary);
   color: var(--nt-on-primary);
+}
+
+.journey-glyph {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.journey-glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .journey-copy {
