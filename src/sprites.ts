@@ -13,9 +13,11 @@ import { ROCO_FAMILIES, ROCO_SPRITES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
 import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
+import { ECHOSHORE_FAMILIES, ECHOSHORE_SPRITES } from "./echoshore-sprites";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
 import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
 import { drawWindloomBackdrop, preloadWindloomBackdrop } from "./windloom-backdrop-runtime";
+import { drawEchoshoreBackdrop, preloadEchoshoreBackdrop } from "./echoshore-backdrop";
 import { drawPokemonMeadow } from "./pokemon-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
@@ -98,6 +100,10 @@ export const PAL: Record<Species, Pal> = {
   thread: { base: "#6E8CB8", shade: "#4A6796", outline: "#1C2A42", belly: "#F4E9C9", cheek: "#E7A39C" },
   kite: { base: "#F1B24F", shade: "#CF7C3C", outline: "#3A222F", belly: "#FFEFBF", cheek: "#E98972" },
   fleece: { base: "#8FCABD", shade: "#5FA8A1", outline: "#1B3738", belly: "#F7EBCF", cheek: "#EAA59C" },
+  // Echoshore world: tide-listening hare, shell drummer and shorebird singer.
+  tidelilt: { base: "#208F98", shade: "#22617A", outline: "#292340", belly: "#A9F2D5", cheek: "#F78873" },
+  conchord: { base: "#CE4553", shade: "#873455", outline: "#292340", belly: "#FFBC76", cheek: "#C17A68" },
+  cantara: { base: "#6875CC", shade: "#44468C", outline: "#292340", belly: "#FFF5D9", cheek: "#E56A41" },
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -154,6 +160,9 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
     const frame = JOJO_SPRITES[fam]["1"];
     if (frame) list.push([fam, "1", frame]);
   }
+  for (const fam of ECHOSHORE_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, ECHOSHORE_SPRITES[fam][st]]);
+  }
   return list;
 }
 
@@ -203,6 +212,7 @@ export function preloadSprites(): Promise<void> {
   jobs.push(preloadRocoBackdrop());
   jobs.push(preloadJojoBackdrop());
   jobs.push(preloadWindloomBackdrop());
+  jobs.push(preloadEchoshoreBackdrop());
   pokeReady = Promise.all(jobs).then(() => undefined);
   return pokeReady;
 }
@@ -828,6 +838,9 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   if (world === "windloom" && drawWindloomBackdrop(ctx, part, t)) return;
   // JOJO companions bring the Golden Wind canal; plates and FX layers run on the shared stage clock.
   if (world === "jojo" && drawJojoBackdrop(ctx, part, t)) return;
+  // Echoshore is shipped as six complete 160×100 plates; draw the ready plate and
+  // fall through to the familiar meadow only if an unusually early paint wins the race.
+  if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part)) return;
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
   if (world === "roco" && drawRocoBackdrop(ctx, part, t)) return;
   // Poke World keeps the original meadow, now with its own layered hills, craft and ambient life.

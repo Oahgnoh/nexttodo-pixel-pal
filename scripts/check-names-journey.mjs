@@ -12,7 +12,7 @@ const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
 try {
   const core = await server.ssrLoadModule("/src/core.ts");
   const { SPECIES, SPECIES_IDS, speciesName } = await server.ssrLoadModule("/src/species.ts");
-  const { fmt, ui } = await server.ssrLoadModule("/src/i18n.ts");
+  const { fmt, ui, worldName } = await server.ssrLoadModule("/src/i18n.ts");
   const { buildJourney } = await server.ssrLoadModule("/src/journey.ts");
 
   // Every species, in both languages: generated names follow the displayed form and language.
@@ -26,14 +26,15 @@ try {
     }
   }
 
-  const worldKeys = { origin: "worldOrigin", rainlamp: "worldRainlamp", windloom: "worldWindloom", pokemon: "worldPokemon", roco: "worldRoco", jojo: "worldJojo" };
+  const worldKeys = { origin: "worldOrigin", rainlamp: "worldRainlamp", windloom: "worldWindloom", echoshore: "worldEchoshore", pokemon: "worldPokemon", roco: "worldRoco", jojo: "worldJojo" };
   for (const lang of ["zh", "en"]) {
     const t = ui(lang).home;
     const hatch = ui(lang).hatch;
+    assert.equal(worldName("echoshore", hatch), lang === "zh" ? "回音屿" : "Echoshore");
     const counts = { none: 0, once: 0, twice: 0 };
     for (const id of SPECIES_IDS) {
       const evo = core.evolutionLevels(id);
-      const rows = buildJourney(id, lang, hatch[worldKeys[SPECIES[id].world]]);
+      const rows = buildJourney(id, lang, worldName(SPECIES[id].world, hatch));
       const canonical = (stage) => speciesName(id, stage, lang);
       const key = evo.join(",");
       assert.ok(["", "5", "5,12"].includes(key), `${id} is covered by a known timeline`);
@@ -71,7 +72,7 @@ try {
         assert.notEqual(rows[2].desc, t.journeyGradDesc);
       }
     }
-    assert.deepEqual(counts, { none: 10, once: 4, twice: 32 }, `all 46 species were checked in ${lang}`);
+    assert.deepEqual(counts, { none: 10, once: 4, twice: 35 }, `all 49 species were checked in ${lang}`);
   }
   assert.equal(ui("zh").home.journeyLit, "点亮图鉴");
   assert.equal(ui("en").home.journeyLit, "Light the Dex");
@@ -187,7 +188,7 @@ try {
   assert.deepEqual([snap.pet.name, snap.pet.nameMode], ["大耳帽兜", "default"], "old pending hatch localises after recovery");
   assert.equal((await core.readSnapshot(NOW + 1, "en")).snap.pet.name, "Big-Ear Bonnet");
 
-  console.log("Names and Growth journey passed: 46 species × 2 languages; 10/4/32 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
+  console.log("Names and Growth journey passed: 49 species × 2 languages; 10/4/35 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
 } finally {
   await server.close();
 }

@@ -12,7 +12,7 @@ for (const [, zh, en] of tags) {
   if (!twoGlyph.has(zh) && !zh.split("+").every((part) => [...part].length === 1)) problems.push(`"${zh}" is not one or two Chinese attribute glyphs`);
   if (!en.split("+").every((part) => /^[A-Za-z0-9-]+$/.test(part))) problems.push(`"${en}" is not one or two compact English attribute words`);
 }
-if (tags.length < 22) problems.push(`only found ${tags.length} species tags — the check needs updating`);
+if (tags.length !== 49) problems.push(`expected 49 species tags, found ${tags.length}`);
 
 if (problems.length) {
   console.error("Species attribute check failed:\n - " + problems.join("\n - "));

@@ -1286,6 +1286,7 @@ function worldShortTag(w: World): string {
   if (w === "origin") return T.hatch.worldShortOrigin;
   if (w === "rainlamp") return T.hatch.worldShortRainlamp;
   if (w === "windloom") return T.hatch.worldShortWindloom;
+  if (w === "echoshore") return T.hatch.worldShortEchoshore;
   if (w === "roco") return T.hatch.worldShortRoco;
   if (w === "jojo") return T.hatch.worldShortJojo;
   return T.hatch.worldShortPokemon;
@@ -1314,7 +1315,7 @@ function artImage(sp: Species, size: number): HTMLImageElement {
   return img;
 }
 
-/** The compact current-world card opens the full six-world picker in a host dialog. */
+/** The compact current-world card opens the full seven-world picker in a host dialog. */
 function renderWorldButton() {
   const w = S.settings.world;
   const name = worldName(w, T.hatch);

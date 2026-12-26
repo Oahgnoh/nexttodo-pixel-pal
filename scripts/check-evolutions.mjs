@@ -11,24 +11,29 @@ const server = await createServer({ configFile: false, root, server: { middlewar
 
 try {
   const core = await server.ssrLoadModule("/src/core.ts");
-  const { SPECIES, SPECIES_IDS } = await server.ssrLoadModule("/src/species.ts");
+  const { SPECIES, SPECIES_IDS, WORLD_COVERS, speciesIdsForWorld } = await server.ssrLoadModule("/src/species.ts");
   const { stageLabel, ui } = await server.ssrLoadModule("/src/i18n.ts");
   const levels = (species) => [...core.evolutionLevels(species)];
   const T = ui("zh");
   const E = ui("en");
 
-  // All earlier companions keep their exact original timeline and names.
+  // Keep the old roster in order, inserting Echoshore between Windloom and the guest worlds.
+  const legacyOriginals = ["sprout", "ember", "aqua", "dew", "lamp", "parasol", "thread", "kite", "fleece"];
+  const echoshore = ["tidelilt", "conchord", "cantara"];
+  const legacyGuests = [
+    "bulba", "char", "squirtle", "pika", "chiko", "cynda", "toto", "tree", "torc", "mudk", "turt", "chimp", "pipl",
+    "miao", "spark", "bubbl", "shell", "sheep", "mushroom", "snowbird", "stoneliz", "boulder"
+  ];
   const newcomers = ["abu", "demonding", "dimo"];
   const newRoco = ["guarddog", "unicorn", "snowbunny", "latt"];
   const twoStage = ["guarddog", "unicorn", "latt"];
   const jojo = ["jonathan", "joseph", "jotaro", "josuke", "giorno", "jolyne", "johnny", "gappy"];
   const singleForm = ["abu", "dimo", ...jojo];
-  const legacy = SPECIES_IDS.filter((id) => !newcomers.includes(id) && !newRoco.includes(id) && !jojo.includes(id));
-  assert.equal(SPECIES_IDS.length, 46);
-  assert.equal(legacy.length, 31);
-  assert.deepEqual(SPECIES_IDS.slice(-15, -12), newcomers, "Abu, Demon Ding and Dimo keep their place after the existing roster");
-  assert.deepEqual(SPECIES_IDS.slice(-12, -8), newRoco, "Guard Hound, Little Unicorn, Big-Ear Bonnet and Latt join Roco World before JOJO");
-  assert.deepEqual(SPECIES_IDS.slice(-8), jojo, "the eight JOJO companions keep story-arc order");
+  assert.equal(SPECIES_IDS.length, 49);
+  assert.deepEqual(SPECIES_IDS, [...legacyOriginals, ...echoshore, ...legacyGuests, ...newcomers, ...newRoco, ...jojo], "the 31 legacy IDs, later Roco additions and JOJO story arcs keep their order");
+  assert.deepEqual(speciesIdsForWorld("echoshore"), echoshore, "Echoshore hatch order");
+  assert.deepEqual(WORLD_COVERS.echoshore, echoshore, "Echoshore cover order");
+  for (const id of echoshore) assert.equal(SPECIES[id].world, "echoshore", `${id} belongs to Echoshore`);
   for (const id of jojo) {
     assert.deepEqual(levels(id), [], `${id} has no evolution levels`);
     assert.equal(core.formCount(id), 1, `${id} has one form`);
@@ -38,7 +43,7 @@ try {
       assert.deepEqual([care.level, care.stage, care.evolvedTo], [12, 1, null], `${id} graduates without evolving`);
     });
   }
-  for (const id of legacy) {
+  for (const id of [...legacyOriginals, ...legacyGuests, ...echoshore]) {
     assert.deepEqual(levels(id), [5, 12], `${id} timeline`);
     assert.equal(core.formCount(id), 3, `${id} forms`);
     for (const lv of [1, 4, 5, 11, 12]) assert.equal(core.stageFromLevel(id, lv), lv >= 12 ? 3 : lv >= 5 ? 2 : 1, `${id} Lv.${lv}`);
@@ -206,7 +211,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 46 companions; 31 legacy timelines unchanged; Guard Hound, Little Unicorn and Latt evolve once at Lv.5; Big-Ear Bonnet evolves at Lv.5 and Lv.12; Abu, Dimo and the eight JOJO companions stay in one form; Demon Ding evolves once at Lv.5; 0/1/2-evolution timelines and saves checked.");
+  console.log("Evolution rules passed: 49 companions; 31 legacy timelines unchanged; the three Echoshore pals and Big-Ear Bonnet evolve at Lv.5 and Lv.12; Guard Hound, Little Unicorn, Latt and Demon Ding evolve once at Lv.5; Abu, Dimo and the eight JOJO companions stay in one form; 0/1/2-evolution timelines and saves checked.");
 } finally {
   await server.close();
 }

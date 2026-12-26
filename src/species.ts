@@ -6,19 +6,21 @@ import { POKEMON4_FAMILIES } from "./pokemon4-sprites";
 import { ROCO_FAMILIES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES } from "./windloom-sprites";
+import { ECHOSHORE_FAMILIES } from "./echoshore-sprites";
 import { JOJO_FAMILIES } from "./jojo-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
 /** Hatch worlds. The four Poke families share one world since v2.21.0; older saves map through normalizeWorld(). */
-export type World = "origin" | "rainlamp" | "windloom" | "pokemon" | "roco" | "jojo";
+export type World = "origin" | "rainlamp" | "windloom" | "echoshore" | "pokemon" | "roco" | "jojo";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type JojoId = (typeof JOJO_FAMILIES)[number];
 export type RainId = (typeof RAINLAMP_FAMILIES)[number];
 export type WindloomId = (typeof WINDLOOM_FAMILIES)[number];
+export type EchoshoreId = (typeof ECHOSHORE_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId;
+export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId | EchoshoreId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -56,13 +58,14 @@ export interface SpeciesInfo {
 }
 
 // Original world packs always come before third-party packs.
-export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "pokemon", "roco", "jojo"];
+export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "echoshore", "pokemon", "roco", "jojo"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...ECHOSHORE_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
   windloom: [...WINDLOOM_FAMILIES],
+  echoshore: [...ECHOSHORE_FAMILIES],
   pokemon: [...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES],
   roco: [...ROCO_FAMILIES],
   jojo: [...JOJO_FAMILIES]
@@ -74,6 +77,7 @@ export const WORLD_COVERS: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
   windloom: [...WINDLOOM_FAMILIES],
+  echoshore: [...ECHOSHORE_FAMILIES],
   pokemon: ["bulba", "char", "squirtle"],
   roco: ["miao", "spark", "bubbl"],
   jojo: ["jonathan", "joseph", "jotaro"]
@@ -90,12 +94,13 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (ROCO_FAMILIES as readonly string[]).includes(sp) ||
     (JOJO_FAMILIES as readonly string[]).includes(sp) ||
     (RAINLAMP_FAMILIES as readonly string[]).includes(sp) ||
-    (WINDLOOM_FAMILIES as readonly string[]).includes(sp)
+    (WINDLOOM_FAMILIES as readonly string[]).includes(sp) ||
+    (ECHOSHORE_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "pokemon" || v === "roco" || v === "jojo";
+  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "echoshore" || v === "pokemon" || v === "roco" || v === "jojo";
 }
 
 /** v2.20 and earlier stored four separate Poke worlds. All map to the merged Poke World on read. */
@@ -1804,6 +1809,195 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     }
   },
   // <<< Windloom residents
+
+  // >>> Echoshore residents
+  tidelilt: {
+    id: "tidelilt",
+    world: "echoshore",
+    color: "#208F98",
+    tag: { zh: "听", en: "Listener" },
+    names: { zh: ["听听", "浪耳兔", "回潮兔"], en: ["Pipkin", "Surflop", "Tidelilt"] },
+    intro: { zh: "它把左耳贴在沙上，右耳留给你。听到熟悉的脚步，卷起的尾巴就会悄悄松一圈。", en: "One ear on the sand, one for you. When it hears a familiar step, its tail unwinds a little." },
+    lines: {
+      zh: {
+        greet: ["听到啦。是你鞋底那颗小石子。"],
+        pat: ["这边耳朵也要，轻轻的。"],
+        dream: ["沙子在说梦话……嘘……"],
+        lift: ["咦，海怎么一下子远了？"],
+        drop: ["落地了。让我听听地底下。"],
+        eat: ["嚼一口，耳朵就抖一下。"],
+        play: ["你走几步，我闭上眼猜猜。"],
+        clean: ["耳尖的盐都洗掉啦，好轻！"],
+        hungry: ["咕噜……这回不是浪。"],
+        bored: ["我听到好远的船了。想听近一点的你。"],
+        dirty: ["沙粒钻进耳朵，走一步响一下。"],
+        evolve: ["尾巴卷起来啦！你听，里面藏着一阵潮。", "耳朵长长了，听得见拱门那一边啦。"],
+        level: ["又认出一种脚步声！"],
+        dizzy: ["左耳、右耳……哪边是岸？"],
+        ok: ["我在听呢。慢慢说。"],
+        max: ["整座岛的声音我都认得了。还是最喜欢你回来的那几步。"],
+        time: {
+          dawn: ["第一波潮刚退，脚印还很浅。"],
+          morning: ["风从左边来。靠我右边坐吧。"],
+          afternoon: ["耳朵晒得暖烘烘的，借你靠一会儿。"],
+          dusk: ["夕阳落下去的时候，浪声也变轻了。"],
+          twilight: ["石拱那头还有人走路，听见没？"],
+          night: ["留一只耳朵醒着，等你说晚安。"]
+        }
+      },
+      en: {
+        greet: ["There it is. That little pebble in your shoe."],
+        pat: ["The other ear too, please. Softly."],
+        dream: ["The sand is talking in its sleep… shh…"],
+        lift: ["Oh! How did the sea get so far away?"],
+        drop: ["Back on the ground. Listen underneath."],
+        eat: ["One twitch of the ears with every bite."],
+        play: ["Take a few steps. I’ll guess with my eyes shut."],
+        clean: ["The salt is off my ears. They feel so light!"],
+        hungry: ["Rumble… that one wasn’t the sea."],
+        bored: ["I can hear the faraway boats. I’d rather hear you up close."],
+        dirty: ["There’s a grain of sand ticking in my ear."],
+        evolve: ["My tail curled! There’s a whole tide in it.", "My ears can hear the far side of the arch now."],
+        level: ["Another footstep I know by heart!"],
+        dizzy: ["Left ear, right ear… which way is shore?"],
+        ok: ["I’m listening. Take your time."],
+        max: ["I know every sound on the island. My favourite is still those last few steps home."],
+        time: {
+          dawn: ["The first tide just went out. The tracks are barely there."],
+          morning: ["Wind from the left. Sit on my right."],
+          afternoon: ["My ears are sun-warm. Lean on one for a while."],
+          dusk: ["The waves soften as the sun goes down."],
+          twilight: ["Someone’s walking beyond the arch. Hear that?"],
+          night: ["I’ll keep one ear awake for your goodnight."]
+        }
+      }
+    }
+  },
+  conchord: {
+    id: "conchord",
+    world: "echoshore",
+    color: "#E76647",
+    tag: { zh: "叩", en: "Drummer" },
+    names: { zh: ["叩叩", "旋壳蟹", "鸣螺蟹"], en: ["Knokki", "Whorlkin", "Conchord"] },
+    intro: { zh: "总是慢半拍，原来是在等你先敲。它把两个人的节奏藏在螺纹最深的地方。", en: "It waits half a beat for you to go first. Your shared rhythm lives deep in the spiral of its shell." },
+    lines: {
+      zh: {
+        greet: ["叩、叩。第三下轮到你。"],
+        pat: ["壳顶这儿，声音最圆。"],
+        dream: ["一、二……空一拍……"],
+        lift: ["等一下，我得把小螯收好！"],
+        drop: ["咚！这一下真齐。"],
+        eat: ["咔嚓。脆的最合拍。"],
+        play: ["你敲一下，我回两下，来！"],
+        clean: ["壳口擦亮了，试个音。叮！"],
+        hungry: ["肚子先敲起来了……"],
+        bored: ["独奏太久了，来合一小段？"],
+        dirty: ["壳缝卡着沙，声音哑了。"],
+        evolve: ["螺纹多了一圈，敲起来更响了！", "这只螯举起来，整个浅滩都听得见。"],
+        level: ["又稳稳接住一拍。"],
+        dizzy: ["拍子转反啦！等一等我。"],
+        ok: ["今天的节奏，你定。"],
+        max: ["整首都会敲啦。最后空一拍，留给你。"],
+        time: {
+          dawn: ["轻点敲，小石头还在睡。"],
+          morning: ["我捡了两片贝壳，试试哪片更响。"],
+          afternoon: ["热沙子烫脚，横着走快一点！"],
+          dusk: ["敲三下，把晚霞叫过来。"],
+          twilight: ["天暗了，跟着我的拍子走。"],
+          night: ["今晚不敲了。螯给你牵着。"]
+        }
+      },
+      en: {
+        greet: ["Knock, knock. The third one is yours."],
+        pat: ["Right on top. That’s the roundest sound."],
+        dream: ["One, two… and a rest…"],
+        lift: ["Hang on, let me tuck my claws in!"],
+        drop: ["Thump! Right on the beat."],
+        eat: ["Crunch. Crispy food keeps perfect time."],
+        play: ["You tap once, I tap twice. Ready?"],
+        clean: ["A clean shell calls for a sound check. Ting!"],
+        hungry: ["My tummy started the beat without me…"],
+        bored: ["That was a long solo. Duet?"],
+        dirty: ["Grit in the grooves. My shell sounds hoarse."],
+        evolve: ["One more turn in my shell. Hear how it rings!", "With this claw up, the whole beach can hear us."],
+        level: ["Caught another beat."],
+        dizzy: ["The beat’s going backwards! Wait for me."],
+        ok: ["You set the tempo today."],
+        max: ["I know the whole rhythm now. I left the last beat for you."],
+        time: {
+          dawn: ["Soft taps. The pebbles are asleep."],
+          morning: ["Two shells washed up. Which one rings louder?"],
+          afternoon: ["Hot sand! A little faster sideways!"],
+          dusk: ["Three knocks for the evening sky."],
+          twilight: ["It’s getting dark. Walk to my beat."],
+          night: ["No more drumming tonight. Hold my claw."]
+        }
+      }
+    }
+  },
+  cantara: {
+    id: "cantara",
+    world: "echoshore",
+    color: "#6875CC",
+    tag: { zh: "应", en: "Singer" },
+    names: { zh: ["小啾", "踏汐鸟", "长歌鹭"], en: ["Peepip", "Stepwhistle", "Cantara"] },
+    intro: { zh: "它沿水线量脚步，走三步就回头。要是你没跟上，它就把最后一个音唱得很长。", en: "Every third step along the tide line, it looks back. If you fall behind, it holds the last note until you catch up." },
+    lines: {
+      zh: {
+        greet: ["啾——你也会吹口哨吗？"],
+        pat: ["顺着羽毛，往风吹的方向。"],
+        dream: ["再唱最后一声……呼……"],
+        lift: ["这么高，已经看得见下一片沙洲了！"],
+        drop: ["双脚落地，正好两个音。"],
+        eat: ["先吃饱，才有气把长音唱完。"],
+        play: ["追着白浪跑，谁先碰到水谁唱！"],
+        clean: ["羽毛分开了，风又能穿过去了。"],
+        hungry: ["有点饿，尾音飞不远了。"],
+        bored: ["我回头三次了，你怎么还不来呀？"],
+        dirty: ["翅尖湿沙太沉，抬不起来了。"],
+        evolve: ["腿长了一截，能走到更深的水里了！", "这次不用换气，就能唱到对岸。"],
+        level: ["又能多唱一小节啦！"],
+        dizzy: ["两条水线……我该跟哪条？"],
+        ok: ["慢点走，我跟你同一步。"],
+        max: ["石拱把我的歌送了回来。这一遍，换我陪你走。"],
+        time: {
+          dawn: ["早呀！第一声送给你。"],
+          morning: ["浅滩刚露出来，跟我去踩水吧。"],
+          afternoon: ["翅膀底下有一小片阴凉，够我们俩。"],
+          dusk: ["太阳快碰到水了，来得及再唱一段。"],
+          twilight: ["看，我的翅尖也变成蓝紫色了。"],
+          night: ["今晚用气声，别吵醒小螃蟹。"]
+        }
+      },
+      en: {
+        greet: ["Peeep! Can you whistle too?"],
+        pat: ["With the feathers, the way the wind goes."],
+        dream: ["Just one more note… zzz…"],
+        lift: ["Up here I can see the next sandbar!"],
+        drop: ["Two feet down. Two notes."],
+        eat: ["A full belly helps me hold the long note."],
+        play: ["Chase the foam! First one wet has to sing!"],
+        clean: ["My feathers are free. The breeze slips through again."],
+        hungry: ["Hungry. My last note won’t carry."],
+        bored: ["I’ve looked back three times. Coming?"],
+        dirty: ["Wet sand is weighing my wing down."],
+        evolve: ["Longer legs! I can wade deeper now.", "All the way across the water in one breath."],
+        level: ["Another phrase in one breath!"],
+        dizzy: ["Two shorelines… which one do I follow?"],
+        ok: ["Walk slowly. I’ll match your step."],
+        max: ["The arch sent my song back. This time I’ll walk beside you."],
+        time: {
+          dawn: ["Morning! My first note is yours."],
+          morning: ["The flats just surfaced. Come wading!"],
+          afternoon: ["A little shade under my wing. Just enough for two."],
+          dusk: ["The sun almost touched the water. Time for one more phrase."],
+          twilight: ["Look, the tips of my wings match the violet sky."],
+          night: ["A whisper tonight. Let the little crab sleep."]
+        }
+      }
+    }
+  },
+  // <<< Echoshore residents
 
   // >>> Roco World additional residents (v2.20.0): shell / sheep / mushroom families
   shell: {

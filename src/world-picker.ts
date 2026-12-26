@@ -18,6 +18,7 @@ const tags = {
   origin: T.hatch.worldTagOrigin,
   rainlamp: T.hatch.worldTagRainlamp,
   windloom: T.hatch.worldTagWindloom,
+  echoshore: T.hatch.worldTagEchoshore,
   pokemon: T.hatch.worldTagPokemon,
   roco: T.hatch.worldTagRoco,
   jojo: T.hatch.worldTagJojo
@@ -93,7 +94,7 @@ async function choose(world: World) {
 }
 
 worldList.append(
-  group(T.hatch.worldGroupOriginal, ["origin", "rainlamp", "windloom"]),
+  group(T.hatch.worldGroupOriginal, ["origin", "rainlamp", "windloom", "echoshore"]),
   group(T.hatch.worldGroupGuest, ["pokemon", "roco", "jojo"])
 );
 const options = Array.from(worldList.querySelectorAll<HTMLButtonElement>(".world-opt"));

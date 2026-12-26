@@ -3,8 +3,8 @@
 import type { Card } from "@nexttodo/plugin";
 import { cardSprite } from "./card-sprites";
 import { MAX_LEVEL, formCount, graduatedCount, litCount, readSnapshot, threshold, type Snapshot } from "./core";
-import { fmt, stageLabel, ui, type Lang, type Ui } from "./i18n";
-import { SPECIES, SPECIES_IDS, type World } from "./species";
+import { fmt, stageLabel, ui, worldName, type Lang, type Ui } from "./i18n";
+import { SPECIES, SPECIES_IDS } from "./species";
 
 /** Names other plugins write in <nt-plugin-card name="...">. */
 export const PET_CARD = "pet";
@@ -19,15 +19,6 @@ const STATS = [
   { key: "mood", cls: "s" },
   { key: "clean", cls: "t" }
 ] as const;
-
-function worldName(world: World, T: Ui): string {
-  if (world === "origin") return T.hatch.worldOrigin;
-  if (world === "rainlamp") return T.hatch.worldRainlamp;
-  if (world === "windloom") return T.hatch.worldWindloom;
-  if (world === "pokemon") return T.hatch.worldPokemon;
-  if (world === "roco") return T.hatch.worldRoco;
-  return T.hatch.worldJojo;
-}
 
 /** Card titles are one line of at most 20 characters; the host refuses anything longer. */
 function clipTitle(text: string): string {
@@ -61,7 +52,7 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
   if (!pet) return null;
   const T = ui(lang);
   const d = snap.derived;
-  const world = worldName(SPECIES[pet.species].world, T);
+  const world = worldName(SPECIES[pet.species].world, T.hatch);
   const stageName = stageLabel(T, formCount(pet.species), d.stage);
   const { xpLine, progress } = xpParts(snap, T);
   const pct = Math.round(progress * 100);
