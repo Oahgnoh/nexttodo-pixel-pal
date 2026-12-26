@@ -51,7 +51,7 @@ import {
   type Snapshot
 } from "./core";
 import { scheduleCards } from "./cards";
-import { fmt, stageLabel, ui, type Lang } from "./i18n";
+import { fmt, stageLabel, ui, worldName, type Lang } from "./i18n";
 import { buildJourney } from "./journey";
 import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
@@ -123,18 +123,10 @@ const pdKind = $("#pdKind");
 const pdKindText = $("#pdKindText");
 const pdIntro = $("#pdIntro");
 const hatchPetFoot = $("#hatchPetFoot");
-const hatchLegal = $("#hatchLegal");
 const nameInput = $<HTMLInputElement>("#nameInput");
 const nameErr = $("#nameErr");
 const hatchBtn = $<HTMLButtonElement>("#hatchBtn");
 const hatchLabel = $("#hatchLabel");
-const sheetLayer = $("#sheetLayer");
-const sheetScrim = $("#sheetScrim");
-const worldSheet = $<HTMLElement>("#worldSheet");
-const sheetGrab = $("#sheetGrab");
-const sheetScroll = $("#sheetScroll");
-const sheetTitle = $("#sheetTitle");
-const sheetList = $("#sheetList");
 
 const stage = $<HTMLCanvasElement>("#stage");
 const ctx = stage.getContext("2d")!;
@@ -450,7 +442,6 @@ function enterStorageDown() {
       S.doneTimer = 0;
     }
     stopLoop();
-    closeWorldSheet(false);
     dropModalBack();
     setHidden(confirmOverlay, true);
     setHidden(gradOverlay, true);
@@ -1291,28 +1282,6 @@ function updateHUD(now: number) {
 
 /* ---------------------------------------------------- hatching & view flow */
 
-/** The six hatch worlds in two editorial groups: our own three, then the three guest worlds. */
-const ORIGINAL_WORLDS: World[] = ["origin", "rainlamp", "windloom"];
-const GUEST_WORLDS: World[] = ["pokemon", "roco", "jojo"];
-
-function worldName(w: World): string {
-  if (w === "origin") return T.hatch.worldOrigin;
-  if (w === "rainlamp") return T.hatch.worldRainlamp;
-  if (w === "windloom") return T.hatch.worldWindloom;
-  if (w === "roco") return T.hatch.worldRoco;
-  if (w === "jojo") return T.hatch.worldJojo;
-  return T.hatch.worldPokemon;
-}
-
-function worldTag(w: World): string {
-  if (w === "origin") return T.hatch.worldTagOrigin;
-  if (w === "rainlamp") return T.hatch.worldTagRainlamp;
-  if (w === "windloom") return T.hatch.worldTagWindloom;
-  if (w === "roco") return T.hatch.worldTagRoco;
-  if (w === "jojo") return T.hatch.worldTagJojo;
-  return T.hatch.worldTagPokemon;
-}
-
 function worldShortTag(w: World): string {
   if (w === "origin") return T.hatch.worldShortOrigin;
   if (w === "rainlamp") return T.hatch.worldShortRainlamp;
@@ -1345,223 +1314,65 @@ function artImage(sp: Species, size: number): HTMLImageElement {
   return img;
 }
 
-function coverStrip(w: World, avClass: "wt-av" | "wo-av", size: number): HTMLSpanElement {
-  const strip = document.createElement("span");
-  strip.className = avClass === "wt-av" ? "wt-covers" : "wo-covers";
-  for (const sp of WORLD_COVERS[w]) {
-    const av = document.createElement("span");
-    av.className = avClass;
-    av.style.setProperty("--c", SPECIES[sp].color);
-    av.append(artImage(sp, size));
-    strip.append(av);
-  }
-  return strip;
-}
-
-let worldSheetOpen = false;
-let sheetReturnFocus: HTMLElement | null = null;
-let sheetPrevOverflow: string | null = null;
-type SheetDrag = {
-  pointerId: number;
-  startY: number;
-  startTop: number;
-  y: number;
-  top: number;
-  lastY: number;
-  lastT: number;
-  velocity: number;
-};
-let sheetDrag: SheetDrag | null = null;
-
-/** The compact current-world card opens the full six-world picker as a bottom sheet. */
+/** The compact current-world card opens the full six-world picker in a host dialog. */
 function renderWorldButton() {
   const w = S.settings.world;
-  const name = worldName(w);
+  const name = worldName(w, T.hatch);
   const count = fmt(T.hatch.worldCount, { n: speciesIdsForWorld(w).length });
-  worldCover.replaceChildren(...coverStrip(w, "wt-av", 28).childNodes);
+  worldCover.replaceChildren(...WORLD_COVERS[w].map((sp) => {
+    const avatar = document.createElement("span");
+    avatar.className = "wt-av";
+    avatar.style.setProperty("--c", SPECIES[sp].color);
+    avatar.append(artImage(sp, 28));
+    return avatar;
+  }));
   worldNameEl.textContent = name;
   worldCount.textContent = count;
   worldDesc.textContent = worldShortTag(w);
   worldOpen.setAttribute("aria-label", fmt(T.hatch.worldAria, { name, count, action: T.hatch.switchLabel }));
 }
 
-function drawWorldOption(w: World): HTMLButtonElement {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "world-opt";
-  btn.dataset.world = w;
-  btn.setAttribute("role", "radio");
-  const on = w === S.settings.world;
-  btn.setAttribute("aria-checked", String(on));
-  btn.tabIndex = on ? 0 : -1;
+let worldDialogOpen = false;
 
-  const copy = document.createElement("span");
-  copy.className = "wo-copy";
-  const line = document.createElement("span");
-  line.className = "wo-line";
-  const name = document.createElement("span");
-  name.className = "wo-name";
-  name.textContent = worldName(w);
-  const count = document.createElement("span");
-  count.className = "wo-count";
-  count.textContent = fmt(T.hatch.worldCount, { n: speciesIdsForWorld(w).length });
-  line.append(name, count);
-  const desc = document.createElement("span");
-  desc.className = "wo-desc";
-  desc.textContent = worldTag(w);
-  copy.append(line, desc);
-
-  const radio = document.createElement("span");
-  radio.className = "wo-radio";
-  radio.setAttribute("aria-hidden", "true");
-  radio.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.3 6.2 2.4 2.4 5-5"/></svg>';
-
-  btn.append(coverStrip(w, "wo-av", 27), copy, radio);
-  return btn;
+function canPickWorld() {
+  return S.view === "hatch" && !S.hatching && !S.storageDown;
 }
 
-function renderWorldSheet() {
-  const block = (label: string, worlds: World[]): DocumentFragment => {
-    const frag = document.createDocumentFragment();
-    const head = document.createElement("div");
-    head.className = "sheet-group-head";
-    const text = document.createElement("span");
-    text.textContent = label;
-    const rule = document.createElement("span");
-    rule.className = "rule";
-    rule.setAttribute("aria-hidden", "true");
-    const num = document.createElement("span");
-    num.className = "num";
-    num.textContent = String(worlds.length).padStart(2, "0");
-    head.append(text, rule, num);
-    frag.append(head, ...worlds.map(drawWorldOption));
-    return frag;
-  };
-  sheetList.replaceChildren(
-    block(T.hatch.worldGroupOriginal, ORIGINAL_WORLDS),
-    block(T.hatch.worldGroupGuest, GUEST_WORLDS)
-  );
-}
-
-function openWorldSheet() {
-  if (S.hatching || worldSheetOpen) return;
-  const active = document.activeElement;
-  sheetReturnFocus = active instanceof HTMLElement && active !== document.body ? active : worldOpen;
-  renderWorldSheet();
-  setHidden(sheetLayer, false);
-  sheetScroll.scrollTop = 0;
-  worldSheet.style.transform = "";
-  worldSheetOpen = true;
+async function openWorldDialog() {
+  if (worldDialogOpen || !canPickWorld()) return;
+  worldDialogOpen = true;
+  hatchBtn.disabled = true;
   worldOpen.setAttribute("aria-expanded", "true");
-  sheetPrevOverflow = document.body.style.overflow;
-  document.body.style.overflow = "hidden";
-  pushModalBack(() => closeWorldSheet(), T.hatch.worldLabel);
-  window.requestAnimationFrame(() => {
-    if (!worldSheetOpen) return;
-    (sheetList.querySelector<HTMLElement>('.world-opt[aria-checked="true"]') ?? sheetList.querySelector<HTMLElement>(".world-opt"))?.focus({ preventScroll: true });
-  });
-}
-
-function closeWorldSheet(restoreFocus = true) {
-  if (!worldSheetOpen) return;
-  if (sheetDrag) {
-    try {
-      sheetGrab.releasePointerCapture(sheetDrag.pointerId);
-    } catch {
-      /* pointer already released */
+  let focusTarget: HTMLElement = worldOpen;
+  try {
+    // Reuse the already loaded, cached pixel portraits rather than bundling the sprites again in the dialog.
+    const result = await nt.ui.dialog("world-picker", {
+      title: T.hatch.worldLabel,
+      args: { world: S.settings.world, covers: Object.fromEntries(WORLDS.map((w) => [w, WORLD_COVERS[w].map(hatchArt)])) }
+    });
+    const world = WORLDS.find((w) => w === result);
+    if (!world || !canPickWorld()) return;
+    if (world !== S.settings.world) {
+      // Only a confirmed result updates the hatch-time setting, not the current companion.
+      const next = { ...S.settings, world };
+      await saveSettings(next);
+      if (!canPickWorld()) return;
+      S.settings = next;
+      S.hatchSpecies = null;
+      S.nameTouched = false;
+      renderHatch();
     }
-    sheetDrag = null;
-  }
-  worldSheet.classList.remove("dragging");
-  worldSheet.style.transform = "";
-  worldSheetOpen = false;
-  setHidden(sheetLayer, true);
-  worldOpen.setAttribute("aria-expanded", "false");
-  if (sheetPrevOverflow !== null) {
-    document.body.style.overflow = sheetPrevOverflow;
-    sheetPrevOverflow = null;
-  }
-  dropModalBack();
-  if (restoreFocus) {
-    const target = sheetReturnFocus && sheetReturnFocus.isConnected ? sheetReturnFocus : worldOpen;
-    target.focus({ preventScroll: true });
-  }
-  sheetReturnFocus = null;
-}
-
-/** The handle drags the sheet with the finger; a short flick or a clear pull down dismisses it. */
-function startSheetDrag(e: PointerEvent) {
-  if (!worldSheetOpen || S.hatching || (e.pointerType === "mouse" && e.button !== 0)) return;
-  const rect = worldSheet.getBoundingClientRect();
-  sheetDrag = {
-    pointerId: e.pointerId,
-    startY: e.clientY,
-    startTop: rect.top,
-    y: e.clientY,
-    top: rect.top,
-    lastY: e.clientY,
-    lastT: e.timeStamp,
-    velocity: 0
-  };
-  worldSheet.classList.add("dragging");
-  try {
-    sheetGrab.setPointerCapture(e.pointerId);
+    focusTarget = petGrid.querySelector<HTMLElement>('.pet-card[aria-checked="true"]') ?? worldOpen;
   } catch {
-    /* capture is best-effort; pointer moves still reach the handle */
-  }
-  e.preventDefault();
-}
-
-function moveSheetDrag(e: PointerEvent) {
-  if (!sheetDrag || sheetDrag.pointerId !== e.pointerId) return;
-  const drag = sheetDrag;
-  drag.top = Math.max(drag.startTop, drag.startTop + e.clientY - drag.startY);
-  const elapsed = e.timeStamp - drag.lastT;
-  if (elapsed > 0) {
-    drag.velocity = (e.clientY - drag.lastY) / elapsed;
-    drag.lastY = e.clientY;
-    drag.lastT = e.timeStamp;
-  }
-  drag.y = e.clientY;
-  worldSheet.style.transform = `translateY(${Math.round(drag.top - drag.startTop)}px)`;
-}
-
-function endSheetDrag(e: PointerEvent) {
-  if (!sheetDrag || sheetDrag.pointerId !== e.pointerId) return;
-  const drag = sheetDrag;
-  sheetDrag = null;
-  worldSheet.classList.remove("dragging");
-  try {
-    sheetGrab.releasePointerCapture(e.pointerId);
-  } catch {
-    /* pointer already released */
-  }
-  const travel = drag.top - drag.startTop;
-  // A finger held still before lifting is not a flick, even if the last movement was fast.
-  if (e.timeStamp - drag.lastT > 80) drag.velocity = 0;
-  if (e.type === "pointerup" && (travel > Math.max(96, window.innerHeight * 0.24) || (travel > 12 && drag.velocity > 0.6))) {
-    worldSheet.style.transform = "";
-    closeWorldSheet();
-    return;
-  }
-  worldSheet.style.transform = "";
-}
-
-/** Choosing a world persists it as the hatch-time setting; the current companion is never moved. */
-function selectPack(w: World) {
-  if (S.hatching || w === S.settings.world) return;
-  const prev = S.settings;
-  S.settings = { ...prev, world: w };
-  S.hatchSpecies = null;
-  S.nameTouched = false;
-  void saveSettings(S.settings).catch(() => {
-    S.settings = prev;
-    S.hatchSpecies = null;
-    S.nameTouched = false;
     toast(T.notice.saveFailed);
-    renderHatch();
-  });
-  renderHatch();
+  } finally {
+    worldDialogOpen = false;
+    worldOpen.setAttribute("aria-expanded", "false");
+    if (canPickWorld()) {
+      refreshHatchLabel();
+      focusTarget.focus({ preventScroll: true });
+    }
+  }
 }
 
 /** A thin companion card: first-meeting portrait, name and element only. Later forms stay in the dex. */
@@ -1617,7 +1428,7 @@ function refreshHatchLabel() {
   }
   const name = nameInput.value.trim() || SPECIES[S.hatchSpecies].names[lang][0];
   hatchLabel.textContent = S.hatching ? T.hatch.hatching : fmt(T.hatch.confirm, { name });
-  hatchBtn.disabled = S.hatching;
+  hatchBtn.disabled = S.hatching || worldDialogOpen;
 }
 
 function setNameError(text: string) {
@@ -1696,15 +1507,11 @@ function renderHatch() {
   nameInput.setAttribute("aria-label", T.hatch.nameLabel);
   nameInput.title = T.hatch.nameLabel;
   hatchPetFoot.textContent = T.hatch.petFoot;
-  hatchLegal.textContent = T.legal.notice;
-  sheetTitle.textContent = T.hatch.worldLabel;
   renderWorldButton();
   renderPetChooser();
-  if (worldSheetOpen) renderWorldSheet();
 }
 
 function showHatch() {
-  closeWorldSheet(false);
   S.view = "hatch";
   window.scrollTo(0, 0);
   renderHatch();
@@ -1905,7 +1712,7 @@ async function renderDex() {
     group.className = "codex-group";
     const title = document.createElement("div");
     title.className = "codex-group-title";
-    title.textContent = worldName(w);
+    title.textContent = worldName(w, T.hatch);
     const grid = document.createElement("div");
     grid.className = "codex";
 
@@ -2054,7 +1861,7 @@ const GRADUATE_GLYPH = [
 ].join("");
 
 function renderJourney(sp: Species): void {
-  const rows = buildJourney(sp, lang, worldName(SPECIES[sp].world));
+  const rows = buildJourney(sp, lang, worldName(SPECIES[sp].world, T.hatch));
   let nextMarked = false;
   const nodes = rows.map((row) => {
     const done = S.level >= row.lv;
@@ -2163,7 +1970,7 @@ async function renderHistory() {
     name.textContent = e.nameMode === "default" ? remembered[remembered.length - 1] : e.name;
     const sub = document.createElement("div");
     sub.className = "hi-sub";
-    const wLabel = worldName(SPECIES[e.species].world);
+    const wLabel = worldName(SPECIES[e.species].world, T.hatch);
     sub.textContent = speciesName(e.species, last, lang) + " · " + fmt(T.home.historyWorld, { name: wLabel });
     const date = document.createElement("div");
     date.className = "hi-date";
@@ -2424,7 +2231,7 @@ function nameError(): string {
 }
 
 async function onHatchClick() {
-  if (S.hatching) return;
+  if (S.hatching || worldDialogOpen) return;
   if (!S.hatchSpecies) return;
   const sp = S.hatchSpecies;
   // A blank field simply keeps the companion's own name.
@@ -2516,36 +2323,7 @@ petGrid.addEventListener("keydown", (e) => {
   next.focus();
 });
 
-worldOpen.addEventListener("click", openWorldSheet);
-sheetGrab.addEventListener("pointerdown", startSheetDrag);
-sheetGrab.addEventListener("pointermove", moveSheetDrag);
-sheetGrab.addEventListener("pointerup", endSheetDrag);
-sheetGrab.addEventListener("pointercancel", endSheetDrag);
-sheetScrim.addEventListener("click", () => closeWorldSheet());
-sheetList.addEventListener("click", (e) => {
-  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".world-opt");
-  if (!btn || S.hatching) return;
-  selectPack(btn.dataset.world as World);
-  closeWorldSheet(false);
-  const selected = petGrid.querySelector<HTMLElement>('.pet-card[aria-checked="true"]');
-  (selected ?? worldOpen).focus({ preventScroll: true });
-});
-// The world sheet is a radio group too: arrows move and choose in place.
-sheetList.addEventListener("keydown", (e) => {
-  const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-  if (!step || S.hatching) return;
-  const btns = Array.from(sheetList.querySelectorAll<HTMLElement>(".world-opt"));
-  if (!btns.length) return;
-  e.preventDefault();
-  const cur = btns.findIndex((b) => b.dataset.world === S.settings.world);
-  const next = btns[(cur + step + btns.length) % btns.length];
-  const w = next.dataset.world as World;
-  selectPack(w);
-  window.requestAnimationFrame(() => {
-    sheetList.querySelector<HTMLElement>(`.world-opt[data-world="${w}"]`)?.focus({ preventScroll: true });
-  });
-});
-worldSheet.addEventListener("keydown", (e) => trapFocus(e, worldSheet));
+worldOpen.addEventListener("click", () => void openWorldDialog());
 
 /* ---------------------------------------------------------- task feedback */
 
@@ -2905,10 +2683,7 @@ dexOverlay.addEventListener("click", (e) => {
 // Esc closes whichever overlay is open, and focus returns to the control that opened it.
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.isComposing) return;
-  if (worldSheetOpen) {
-    e.preventDefault();
-    closeWorldSheet();
-  } else if (!dexOverlay.hidden) {
+  if (!dexOverlay.hidden) {
     e.preventDefault();
     hideDexModal(true);
   } else if (!gradOverlay.hidden) {

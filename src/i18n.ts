@@ -1,5 +1,6 @@
 /** All interface text in Chinese and English. */
 import type { StageNo } from "./core";
+import type { World } from "./species";
 
 export type Lang = "zh" | "en";
 
@@ -444,6 +445,15 @@ const EN: typeof ZH = {
 };
 
 export type Ui = typeof ZH;
+
+export function worldName(w: World, t: Ui["hatch"]): string {
+  if (w === "origin") return t.worldOrigin;
+  if (w === "rainlamp") return t.worldRainlamp;
+  if (w === "windloom") return t.worldWindloom;
+  if (w === "roco") return t.worldRoco;
+  if (w === "jojo") return t.worldJojo;
+  return t.worldPokemon;
+}
 
 export function ui(lang: Lang): Ui {
   return lang === "en" ? EN : ZH;

@@ -10,7 +10,7 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.42.14",
+  "version": "2.42.15",
   "api": "1.7",
   "categories": [
     "tool"
@@ -60,6 +60,12 @@
       "id": "detail-pet",
       "at": "detail",
       "file": "panel-detail.html"
+    }
+  ],
+  "dialogs": [
+    {
+      "id": "world-picker",
+      "file": "world-picker.html"
     }
   ],
   "settings": "settings.html",
