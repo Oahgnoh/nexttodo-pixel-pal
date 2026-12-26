@@ -140,6 +140,7 @@ const bubbleEl = $("#bubble");
 const floatsEl = $("#floats");
 const srStatus = $("#srStatus");
 const titleEl = $("#title");
+const levelChip = $("#levelChip");
 const xpBar = $("#xpBar");
 const xpValue = $("#xpValue");
 const xpHint = $("#xpHint");
@@ -194,6 +195,8 @@ const paneHistory = $("#paneHistory");
 const historyLabel = $("#historyLabel");
 const historyHint = $("#historyHint");
 const historyList = $("#historyList");
+const journeyTitle = $("#journeyTitle");
+const journeyList = $("#journeyList");
 const newPalBtn = $<HTMLButtonElement>("#newPalBtn");
 const newPalHint = $("#newPalHint");
 const confirmOverlay = $("#newPalOverlay");
@@ -1231,7 +1234,8 @@ function updateHUD(now: number) {
   }
 
   const stageName = stageLabel(T, formCount(pet.species), S.stage);
-  setText(titleEl, `${pet.name} · Lv.${S.level} · ${stageName}`);
+  setText(titleEl, pet.name);
+  setText(levelChip, `${T.home.level.replace("{lv}", String(S.level))} · ${stageName}`);
 
   const t0 = threshold(S.level);
   const t1 = S.level >= MAX_LEVEL ? t0 + 1 : threshold(S.level + 1);
@@ -1253,7 +1257,7 @@ function updateHUD(now: number) {
     const tier = statTier(v);
     setSegs(row.seg, clamp(Math.round(v / 10), 0, 10));
     row.seg.classList.toggle("low", tier === 2);
-    setText(row.word, T.home.words[row.k][tier]);
+    setText(row.word, String(Math.round(v)));
   }
 
   const evolving = S.anim?.type === "evolve";
@@ -1812,6 +1816,7 @@ async function renderArchive() {
   archName.textContent = pet.name;
   const forms = formCount(sp);
   archLevel.textContent = `Lv.${S.level} · ${stageLabel(T, forms, S.stage)}`;
+  renderJourney(sp);
 
   dexLabel.textContent = T.home.dex;
   const items: HTMLElement[] = [];
@@ -2022,6 +2027,60 @@ function setArchTab(tab: "current" | "dex" | "history") {
   if (tab === "history") void renderHistory();
 }
 
+/** The real evolution timeline for this species, with graduation at Lv.12 for every form count. */
+function renderJourney(sp: Species): void {
+  const rows: { lv: number; title: string; desc: string }[] = [
+    {
+      lv: 1,
+      title: T.home.journeyStart,
+      desc: fmt(T.home.journeyStartDesc, { world: worldName(SPECIES[sp].world) })
+    }
+  ];
+  const evo = evolutionLevels(sp);
+  let litAtMet = false;
+  for (const lv of evo) {
+    if (lv >= MAX_LEVEL) continue;
+    const stage = evo.filter((at) => at <= lv).length + 1;
+    rows.push({
+      lv,
+      title: fmt(T.home.journeyEvolve, { name: speciesName(sp, stage as Stage, lang) }),
+      desc: T.home.journeyEvolveDesc
+    });
+    if (lv === MET_LEVEL) litAtMet = true;
+  }
+  if (!litAtMet && MET_LEVEL < MAX_LEVEL) {
+    rows.push({ lv: MET_LEVEL, title: T.home.codexMet, desc: T.home.journeyMetDesc });
+  }
+  rows.push({ lv: MAX_LEVEL, title: T.home.codexGrad, desc: T.home.journeyGradDesc });
+  rows.sort((a, b) => a.lv - b.lv);
+  let nextMarked = false;
+  const nodes = rows.map((row) => {
+    const done = S.level >= row.lv;
+    const next = !done && !nextMarked;
+    if (next) nextMarked = true;
+    const step = document.createElement("div");
+    step.className = "journey-step" + (done ? " done" : next ? " next" : "");
+    const node = document.createElement("span");
+    node.className = "journey-node";
+    node.setAttribute("aria-hidden", "true");
+    node.textContent = done ? "✓" : row.lv === MAX_LEVEL ? "★" : "·";
+    const copy = document.createElement("div");
+    copy.className = "journey-copy";
+    const title = document.createElement("strong");
+    title.textContent = row.title;
+    const desc = document.createElement("small");
+    desc.textContent = row.desc;
+    copy.append(title, desc);
+    const level = document.createElement("span");
+    level.className = "journey-level";
+    level.textContent = `Lv.${row.lv}`;
+    step.append(node, copy, level);
+    return step;
+  });
+  setText(journeyTitle, T.home.journeyTitle);
+  journeyList.replaceChildren(...nodes);
+}
+
 /** Renders the graduated-companions history list. */
 let historyRenderSeq = 0;
 
@@ -2031,10 +2090,28 @@ async function renderHistory() {
   const entries = [...S.archive].sort((a, b) => b.graduatedAt - a.graduatedAt);
   historyLabel.textContent = fmt(T.home.historyLabel, { n: entries.length });
   historyHint.textContent = T.home.historyHint;
+  historyHint.hidden = entries.length === 0;
   if (!entries.length) {
-    const empty = document.createElement("p");
+    const empty = document.createElement("div");
     empty.className = "history-empty";
-    empty.textContent = T.home.historyEmpty;
+    if (S.pet) {
+      const art = document.createElement("canvas");
+      art.className = "history-empty-art";
+      art.width = 86;
+      art.height = 86;
+      art.setAttribute("aria-hidden", "true");
+      drawPortrait(art, S.pet.species, S.stage, { expr: "normal" });
+      empty.append(art);
+    }
+    const title = document.createElement("strong");
+    title.textContent = T.home.historyEmptyTitle;
+    const desc = document.createElement("p");
+    desc.textContent = T.home.historyEmptyDesc;
+    const cta = document.createElement("nt-button");
+    cta.textContent = T.home.historyEmptyCta;
+    cta.setAttribute("variant", "tonal");
+    cta.addEventListener("click", () => setArchTab("current"));
+    empty.append(title, desc, cta);
     if (seq === historyRenderSeq) historyList.replaceChildren(empty);
     return;
   }
@@ -2076,7 +2153,10 @@ async function renderHistory() {
       /* keep raw */
     }
     date.textContent = fmt(T.home.historyGrad, { d: shown });
-    body.append(name, sub, date);
+    const gold = document.createElement("span");
+    gold.className = "hi-grad";
+    gold.textContent = T.home.codexGrad;
+    body.append(name, sub, date, gold);
 
     row.append(ava, body);
 

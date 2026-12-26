@@ -84,7 +84,10 @@
       <section id="viewHome" class="view" hidden>
         <header class="head">
           <div class="head-row">
-            <h1 id="title" class="title"></h1>
+            <div class="title-cluster">
+              <h1 id="title" class="title"></h1>
+              <span id="levelChip" class="level-chip"></span>
+            </div>
             <button type="button" id="openArchive">
               <svg class="arch-ico" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
                 <path fill="currentColor" d="M5 2h6v1H5z M4 3h8v1H4z M3 4h10v11H3z M5 6h6v1H5z M5 9h6v1H5z M5 12h4v1H5z"/>
@@ -189,6 +192,17 @@
                   <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
                   <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
                 </div>
+              </div>
+            </nt-card>
+          </div>
+          <div class="section-head journey-head">
+            <h2 id="journeyTitle" class="sec-title"></h2>
+            <span class="sec-num">MILESTONES</span>
+          </div>
+          <div class="card-slot">
+            <nt-card class="journey-card">
+              <div class="pad">
+                <div id="journeyList" class="journey-list"></div>
               </div>
             </nt-card>
           </div>
