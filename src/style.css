@@ -2699,6 +2699,22 @@ button.codexItem:focus-visible {
   color: var(--nt-on-primary);
 }
 
+/* Graduation earns its own warm gold badge; every tone stays on the host theme. */
+.journey-node[data-kind="graduate"] {
+  background: color-mix(in srgb, var(--nt-warn) 15%, var(--nt-surface-container));
+  color: color-mix(in srgb, var(--nt-warn) 52%, var(--nt-text));
+}
+
+.journey-step.done .journey-node[data-kind="graduate"] {
+  background: color-mix(in srgb, var(--nt-warn) 34%, var(--nt-surface-container));
+  color: color-mix(in srgb, var(--nt-warn) 58%, var(--nt-text));
+}
+
+.journey-step.next .journey-node[data-kind="graduate"] {
+  background: color-mix(in srgb, var(--nt-warn) 64%, var(--nt-text));
+  color: var(--nt-on-primary);
+}
+
 .journey-glyph {
   display: block;
   width: 20px;

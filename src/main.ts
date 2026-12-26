@@ -2041,6 +2041,18 @@ const LIT_DEX_GLYPH = [
   '</svg>'
 ].join("");
 
+/** A mortarboard and swinging tassel make the final milestone feel like a real graduation. */
+const GRADUATE_GLYPH = [
+  '<svg viewBox="0 0 24 24" class="journey-glyph--graduate" aria-hidden="true">',
+  '  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter">',
+  '    <path d="M12 3.6 21.8 8.1 12 12.6 2.2 8.1 12 3.6Z"/>',
+  '    <path d="M6.1 10.4v4.8c0 1.8 2.6 3.4 5.9 3.4s5.9-1.6 5.9-3.4v-4.8"/>',
+  '    <path d="M21.4 8.8v7.2"/>',
+  '  </g>',
+  '  <circle cx="21.4" cy="17.4" r="1.8" fill="currentColor"/>',
+  '</svg>'
+].join("");
+
 function renderJourney(sp: Species): void {
   const rows = buildJourney(sp, lang, worldName(SPECIES[sp].world));
   let nextMarked = false;
@@ -2060,8 +2072,14 @@ function renderJourney(sp: Species): void {
       glyph.className = "journey-glyph";
       glyph.innerHTML = LIT_DEX_GLYPH;
       node.append(glyph);
+    } else if (row.kind === "graduate") {
+      // Graduation always keeps its cap, whether it is upcoming, waiting or earned.
+      const glyph = document.createElement("span");
+      glyph.className = "journey-glyph";
+      glyph.innerHTML = GRADUATE_GLYPH;
+      node.append(glyph);
     } else {
-      node.textContent = done ? "✓" : row.lv === MAX_LEVEL ? "★" : "·";
+      node.textContent = done ? "✓" : "·";
     }
     const copy = document.createElement("div");
     copy.className = "journey-copy";
