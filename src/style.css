@@ -1130,11 +1130,10 @@ nt-button {
   white-space: normal;
 }
 
-.arch-hero {
+.arch-profile {
   display: flex;
   align-items: center;
   gap: calc(var(--pd-space) * 0.75);
-  padding: 0 2px;
 }
 
 /* The companion's portrait sits on a quiet tinted tile, matching the panel portraits. */
@@ -1865,7 +1864,7 @@ button.codexItem:focus-visible {
     width: 26px;
     height: 26px;
   }
-  .arch-hero {
+  .arch-profile {
     gap: calc(var(--pd-space) * 0.5);
   }
   .arch-ava {
@@ -2725,47 +2724,27 @@ button.codexItem:focus-visible {
   color: var(--nt-primary);
 }
 
-/* Growth forms: one card holds both the form rows and the three companion totals. */
-.stage-step .stage-node {
-  background: color-mix(in srgb, var(--nt-primary) 10%, transparent);
-}
-
-.stage-step .stage-node canvas {
-  width: 26px;
-  height: 26px;
-  image-rendering: pixelated;
-}
-
-.stage-step.locked .stage-node {
-  background: color-mix(in srgb, var(--nt-outline-variant) 30%, transparent);
-}
-
-.stage-step.locked .stage-node canvas {
-  opacity: 0.78;
-}
-
-.stage-step.now .stage-node {
-  background: color-mix(in srgb, var(--nt-primary) 14%, transparent);
-}
-
-.stage-step.now .journey-level {
-  color: var(--nt-primary);
-}
-
-.stage-facts {
+/* Archive totals are the lower half of the companion summary card. */
+.arch-facts {
   gap: 0;
-  margin-top: 0;
-  padding: calc(var(--pd-space) * 0.55) 0 calc(var(--pd-space) * 0.45);
+  margin-top: calc(var(--pd-space) * 0.625);
+  padding-top: calc(var(--pd-space) * 0.55);
   border-top: 1px solid color-mix(in srgb, var(--nt-text) 8%, transparent);
 }
 
-.stage-facts .fact {
+.arch-facts .fact {
   min-height: 0;
   padding: 0 calc(var(--pd-space) * 0.125);
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+/* Growth forms keep their framed horizontal tiles inside the shared ruled card. */
+.stages-card .pad {
+  padding-top: calc(var(--pd-space) * 0.5);
+  padding-bottom: calc(var(--pd-space) * 0.625);
 }
 
 /* Archive: an empty memory is a destination, not a dead end. */

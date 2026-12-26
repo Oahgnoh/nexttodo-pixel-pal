@@ -167,25 +167,27 @@
         <div id="archScroll" class="arch-scroll">
         <div id="paneCurrent" class="arch-pane" role="tabpanel">
           <div class="arch-hero">
-            <div class="arch-ava">
-              <canvas id="archBig" class="portrait big" aria-hidden="true"></canvas>
+            <div class="arch-profile">
+              <div class="arch-ava">
+                <canvas id="archBig" class="portrait big" aria-hidden="true"></canvas>
+              </div>
+              <div class="arch-id">
+                <h1 id="archName" class="title"></h1>
+                <small id="archLevel" class="hint"></small>
+                <small id="archEvo" class="evo-tag"></small>
+              </div>
             </div>
-            <div class="arch-id">
-              <h1 id="archName" class="title"></h1>
-              <small id="archLevel" class="hint"></small>
-              <small id="archEvo" class="evo-tag"></small>
+            <div class="grid2 arch-facts">
+              <div class="fact"><span class="flabel" id="factDaysL"></span><strong id="factDays" class="fval"></strong></div>
+              <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
+              <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
             </div>
           </div>
           <div class="section-head"><h2 id="dexLabel" class="sec-title"></h2><span class="sec-num">STAGES</span></div>
           <div class="card-slot">
             <nt-card class="journey-card stages-card">
               <div class="pad">
-                <div id="dex" class="journey-list stage-list"></div>
-                <div class="grid2 stage-facts">
-                  <div class="fact"><span class="flabel" id="factDaysL"></span><strong id="factDays" class="fval"></strong></div>
-                  <div class="fact"><span class="flabel" id="factDoneL"></span><strong id="factDone" class="fval"></strong></div>
-                  <div class="fact"><span class="flabel" id="factCareL"></span><strong id="factCare" class="fval"></strong></div>
-                </div>
+                <div id="dex" class="dex"></div>
               </div>
             </nt-card>
           </div>
