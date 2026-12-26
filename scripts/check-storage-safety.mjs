@@ -520,7 +520,12 @@ try {
     assert.equal((await core.readSnapshot(NOW)).ok, false, "read-only consumers never see a mixed hatch");
     failSet = null;
     const result = await core.settleOnOpen(NOW + 1, "zh");
-    assert.deepEqual([result.snap.pet.name, result.snap.derived.level], [name, 1]);
+    assert.deepEqual(
+      [result.snap.pet.name, result.snap.derived.level],
+      [SPECIES[long[0]].names.zh[0], 1],
+      "a generated English name follows the active language after recovery"
+    );
+    assert.equal(result.snap.pet.nameMode, "default");
     assert.ok(result.snap.dex.sprout && result.snap.met.sprout && result.snap.archive.length === 1);
   }
 

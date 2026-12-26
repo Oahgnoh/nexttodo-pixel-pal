@@ -6,7 +6,7 @@
     "dev": "nexttodo-plugin dev",
     "prebuild": "node scripts/check-species-tags.mjs",
     "build": "tsc && nexttodo-plugin build && node scripts/pack-cards.mjs",
-    "check": "node scripts/check-species-tags.mjs && node scripts/check-evolutions.mjs && node scripts/check-storage-safety.mjs && nexttodo-plugin check"
+    "check": "node scripts/check-species-tags.mjs && node scripts/check-evolutions.mjs && node scripts/check-names-journey.mjs && node scripts/check-storage-safety.mjs && nexttodo-plugin check"
   },
   "devDependencies": {
     "@nexttodo/plugin": "^1.7.0",

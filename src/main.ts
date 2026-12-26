@@ -16,6 +16,7 @@ import {
   careAvailability,
   cleanName,
   clamp,
+  companionName,
   dayPart,
   dayStr,
   evolutionLevels,
@@ -51,6 +52,7 @@ import {
 } from "./core";
 import { scheduleCards } from "./cards";
 import { fmt, stageLabel, ui, type Lang } from "./i18n";
+import { buildJourney } from "./journey";
 import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
 import { SPECIES, SPECIES_IDS, WORLD_COVERS, WORLDS, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
@@ -2031,32 +2033,9 @@ function setArchTab(tab: "current" | "dex" | "history") {
   if (tab === "history") void renderHistory();
 }
 
-/** The real evolution timeline for this species, with graduation at Lv.12 for every form count. */
+/** Renders the species' real evolution timeline, with shared events kept on one milestone. */
 function renderJourney(sp: Species): void {
-  const rows: { lv: number; title: string; desc: string }[] = [
-    {
-      lv: 1,
-      title: T.home.journeyStart,
-      desc: fmt(T.home.journeyStartDesc, { world: worldName(SPECIES[sp].world) })
-    }
-  ];
-  const evo = evolutionLevels(sp);
-  let litAtMet = false;
-  for (const lv of evo) {
-    if (lv >= MAX_LEVEL) continue;
-    const stage = evo.filter((at) => at <= lv).length + 1;
-    rows.push({
-      lv,
-      title: fmt(T.home.journeyEvolve, { name: speciesName(sp, stage as Stage, lang) }),
-      desc: T.home.journeyEvolveDesc
-    });
-    if (lv === MET_LEVEL) litAtMet = true;
-  }
-  if (!litAtMet && MET_LEVEL < MAX_LEVEL) {
-    rows.push({ lv: MET_LEVEL, title: T.home.codexMet, desc: T.home.journeyMetDesc });
-  }
-  rows.push({ lv: MAX_LEVEL, title: T.home.codexGrad, desc: T.home.journeyGradDesc });
-  rows.sort((a, b) => a.lv - b.lv);
+  const rows = buildJourney(sp, lang, worldName(SPECIES[sp].world));
   let nextMarked = false;
   const nodes = rows.map((row) => {
     const done = S.level >= row.lv;
@@ -2143,7 +2122,11 @@ async function renderHistory() {
     body.className = "hi-body";
     const name = document.createElement("div");
     name.className = "hi-name";
-    name.textContent = e.name;
+    // Old archive saves may have stored a generated name in the old UI language.
+    // Resolve it against the current language here as well, so switching language
+    // immediately updates Memories without rewriting the saved, custom or original name.
+    const remembered = SPECIES[e.species].names[lang];
+    name.textContent = e.nameMode === "default" ? remembered[remembered.length - 1] : e.name;
     const sub = document.createElement("div");
     sub.className = "hi-sub";
     const wLabel = worldName(SPECIES[e.species].world);
@@ -2745,6 +2728,8 @@ nt.on("data", () => {
 function redrawForLanguage() {
   T = ui(lang);
   document.documentElement.lang = lang;
+  // Generated names follow the freshly selected language; custom names return unchanged.
+  if (S.pet) S.pet.name = companionName(S.pet, S.stage, lang);
   S.bubbleUntil = 0;
   S.lastLine = "";
   setHidden(bubbleEl, true);

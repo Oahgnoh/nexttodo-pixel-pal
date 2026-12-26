@@ -6,6 +6,8 @@ import { SPECIES, SPECIES_IDS, normalizeWorld, type Species, type World } from "
 
 export type CareAction = "feed" | "play" | "clean";
 export type StageNo = 1 | 2 | 3;
+/** A generated name follows the species' current form and interface language; a custom name never changes. */
+export type NameMode = "default" | "custom";
 
 export const PET_KEY = "pet/v1";
 export const STATE_KEY = "state/v1";
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = { reminderOn: false, reminderTime: "20
 export interface Pet {
   species: Species;
   name: string;
+  nameMode: NameMode;
   hatchedAt: number;
   xpFloor: number;
   /** How many completions existed when the pet hatched; only tasks finished after that count as experience. -1 means a legacy save without the field. */
@@ -131,6 +134,7 @@ export interface ArchiveEntry {
   id: number;
   species: Species;
   name: string;
+  nameMode: NameMode;
   world: World;
   graduatedAt: number;
   /** Tasks finished while this companion was around = completedCount - baseCompletions. */
@@ -320,6 +324,25 @@ function defaultName(species: Species, lang: Lang): string {
   return SPECIES[species].names[lang][0];
 }
 
+/** Saves from before nameMode stored only the rendered name. Recognise a generated name from any
+ *  form or language of its own species; custom nicknames (including another species' name) stay custom. */
+function inferNameMode(species: Species, name: string): NameMode {
+  const names = SPECIES[species].names;
+  return names.zh.includes(name) || names.en.includes(name) ? "default" : "custom";
+}
+
+function normalizedNameMode(raw: unknown, species: Species, name: string): NameMode {
+  return raw === "default" || raw === "custom" ? raw : inferNameMode(species, name);
+}
+
+/** The name to show for a companion at this stage. Generated names localise and evolve;
+ *  custom names are returned verbatim. */
+export function companionName(pet: Pick<Pet, "species" | "name" | "nameMode">, stage: StageNo, lang: Lang): string {
+  if (pet.nameMode !== "default") return pet.name;
+  const names = SPECIES[pet.species].names[lang];
+  return names[Math.max(0, Math.min(names.length - 1, stage - 1))] ?? names[0];
+}
+
 /** Custom names are limited; a species' own first-form name may be longer. */
 export const MAX_NAME_LEN = 12;
 
@@ -356,6 +379,7 @@ function parsePet(raw: unknown, now: number, lang: Lang): { pet: Pet | null; cor
   else repaired = true;
   const clean = typeof o.name === "string" ? cleanName(o.name, species) : null;
   const name = clean && clean.ok ? clean.name : defaultName(species, lang);
+  const nameMode: NameMode = clean && clean.ok ? normalizedNameMode(o.nameMode, species, clean.name) : "default";
   const hatchedAt = typeof o.hatchedAt === "number" && Number.isFinite(o.hatchedAt) && o.hatchedAt > 0 ? o.hatchedAt : now;
   const xpFloor = Math.max(0, num(o.xpFloor, 0));
   const forms = formCount(species);
@@ -369,7 +393,7 @@ function parsePet(raw: unknown, now: number, lang: Lang): { pet: Pet | null; cor
     }
   }
   const baseCompletions = o.baseCompletions === undefined ? -1 : Math.max(0, Math.trunc(num(o.baseCompletions, 0)));
-  return { pet: { species, name, hatchedAt, xpFloor, baseCompletions, seenStage, evolvedAt }, corrupt: false, repaired };
+  return { pet: { species, name, nameMode, hatchedAt, xpFloor, baseCompletions, seenStage, evolvedAt }, corrupt: false, repaired };
 }
 
 function parseCareLedger(raw: unknown): { ledger: CareLedger | null; corrupt: boolean } {
@@ -543,16 +567,22 @@ export async function readDex(): Promise<DexRead> {
   return { dex: gold.dex, met, corrupt: gold.corrupt, unavailable: false };
 }
 
-function parseArchiveEntry(raw: unknown, fallbackId: number): ArchiveEntry | null {
+function parseArchiveEntry(raw: unknown, fallbackId: number, lang: Lang): ArchiveEntry | null {
   const o = asObject(raw);
   if (!o) return null;
   const id = validTs(o.id) ? o.id : fallbackId;
   const species = o.species as Species;
   if (!id || !isSpeciesKey(species)) return null;
+  const rawName = typeof o.name === "string" && o.name.trim() ? o.name.slice(0, 24) : null;
+  const nameMode: NameMode = rawName ? normalizedNameMode(o.nameMode, species, rawName) : "default";
+  const names = SPECIES[species].names[lang];
+  // Gold graduates are always remembered in their final form, so a generated archive name uses that form.
+  const name = nameMode === "default" ? names[names.length - 1] : rawName;
   return {
     id,
     species,
-    name: typeof o.name === "string" && o.name.trim() ? o.name.slice(0, 24) : defaultName(species, "zh"),
+    name: name ?? defaultName(species, lang),
+    nameMode,
     world: normalizeWorld(o.world) ?? "origin",
     graduatedAt: num(o.graduatedAt, id),
     tasksDone: count(o.tasksDone),
@@ -561,7 +591,7 @@ function parseArchiveEntry(raw: unknown, fallbackId: number): ArchiveEntry | nul
   };
 }
 
-function mergeArchive(perEntry: [string, unknown][], legacyRaw: unknown): { archive: PetArchive; corrupt: boolean } {
+function mergeArchive(perEntry: [string, unknown][], legacyRaw: unknown, lang: Lang): { archive: PetArchive; corrupt: boolean } {
   const byId = new Map<number, ArchiveEntry>();
   let corrupt = false;
   if (legacyRaw !== undefined) {
@@ -570,13 +600,13 @@ function mergeArchive(perEntry: [string, unknown][], legacyRaw: unknown): { arch
     if (!list) corrupt = true;
     else {
       for (const item of list) {
-        const entry = parseArchiveEntry(item, 0);
+        const entry = parseArchiveEntry(item, 0, lang);
         if (entry) byId.set(entry.id, entry);
       }
     }
   }
   for (const [key, raw] of perEntry) {
-    const entry = parseArchiveEntry(raw, Number(key.slice(ARCHIVE_PREFIX.length)));
+    const entry = parseArchiveEntry(raw, Number(key.slice(ARCHIVE_PREFIX.length)), lang);
     if (entry) byId.set(entry.id, entry);
   }
   const archive = Array.from(byId.values()).sort((a, b) => a.graduatedAt - b.graduatedAt);
@@ -584,7 +614,7 @@ function mergeArchive(perEntry: [string, unknown][], legacyRaw: unknown): { arch
 }
 
 /** Reads every graduated companion: one key per companion id, plus the legacy list if still around. */
-export async function readArchive(): Promise<{ archive: PetArchive; corrupt: boolean; unavailable: boolean }> {
+export async function readArchive(lang: Lang = nt.context.language): Promise<{ archive: PetArchive; corrupt: boolean; unavailable: boolean }> {
   const keysRead = await readKeys();
   if (keysRead.kind === "unavailable") return { archive: [], corrupt: false, unavailable: true };
   const entryKeys = keysRead.keys.filter(
@@ -594,7 +624,7 @@ export async function readArchive(): Promise<{ archive: PetArchive; corrupt: boo
   if (legacyRead.kind === "unavailable" || valReads.some(isUnavailable)) {
     return { archive: [], corrupt: false, unavailable: true };
   }
-  const merged = mergeArchive(entryKeys.map((k, i) => [k, readValue(valReads[i])] as [string, unknown]), readValue(legacyRead));
+  const merged = mergeArchive(entryKeys.map((k, i) => [k, readValue(valReads[i])] as [string, unknown]), readValue(legacyRead), lang);
   return { ...merged, unavailable: false };
 }
 
@@ -729,7 +759,7 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
     readKey(SETTINGS_KEY),
     readCompletionCount(),
     readDex(),
-    readArchive()
+    readArchive(lang)
   ]);
   if (isUnavailable(stateRead) || isUnavailable(settingsRead) || completed.unavailable || dexParsed.unavailable || archiveParsed.unavailable) {
     return STORAGE_DOWN;
@@ -790,6 +820,7 @@ export async function readSnapshot(now = Date.now(), lang: Lang = nt.context.lan
   const totalXp = Math.max(floor, petXp + careXp, earned);
   const level = levelFromXp(totalXp);
   const stage = pet ? stageFromLevel(pet.species, level) : 1;
+  if (pet) pet.name = companionName(pet, stage, lang);
   const days = pet ? Math.max(1, Math.round((startOfDay(now) - startOfDay(pet.hatchedAt)) / 86400_000) + 1) : 0;
 
   const derived: Derived = {
@@ -956,7 +987,7 @@ function lastOpOutcome(op: LastCareOp): CareOutcome {
 function petValue(p: Pet): Record<string, Json> {
   const evolved: Record<string, Json> = {};
   for (const [k, v] of Object.entries(p.evolvedAt)) evolved[k] = v;
-  return { species: p.species, name: p.name, hatchedAt: p.hatchedAt, xpFloor: p.xpFloor, baseCompletions: p.baseCompletions, seenStage: p.seenStage, evolvedAt: evolved };
+  return { species: p.species, name: p.name, nameMode: p.nameMode, hatchedAt: p.hatchedAt, xpFloor: p.xpFloor, baseCompletions: p.baseCompletions, seenStage: p.seenStage, evolvedAt: evolved };
 }
 
 async function writeCurrentPet(p: Pet): Promise<Pet | null> {
@@ -1048,6 +1079,7 @@ export async function archiveGraduation(snap: Snapshot, now = Date.now()): Promi
       id: pet.hatchedAt,
       species: pet.species,
       name: pet.name,
+      nameMode: pet.nameMode,
       world: SPECIES[pet.species].world,
       graduatedAt: now,
       tasksDone: Math.max(0, d.completedCount - d.baseCompletions),
@@ -1081,6 +1113,7 @@ export async function archiveLatest(snap: Snapshot, now = Date.now()): Promise<{
     const archive = read.archive;
     const stats = {
       name: pet.name,
+      nameMode: pet.nameMode,
       world: SPECIES[pet.species].world,
       tasksDone: Math.max(0, d.completedCount - d.baseCompletions),
       days: d.days,
@@ -1205,7 +1238,7 @@ export async function migrateKeys(): Promise<void> {
       const list = o && Array.isArray(o.entries) ? o.entries : null;
       if (list) {
         for (const item of list) {
-          const entry = parseArchiveEntry(item, 0);
+          const entry = parseArchiveEntry(item, 0, nt.context.language);
           if (!entry) continue;
           const key = ARCHIVE_PREFIX + entry.id;
           const current = await readKey(key);
@@ -1380,12 +1413,14 @@ function pendingPet(raw: unknown): Pet | null {
   const species = o.species as Species;
   if (!isSpeciesKey(species) || !validTs(o.hatchedAt)) return null;
   const name = typeof o.name === "string" ? cleanName(o.name, species) : null;
+  const nameMode: NameMode = name && name.ok ? normalizedNameMode(o.nameMode, species, name.name) : "default";
   const evolvedAt: Record<string, number> = {};
   const evolved = asObject(o.evolvedAt);
   if (evolved) for (const [k, v] of Object.entries(evolved)) if (validTs(v)) evolvedAt[k] = v;
   return {
     species,
     name: name?.ok ? name.name : defaultName(species, "zh"),
+    nameMode,
     hatchedAt: o.hatchedAt,
     xpFloor: Math.max(0, num(o.xpFloor, 0)),
     baseCompletions: num(o.baseCompletions, -1),
@@ -1436,7 +1471,7 @@ function parsePending(raw: unknown): PendingHatch | null {
     if (!prev || !prevPet) return null;
     let entry: ArchiveEntry | null = null;
     if (prev.entry !== null && prev.entry !== undefined) {
-      entry = parseArchiveEntry(prev.entry, 0);
+      entry = parseArchiveEntry(prev.entry, 0, nt.context.language);
       if (!entry) return null;
     }
     previous = { pet: prevPet, entry };
@@ -1458,6 +1493,7 @@ function archiveEntryForDeparting(snap: Snapshot, now: number): ArchiveEntry | n
     id: pet.hatchedAt,
     species: pet.species,
     name: pet.name,
+    nameMode: pet.nameMode,
     world: SPECIES[pet.species].world,
     graduatedAt: existing?.graduatedAt ?? now,
     tasksDone: Math.max(0, d.completedCount - d.baseCompletions),
@@ -1533,7 +1569,16 @@ export async function hatchPet(species: Species, inputName: string, now = Date.n
     const keysRead = await readKeys();
     if (keysRead.kind === "unavailable") throw new StorageUnavailableError();
     const completed = snap.derived.completedCount;
-    const pet: Pet = { species, name: cleaned.name, hatchedAt: now, xpFloor: 0, baseCompletions: completed, seenStage: 1, evolvedAt: {} };
+    const pet: Pet = {
+      species,
+      name: cleaned.name,
+      nameMode: cleaned.name === defaultName(species, lang) ? "default" : "custom",
+      hatchedAt: now,
+      xpFloor: 0,
+      baseCompletions: completed,
+      seenStage: 1,
+      evolvedAt: {}
+    };
     const state: PetState = {
       satiety: DEFAULT_STATS.satiety,
       mood: DEFAULT_STATS.mood,
