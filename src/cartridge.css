@@ -169,7 +169,6 @@
 .set-item,
 .dex-card,
 .codex-card,
-.facts-card,
 .history-card,
 .history-item {
   border-radius: var(--pd-radius);
@@ -188,11 +187,6 @@
 .pcard.on {
   border-color: var(--nt-primary);
   box-shadow: var(--pd-shadow-picked);
-}
-
-.grid2 .fact {
-  border: 1px solid var(--pd-line);
-  box-shadow: var(--pd-shadow-tile);
 }
 
 .history-empty {

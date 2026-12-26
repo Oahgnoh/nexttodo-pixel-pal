@@ -2118,14 +2118,6 @@ button.codexItem:focus-visible {
 .history-item {
   box-shadow: var(--nt-card-edge), 3px 3px 0 color-mix(in srgb, var(--nt-text) 12%, transparent);
 }
-/* Both rows share one tile edge: the figures match the stage cards exactly. */
-.grid2 .fact {
-  border: 1px solid color-mix(in srgb, var(--nt-text) 12%, transparent);
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--nt-text) 10%, transparent);
-}
-.facts-card {
-  margin-top: calc(var(--pd-space) * 0.625);
-}
 .codex-group-title {
   font-weight: 800;
 }
@@ -2651,11 +2643,7 @@ button.codexItem:focus-visible {
   letter-spacing: -0.02em;
 }
 
-#paneCurrent .facts-card {
-  margin-top: 0;
-}
-
-/* Archive: milestones show only the real forms this species has. */
+/* Archive: growth forms and milestones share the same flat, ruled card rows. */
 .journey-head {
   margin-top: calc(var(--pd-space) * 0.25);
 }
@@ -2735,6 +2723,49 @@ button.codexItem:focus-visible {
 
 .journey-step.next .journey-level {
   color: var(--nt-primary);
+}
+
+/* Growth forms: one card holds both the form rows and the three companion totals. */
+.stage-step .stage-node {
+  background: color-mix(in srgb, var(--nt-primary) 10%, transparent);
+}
+
+.stage-step .stage-node canvas {
+  width: 26px;
+  height: 26px;
+  image-rendering: pixelated;
+}
+
+.stage-step.locked .stage-node {
+  background: color-mix(in srgb, var(--nt-outline-variant) 30%, transparent);
+}
+
+.stage-step.locked .stage-node canvas {
+  opacity: 0.78;
+}
+
+.stage-step.now .stage-node {
+  background: color-mix(in srgb, var(--nt-primary) 14%, transparent);
+}
+
+.stage-step.now .journey-level {
+  color: var(--nt-primary);
+}
+
+.stage-facts {
+  gap: 0;
+  margin-top: 0;
+  padding: calc(var(--pd-space) * 0.55) 0 calc(var(--pd-space) * 0.45);
+  border-top: 1px solid color-mix(in srgb, var(--nt-text) 8%, transparent);
+}
+
+.stage-facts .fact {
+  min-height: 0;
+  padding: 0 calc(var(--pd-space) * 0.125);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 /* Archive: an empty memory is a destination, not a dead end. */

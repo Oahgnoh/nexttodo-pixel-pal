@@ -1823,24 +1823,28 @@ async function renderArchive() {
   ([1, 2, 3] as Stage[]).filter((st) => st <= forms).forEach((st) => {
     const locked = st > pet.seenStage;
     const item = document.createElement("div");
-    item.className = "dexItem" + (locked ? " locked" : "") + (st === S.stage ? " now" : "");
+    item.className =
+      "journey-step stage-step " + (locked ? "locked" : "unlocked") + (st === S.stage ? " now" : "");
+    const node = document.createElement("span");
+    node.className = "journey-node stage-node";
     const cv = document.createElement("canvas");
     cv.setAttribute("aria-hidden", "true");
     drawPortrait(cv, sp, st, locked ? { sil: true, expr: "happy" } : { expr: "normal" });
     if (locked) cv.classList.add("sil");
-    const nm = document.createElement("span");
-    nm.className = "dname";
+    node.appendChild(cv);
+    const copy = document.createElement("span");
+    copy.className = "journey-copy stage-copy";
+    const nm = document.createElement("strong");
+    nm.className = "stage-name";
     nm.textContent = locked ? T.home.unknownName : speciesName(sp, st, lang);
-    const note = document.createElement("span");
-    note.className = "dnote";
-    note.textContent = locked ? fmt(T.hatch.stageUnlock, { lv: stageLevel(sp, st) }) : stageLabel(T, forms, st);
-    item.append(cv, nm, note);
-    if (st === S.stage && !locked) {
-      const tag = document.createElement("span");
-      tag.className = "nowTag";
-      tag.textContent = T.home.stageNow;
-      item.appendChild(tag);
-    }
+    const note = document.createElement("small");
+    note.className = "stage-note";
+    note.textContent = locked ? T.home.codexLocked : stageLabel(T, forms, st);
+    copy.append(nm, note);
+    const meta = document.createElement("span");
+    meta.className = "journey-level stage-level";
+    meta.textContent = st === S.stage && !locked ? T.home.stageNow : `Lv.${stageLevel(sp, st)}`;
+    item.append(node, copy, meta);
     items.push(item);
   });
   dexEl.replaceChildren(...items);
