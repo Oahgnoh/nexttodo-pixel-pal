@@ -1416,6 +1416,8 @@ button.codexItem:focus-visible {
 .modal-art {
   width: 112px;
   height: 80px;
+  /* drawPortrait produces a square canvas inside the wider medal frame. */
+  object-fit: contain;
   image-rendering: pixelated;
 }
 
