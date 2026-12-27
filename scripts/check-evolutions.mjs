@@ -17,9 +17,10 @@ try {
   const T = ui("zh");
   const E = ui("en");
 
-  // Keep the old roster in order, inserting Echoshore between Windloom and the guest worlds.
+  // Keep the old roster in order, inserting new originals before the guest worlds.
   const legacyOriginals = ["sprout", "ember", "aqua", "dew", "lamp", "parasol", "thread", "kite", "fleece"];
   const echoshore = ["tidelilt", "conchord", "cantara"];
+  const yuzu = ["pipnut", "nodkin", "foldlet"];
   const legacyGuests = [
     "bulba", "char", "squirtle", "pika", "chiko", "cynda", "toto", "tree", "torc", "mudk", "turt", "chimp", "pipl",
     "miao", "spark", "bubbl", "shell", "sheep", "mushroom", "snowbird", "stoneliz", "boulder"
@@ -29,8 +30,19 @@ try {
   const twoStage = ["guarddog", "unicorn", "latt"];
   const jojo = ["jonathan", "joseph", "jotaro", "josuke", "giorno", "jolyne", "johnny", "gappy"];
   const singleForm = ["abu", "dimo", ...jojo];
-  assert.equal(SPECIES_IDS.length, 49);
-  assert.deepEqual(SPECIES_IDS, [...legacyOriginals, ...echoshore, ...legacyGuests, ...newcomers, ...newRoco, ...jojo], "the 31 legacy IDs, later Roco additions and JOJO story arcs keep their order");
+  assert.equal(SPECIES_IDS.length, 52);
+  assert.deepEqual(SPECIES_IDS, [...legacyOriginals, ...echoshore, ...yuzu, ...legacyGuests, ...newcomers, ...newRoco, ...jojo], "the 49 existing companions keep their order");
+  assert.deepEqual(speciesIdsForWorld("yuzu"), yuzu, "Yuzu Vale hatch order");
+  assert.deepEqual(WORLD_COVERS.yuzu, yuzu, "Yuzu Vale cover order");
+  const { cardSprite } = await server.ssrLoadModule("/src/card-sprites.ts");
+  for (const id of yuzu) {
+    assert.equal(SPECIES[id].world, "yuzu");
+    for (const stage of [1, 2, 3]) {
+      const png = Buffer.from(cardSprite(id, stage).split(",")[1], "base64");
+      const side = 20 + 4 * stage;
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [side, side], `${id} form ${stage} card`);
+    }
+  }
   assert.deepEqual(speciesIdsForWorld("echoshore"), echoshore, "Echoshore hatch order");
   assert.deepEqual(WORLD_COVERS.echoshore, echoshore, "Echoshore cover order");
   for (const id of echoshore) assert.equal(SPECIES[id].world, "echoshore", `${id} belongs to Echoshore`);
@@ -43,7 +55,7 @@ try {
       assert.deepEqual([care.level, care.stage, care.evolvedTo], [12, 1, null], `${id} graduates without evolving`);
     });
   }
-  for (const id of [...legacyOriginals, ...legacyGuests, ...echoshore]) {
+  for (const id of [...legacyOriginals, ...legacyGuests, ...echoshore, ...yuzu]) {
     assert.deepEqual(levels(id), [5, 12], `${id} timeline`);
     assert.equal(core.formCount(id), 3, `${id} forms`);
     for (const lv of [1, 4, 5, 11, 12]) assert.equal(core.stageFromLevel(id, lv), lv >= 12 ? 3 : lv >= 5 ? 2 : 1, `${id} Lv.${lv}`);
@@ -211,7 +223,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 49 companions; 31 legacy timelines unchanged; the three Echoshore pals and Big-Ear Bonnet evolve at Lv.5 and Lv.12; Guard Hound, Little Unicorn, Latt and Demon Ding evolve once at Lv.5; Abu, Dimo and the eight JOJO companions stay in one form; 0/1/2-evolution timelines and saves checked.");
+  console.log("Evolution rules passed: 52 companions; all previous timelines unchanged; three Yuzu Vale pals evolve at Lv.5 and Lv.12; 0/1/2-evolution timelines, cards and saves checked.");
 } finally {
   await server.close();
 }

@@ -7,20 +7,22 @@ import { ROCO_FAMILIES } from "./roco-sprites";
 import { RAINLAMP_FAMILIES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES } from "./windloom-sprites";
 import { ECHOSHORE_FAMILIES } from "./echoshore-sprites";
+import { YUZU_FAMILIES } from "./yuzu-sprites";
 import { JOJO_FAMILIES } from "./jojo-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
 /** Hatch worlds. The four Poke families share one world since v2.21.0; older saves map through normalizeWorld(). */
-export type World = "origin" | "rainlamp" | "windloom" | "echoshore" | "pokemon" | "roco" | "jojo";
+export type World = "origin" | "rainlamp" | "windloom" | "echoshore" | "yuzu" | "pokemon" | "roco" | "jojo";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type JojoId = (typeof JOJO_FAMILIES)[number];
 export type RainId = (typeof RAINLAMP_FAMILIES)[number];
 export type WindloomId = (typeof WINDLOOM_FAMILIES)[number];
 export type EchoshoreId = (typeof ECHOSHORE_FAMILIES)[number];
+export type YuzuId = (typeof YUZU_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId | EchoshoreId;
+export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId | EchoshoreId | YuzuId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -58,14 +60,15 @@ export interface SpeciesInfo {
 }
 
 // Original world packs always come before third-party packs.
-export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "echoshore", "pokemon", "roco", "jojo"];
+export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "echoshore", "yuzu", "pokemon", "roco", "jojo"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...ECHOSHORE_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...ECHOSHORE_FAMILIES, ...YUZU_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
   windloom: [...WINDLOOM_FAMILIES],
   echoshore: [...ECHOSHORE_FAMILIES],
+  yuzu: [...YUZU_FAMILIES],
   pokemon: [...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES],
   roco: [...ROCO_FAMILIES],
   jojo: [...JOJO_FAMILIES]
@@ -78,6 +81,7 @@ export const WORLD_COVERS: Record<World, Species[]> = {
   rainlamp: [...RAINLAMP_FAMILIES],
   windloom: [...WINDLOOM_FAMILIES],
   echoshore: [...ECHOSHORE_FAMILIES],
+  yuzu: [...YUZU_FAMILIES],
   pokemon: ["bulba", "char", "squirtle"],
   roco: ["miao", "spark", "bubbl"],
   jojo: ["jonathan", "joseph", "jotaro"]
@@ -95,12 +99,13 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (JOJO_FAMILIES as readonly string[]).includes(sp) ||
     (RAINLAMP_FAMILIES as readonly string[]).includes(sp) ||
     (WINDLOOM_FAMILIES as readonly string[]).includes(sp) ||
-    (ECHOSHORE_FAMILIES as readonly string[]).includes(sp)
+    (ECHOSHORE_FAMILIES as readonly string[]).includes(sp) ||
+    (YUZU_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "echoshore" || v === "pokemon" || v === "roco" || v === "jojo";
+  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "echoshore" || v === "yuzu" || v === "pokemon" || v === "roco" || v === "jojo";
 }
 
 /** v2.20 and earlier stored four separate Poke worlds. All map to the merged Poke World on read. */
@@ -1998,6 +2003,204 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     }
   },
   // <<< Echoshore residents
+
+  // >>> Yuzu Vale residents
+  pipnut: {
+    id: "pipnut",
+    world: "yuzu",
+    color: "#D97729",
+    tag: { zh: "柚", en: "Yuzu" },
+    names: { zh: ["籽栗", "卷柚鼠", "冬藏栗鼠"], en: ["Pipnut", "Zestcurl", "Winterkeep"] },
+    intro: {
+      zh: "两爪里藏着一粒柚籽。你一走近，它就悄悄松开一点。",
+      en: "Come close. Two tiny paws part to show you a yuzu seed."
+    },
+    lines: {
+      zh: {
+        greet: ["给你看一下，不能咬哦。", "你也来藏过冬的柚子吗？我知道好地方！"],
+        pat: ["轻点，尾巴里有秘密。", "手这么凉？放到我尾巴底下。", "嘿，这下你也有柚子味了。"],
+        dream: ["一瓣给你……两瓣给你……", "嘘，籽要发芽了……"],
+        lift: ["高一点！够着那颗黄的就好！", "先说好，别抖我的尾巴！"],
+        drop: ["一、二、三，籽都在！", "这块雪松松的，正好藏东西。"],
+        eat: ["咔嚓！里面还藏着一颗脆的！", "我吃小半边，剩下的包好。", "酸得耳朵都竖起来了！"],
+        play: ["猜猜看，籽在哪只爪里？", "咱俩一人捏一头，别把皮拉断啦！"],
+        clean: ["指缝里的果汁也洗掉啦！", "尾巴甩三下，蓬！又卷回来了。"],
+        hungry: ["我藏了好多吃的……藏哪儿了呢？", "空着肚子，闻什么都像烤栗子。"],
+        bored: ["能帮我在雪里踩几串假脚印吗？", "只有我猜的话，每次都是左爪。"],
+        dirty: ["哎呀，果酱粘住尾巴了。", "再不洗爪子，籽都拿不下来了。"],
+        evolve: ["这次没断！你看，从这头到这头。", "尾巴又卷了一圈，能多藏一瓣了！"],
+        level: ["今天能多捧一粒了！", "瞧，我踮脚能碰到那根树枝了！"],
+        dizzy: ["谁把谷里也卷起来了？", "左爪……不对，左爪是哪只？"],
+        ok: ["雪底下的存粮，够咱俩吃啦。", "听见你的脚步了！我猜得准吧？"],
+        max: ["最甜的这一瓣，没给别人。", "记得那粒籽吗？等它长成树，咱们还在这里见。"],
+        time: {
+          dawn: ["雪上还没脚印。走，我们踩第一对！", "醒啦？给你剥了个小的。"],
+          morning: ["太阳晒到树梢了，晾柚皮去！", "你数一数，我来把籽排成一行。"],
+          afternoon: ["晒软的皮，卷起来正合适。", "来，趁热分一颗烤栗子。"],
+          dusk: ["山尖像蘸了一层柚子蜜。", "趁天还亮，把回来的路踩实。"],
+          twilight: ["听到踩雪的咯吱声，我就知道是你。", "快，把手伸过来。还热着！"],
+          night: ["尾巴盖到脚尖了，睡吧。", "最后一粒数完了。晚安，明天再藏。"]
+        }
+      },
+      en: {
+        greet: ["Just a look. No nibbling!", "Storing yuzu for winter too? I know a spot!"],
+        pat: ["Gently! There's a secret in my tail.", "Cold hands? Tuck them under my tail.", "Ha! Now you smell like yuzu too."],
+        dream: ["One slice for you... two for you...", "Shh, the seed's about to sprout..."],
+        lift: ["A little higher! I can almost reach the yellow one!", "Promise you won't shake my tail!"],
+        drop: ["One, two, three. All seeds accounted for!", "Soft snow. A perfect hiding spot."],
+        eat: ["Crunch! A crispy bit in the middle!", "I'll eat the small half and wrap up the rest.", "So tart my ears stood up!"],
+        play: ["Which paw holds the seed?", "You take that end. Don't tear the peel!"],
+        clean: ["Even got the juice between my toes!", "Three shakes and... boing! The curl is back."],
+        hungry: ["I hid so much food... where did I put it?", "Everything smells like roast chestnuts when I'm hungry."],
+        bored: ["Help me make decoy tracks in the snow?", "When I play alone, it's always the left paw."],
+        dirty: ["Oh no. Marmalade in my tail.", "The seeds are stuck to my paws. A wash, please?"],
+        evolve: ["One piece! Look, from here all the way to here.", "Another curl in my tail! Room for one more slice."],
+        level: ["I can carry one more seed today!", "Look! On tiptoe I can touch that branch!"],
+        dizzy: ["Who rolled up the whole valley?", "Left paw... wait, which one's left?"],
+        ok: ["Enough food under the snow for us both.", "I knew those footsteps were yours!"],
+        max: ["I saved the sweetest one for you.", "Remember that seed? Let's meet right here when it's a tree."],
+        time: {
+          dawn: ["No tracks yet. Let's make the first two sets!", "You're up! I peeled a little one for you."],
+          morning: ["Sun's in the branches. Time to dry the peel!", "You count, I'll line the seeds up."],
+          afternoon: ["Sun-softened peel makes the best curls.", "Split a roast chestnut while it's hot?"],
+          dusk: ["The peaks look dipped in yuzu honey.", "Let's pack down the path home before dark."],
+          twilight: ["I knew it was you by the crunch in the snow.", "Quick, hold out a hand. Still warm!"],
+          night: ["Tail tucked over toes. Sleep tight.", "Last seed counted. More hiding tomorrow. Good night!"]
+        }
+      }
+    }
+  },
+  nodkin: {
+    id: "nodkin",
+    world: "yuzu",
+    color: "#596BA8",
+    tag: { zh: "汽", en: "Steam" },
+    names: { zh: ["盹豆", "呵气貘", "枕云貘"], en: ["Nodkin", "Puffdoze", "Driftpillow"] },
+    intro: {
+      zh: "在池沿打盹，只有鼻尖醒着。闻见你来，就往旁边挪一挪。",
+      en: "Only the nose is awake. One sniff and it scoots over for you."
+    },
+    lines: {
+      zh: {
+        greet: ["嗯？我在听呀。", "你坐这儿。我刚刚替你焐热了。"],
+        pat: ["嗯……手别拿走。", "再往左一点……对，就是那儿。", "你一摸，背上的雪就软了。"],
+        dream: ["呼……池子漂到天上去了……", "别翻面……这边正暖……"],
+        lift: ["唔，涨水了吗？", "抱稳哦。我还没打算醒。"],
+        drop: ["好软。那我接着睡了。", "噗……一朵云坐扁了。"],
+        eat: ["闻一闻……嗯，值得醒一下。", "慢慢嚼，热气会从鼻子里出来。", "最后一口，我闭着眼也找得到。"],
+        play: ["呼——这一口，也替你叹了。", "你吹一朵，我吹一朵。挨上了。"],
+        clean: ["洗完的雪被，蓬蓬的。", "鼻尖也擦一下……阿嚏！"],
+        hungry: ["刚才响的是肚子，不是泉眼。", "梦里那碗汤，怎么喝不饱呢……"],
+        bored: ["我往旁边挪了好久，你怎么还不来。", "陪我比一比，谁能慢慢呼完这口气？"],
+        dirty: ["背上那块灰，是不是蹭了石头？", "鼻子里痒痒的，想洗个澡。"],
+        evolve: ["呼……白汽开始打卷了。", "你靠靠看，是不是比昨天软？"],
+        level: ["这口气，比上一口长一点。", "打了个盹，脚就够着池底了。"],
+        dizzy: ["池子在转……我先闭眼。", "鼻子有两根了……哪根是真的？"],
+        ok: ["不用说什么，坐一会儿吧。", "雪落在背上，连声音都没有。"],
+        max: ["靠过来吧。这朵云今天不走。", "以前是你抱着我睡。现在，换我给你当枕头。"],
+        time: {
+          dawn: ["天亮了。鼻尖先起床。", "早……第一口白汽，给你暖手。"],
+          morning: ["晒到背了，待会儿再翻身。", "柚子香飘过来了。你闻。"],
+          afternoon: ["午睡的位置，给你挪出来了。", "泉眼咕嘟一声，我就眯一下。"],
+          dusk: ["今天憋着的那口气，慢慢放掉吧。", "晚霞钻进白汽，变成粉的了。"],
+          twilight: ["看不清路，就往热乎的地方走。", "回来啦。嗯，我没睡着。"],
+          night: ["跟着我，吸气……呼……", "你先睡。等你睡熟了我再翻身。"]
+        }
+      },
+      en: {
+        greet: ["Hm? I'm listening.", "Sit here. I just warmed it up for you."],
+        pat: ["Mm... leave your hand there.", "A bit to the left... right there.", "Your touch softens the snow on my back."],
+        dream: ["Zzz... the pool floated up into the sky...", "Don't turn me over... this side's warm..."],
+        lift: ["Mm? Is the water rising?", "Hold tight. I'm not planning to wake up yet."],
+        drop: ["So soft. Back to sleep, then.", "Poof... sat on a cloud."],
+        eat: ["Sniff... worth waking up for.", "Chew slowly and steam comes out your nose.", "I could find that last bite with my eyes shut."],
+        play: ["Phew. That one was for you, too.", "You puff a cloud, I puff a cloud. They touched!"],
+        clean: ["My snow quilt's all fluffy again.", "Wipe my nose too... achoo!"],
+        hungry: ["That rumble was me, not the spring.", "How come dream soup never fills me up?"],
+        bored: ["I scooted over ages ago. Coming?", "Who can breathe out the slowest?"],
+        dirty: ["Did I rub my back against a rock?", "Itchy nose. Bath time?"],
+        evolve: ["Phew... the steam is starting to curl.", "Lean on me. Softer than yesterday?"],
+        level: ["That breath lasted a little longer.", "One nap and my feet can touch the bottom."],
+        dizzy: ["The pool's spinning... eyes closed.", "Two trunks... which one's mine?"],
+        ok: ["No need to talk. Sit a while.", "Snow lands on my back without a sound."],
+        max: ["Come closer. This cloud is staying put.", "You used to hold me while I slept. My turn to be your pillow."],
+        time: {
+          dawn: ["Daylight. Nose up first.", "Morning... first puff of steam for your hands."],
+          morning: ["Sun on my back. I'll turn over later.", "Here comes the scent of yuzu. Breathe in."],
+          afternoon: ["I made room for your nap.", "Each time the spring bubbles, I nod off."],
+          dusk: ["That breath you've held all day? Let it out slowly.", "Sunset turned the steam pink."],
+          twilight: ["If you lose the path, follow the warmth.", "You're back. Mm, I wasn't asleep."],
+          night: ["With me now. Breathe in... and out...", "You sleep first. I'll wait to roll over."]
+        }
+      }
+    }
+  },
+  foldlet: {
+    id: "foldlet",
+    world: "yuzu",
+    color: "#168476",
+    tag: { zh: "叶", en: "Leaf" },
+    names: { zh: ["合叶儿", "试温蛾", "迎春绢蛾"], en: ["Foldlet", "Balmwing", "Springmantle"] },
+    intro: {
+      zh: "翅膀拢成一片柚叶。水一凉，两根触角就轻轻搓在一起。",
+      en: "Wings folded like a leaf, it rubs its feelers when the water cools."
+    },
+    lines: {
+      zh: {
+        greet: ["先等等，水还没暖透。", "袖子挽好，我来替你试水。"],
+        pat: ["伸一根手指就好。", "你的指尖比刚才暖了一点。", "轻轻的，顺着叶脉摸。"],
+        dream: ["再暖一度……就开花了……", "四片叶子……一起打开……"],
+        lift: ["停在这儿。这里有一股上升的暖风。", "别动，我量量高处的温度。"],
+        drop: ["落点正好，没沾湿翅尖。", "一、二，收翅。"],
+        eat: ["一滴花蜜，刚好够两根触角分。", "甜度刚好。温度也刚好。", "尝到了，里面有春天的味道。"],
+        play: ["闭上眼，猜猜热气落在哪根手指上？", "拍两下翅膀。接住这一缕！"],
+        clean: ["叶脉里最后一点雪也化了。", "这回抖翅膀，左右一样轻。"],
+        hungry: ["翅膀只拍了一下，还差一滴蜜。", "闻到花香了。能吃一点吗？"],
+        bored: ["测了三回了，换你来试试？", "我想找个地方落脚。你的手呢？"],
+        dirty: ["翅尖沾了泥，量得不准。", "触角粘住了，帮我分开好吗？"],
+        evolve: ["翅膀张得更开了，风也送得更远。", "看，叶脉里透出一点红了。"],
+        level: ["现在连一丝凉风都能察觉。", "这回飞过池子，只用拍两下。"],
+        dizzy: ["左边热，右边冷……不对，反了。", "等等，让触角先找回方向。"],
+        ok: ["水温正好。可以把脚放下去了。", "风从南边来，今天不冷。"],
+        max: ["你看，春天先到我翅膀上了。", "最冷的夜里，我会把四片翅膀都打开。你就知道，快到春天了。"],
+        time: {
+          dawn: ["雪还没化，泉边第一片叶子已经暖了。", "早。让我碰一碰你的指尖。"],
+          morning: ["南坡比北坡先暖。往这边走。", "太阳出来，触角就不用搓了。"],
+          afternoon: ["这会儿水最暖，袖口别沾水。", "叶背晒好了，该晒正面了。"],
+          dusk: ["夕阳落在翅膀上，还能留一会儿。", "风转凉了。手给我。"],
+          twilight: ["起雾了。跟着我，别踩到薄冰。", "回来得正好，泉面刚冒出一层暖气。"],
+          night: ["最后测一回。嗯，够暖到天亮。", "我把翅膀合上，你把眼睛合上。"]
+        }
+      },
+      en: {
+        greet: ["Not just yet. The water is still warming up.", "Sleeves up. I'll test the water for you."],
+        pat: ["Just one finger will do.", "Your fingertip is a little warmer now.", "Gently, along the leaf veins."],
+        dream: ["One degree warmer... and it'll bloom...", "Four leaves... unfolding together..."],
+        lift: ["Hold it there. A warm updraft.", "Stay still. I'll check the air up here."],
+        drop: ["Right on target. Wingtips still dry.", "One, two. Wings in."],
+        eat: ["One drop of nectar, just enough for two feelers.", "Just sweet enough. Just warm enough too.", "There. I can taste spring in it."],
+        play: ["Eyes closed. Which finger felt the warmth?", "Two wingbeats. Catch this wisp!"],
+        clean: ["The last snow in my wing veins has melted.", "Both wings feel equally light again."],
+        hungry: ["Only one wingbeat left. A drop of nectar, please?", "I smell blossoms. May I have a taste?"],
+        bored: ["Three readings so far. Your turn?", "I need a place to land. Where's your hand?"],
+        dirty: ["Muddy wingtips throw off my readings.", "My feelers stuck together. Help me part them?"],
+        evolve: ["Wider wings. I can send a breeze much farther!", "Look, a hint of red between the veins."],
+        level: ["I can sense the faintest chill now.", "Just two wingbeats to cross the pool this time."],
+        dizzy: ["Warm left, cold right... no, the other way round.", "Wait. My feelers need to get their bearings."],
+        ok: ["Just right. You can dip your toes in now.", "A southerly breeze. No chill today."],
+        max: ["Look. Spring landed on my wings first.", "On the coldest night I'll open all four wings. That's how you'll know spring is near."],
+        time: {
+          dawn: ["Snow still on the ground. One warm leaf by the pool.", "Morning. Let me touch your fingertip."],
+          morning: ["The south slope warms up first. This way.", "Sun's out. No need to rub my feelers."],
+          afternoon: ["The pool is warmest now. Mind your cuffs.", "One side of the leaf is warm. Time to turn."],
+          dusk: ["Sunset stays on my wings a little longer.", "The wind's gone cool. Give me your hand."],
+          twilight: ["Mist ahead. Follow me around the thin ice.", "Just in time. Steam is rising off the pool."],
+          night: ["One last check. Warm enough till morning.", "I'll close my wings. You close your eyes."]
+        }
+      }
+    }
+  },
+  // <<< Yuzu Vale residents
 
   // >>> Roco World additional residents (v2.20.0): shell / sheep / mushroom families
   shell: {

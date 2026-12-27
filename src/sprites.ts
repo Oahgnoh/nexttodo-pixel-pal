@@ -14,10 +14,12 @@ import { RAINLAMP_FAMILIES, RAINLAMP_SPRITES } from "./rainlamp-sprites";
 import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
 import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
 import { ECHOSHORE_FAMILIES, ECHOSHORE_SPRITES } from "./echoshore-sprites";
+import { YUZU_FAMILIES, YUZU_SPRITES } from "./yuzu-sprites";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
 import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
 import { drawWindloomBackdrop, preloadWindloomBackdrop } from "./windloom-backdrop-runtime";
 import { drawEchoshoreBackdrop, preloadEchoshoreBackdrop } from "./echoshore-backdrop";
+import { drawYuzuBackdrop, preloadYuzuBackdrop } from "./yuzu-backdrop";
 import { drawPokemonMeadow } from "./pokemon-backdrop";
 import { ORIGIN_EXPRESSIONS, ORIGIN_FAMILIES, ORIGIN_SPRITES, type OriginExpression, type OriginFrame, type OriginSpecies } from "./origin-sprites";
 
@@ -104,6 +106,10 @@ export const PAL: Record<Species, Pal> = {
   tidelilt: { base: "#208F98", shade: "#22617A", outline: "#292340", belly: "#A9F2D5", cheek: "#F78873" },
   conchord: { base: "#CE4553", shade: "#873455", outline: "#292340", belly: "#FFBC76", cheek: "#C17A68" },
   cantara: { base: "#6875CC", shade: "#44468C", outline: "#292340", belly: "#FFF5D9", cheek: "#E56A41" },
+  // Yuzu Vale: curling peel, steam and leaf wings.
+  pipnut: { base: "#FFC748", shade: "#F48A39", outline: "#342842", belly: "#FFF1BD", cheek: "#FF8976" },
+  nodkin: { base: "#C4E7F1", shade: "#596BA8", outline: "#342842", belly: "#FFFBEB", cheek: "#EF8D82" },
+  foldlet: { base: "#5BBF99", shade: "#16736F", outline: "#342842", belly: "#FFF3CD", cheek: "#E95658" },
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -163,6 +169,9 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   for (const fam of ECHOSHORE_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, ECHOSHORE_SPRITES[fam][st]]);
   }
+  for (const fam of YUZU_FAMILIES) {
+    for (const st of ["1", "2", "3"] as const) list.push([fam, st, YUZU_SPRITES[fam][st]]);
+  }
   return list;
 }
 
@@ -213,6 +222,7 @@ export function preloadSprites(): Promise<void> {
   jobs.push(preloadJojoBackdrop());
   jobs.push(preloadWindloomBackdrop());
   jobs.push(preloadEchoshoreBackdrop());
+  jobs.push(preloadYuzuBackdrop());
   pokeReady = Promise.all(jobs).then(() => undefined);
   return pokeReady;
 }
@@ -841,6 +851,7 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   // Echoshore is shipped as six complete 160×100 plates; draw the ready plate and
   // fall through to the familiar meadow only if an unusually early paint wins the race.
   if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part)) return;
+  if (world === "yuzu" && drawYuzuBackdrop(ctx, part)) return;
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
   if (world === "roco" && drawRocoBackdrop(ctx, part, t)) return;
   // Poke World keeps the original meadow, now with its own layered hills, craft and ambient life.

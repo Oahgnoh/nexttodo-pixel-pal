@@ -26,11 +26,20 @@ try {
     }
   }
 
-  const worldKeys = { origin: "worldOrigin", rainlamp: "worldRainlamp", windloom: "worldWindloom", echoshore: "worldEchoshore", pokemon: "worldPokemon", roco: "worldRoco", jojo: "worldJojo" };
+  const worldKeys = { origin: "worldOrigin", rainlamp: "worldRainlamp", windloom: "worldWindloom", echoshore: "worldEchoshore", yuzu: "worldYuzu", pokemon: "worldPokemon", roco: "worldRoco", jojo: "worldJojo" };
   for (const lang of ["zh", "en"]) {
     const t = ui(lang).home;
     const hatch = ui(lang).hatch;
     assert.equal(worldName("echoshore", hatch), lang === "zh" ? "回音屿" : "Echoshore");
+    assert.equal(worldName("yuzu", hatch), lang === "zh" ? "柚汤谷" : "Yuzu Vale");
+    for (const id of ["pipnut", "nodkin", "foldlet"]) {
+      const { time, ...events } = SPECIES[id].lines[lang];
+      assert.equal(Object.keys(events).length, 16);
+      assert.deepEqual(Object.keys(time).sort(), ["afternoon", "dawn", "dusk", "morning", "night", "twilight"]);
+      for (const [event, lines] of Object.entries({ ...events, ...time })) {
+        assert.ok(lines.length >= 2 && lines.every((line) => line.trim()), `${id} ${lang}: ${event} lines`);
+      }
+    }
     const counts = { none: 0, once: 0, twice: 0 };
     for (const id of SPECIES_IDS) {
       const evo = core.evolutionLevels(id);
@@ -72,7 +81,7 @@ try {
         assert.notEqual(rows[2].desc, t.journeyGradDesc);
       }
     }
-    assert.deepEqual(counts, { none: 10, once: 4, twice: 35 }, `all 49 species were checked in ${lang}`);
+    assert.deepEqual(counts, { none: 10, once: 4, twice: 38 }, `all 52 species were checked in ${lang}`);
   }
   assert.equal(ui("zh").home.journeyLit, "点亮图鉴");
   assert.equal(ui("en").home.journeyLit, "Light the Dex");
@@ -188,7 +197,7 @@ try {
   assert.deepEqual([snap.pet.name, snap.pet.nameMode], ["大耳帽兜", "default"], "old pending hatch localises after recovery");
   assert.equal((await core.readSnapshot(NOW + 1, "en")).snap.pet.name, "Big-Ear Bonnet");
 
-  console.log("Names and Growth journey passed: 49 species × 2 languages; 10/4/35 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
+  console.log("Names and Growth journey passed: 52 species × 2 languages; 10/4/38 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
 } finally {
   await server.close();
 }
