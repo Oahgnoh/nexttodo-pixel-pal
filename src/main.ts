@@ -162,7 +162,6 @@ const gradOverlay = $("#gradOverlay");
 const gradArt = $<HTMLCanvasElement>("#gradArt");
 const gradTitle = $("#gradTitle");
 const gradDesc = $("#gradDesc");
-const gradDex = $("#gradDex");
 const gradMedalText = $("#gradMedalText");
 const gradLitLabel = $("#gradLitLabel");
 const gradGoldLabel = $("#gradGoldLabel");
@@ -2023,14 +2022,14 @@ function showGraduationModal(species: Species) {
   if (!pet) return;
   T = ui(lang);
   S.gradSpecies = species;
-  setText(gradTitle, fmt(T.grad.title, { name: pet.name }));
+  const title = fmt(T.grad.title, { name: pet.name });
+  setText(gradTitle, title);
   setText(gradDesc, fmt(T.grad.desc, { name: pet.name }));
   setText(gradMedalText, T.grad.badge);
   setText(gradNext, T.grad.next);
   setText(gradStay, T.grad.stay);
   drawPortrait(gradArt, species, formCount(species), { expr: "happy" });
 
-  const dots: HTMLElement[] = [];
   let lit = 0;
   let gold = 0;
   for (const id of SPECIES_IDS) {
@@ -2038,12 +2037,7 @@ function showGraduationModal(species: Species) {
     const seen = isMet(S.met, id) || graduated;
     if (seen) lit++;
     if (graduated) gold++;
-    const d = document.createElement("span");
-    d.className = "gdot" + (seen ? " on" : "") + (graduated ? " gold-on" : "");
-    d.setAttribute("aria-hidden", "true");
-    dots.push(d);
   }
-  gradDex.replaceChildren(...dots);
   setText(gradLitLabel, T.grad.lit);
   setText(gradGoldLabel, T.grad.gold);
   setText(gradUnmetLabel, T.grad.unmet);
@@ -2051,7 +2045,7 @@ function showGraduationModal(species: Species) {
   setText(gradGoldCount, String(gold));
   setText(gradUnmetCount, String(SPECIES_IDS.length - lit));
   gradOverlay.hidden = false;
-  pushModalBack(() => hideGraduationModal(true), T.grad.title);
+  pushModalBack(() => hideGraduationModal(true), title);
   gradNext.focus();
 }
 

@@ -62,7 +62,6 @@
   --pd-gold-mark: var(--nt-warn);
   --pd-gold-wash: color-mix(in srgb, var(--nt-warn) 16%, var(--nt-surface));
   --pd-gold-surface: color-mix(in srgb, var(--nt-warn) 8%, var(--nt-surface));
-  --pd-gold-hover: color-mix(in srgb, var(--nt-warn) 14%, var(--nt-surface));
   --pd-gold-on: color-mix(in srgb, var(--nt-surface) 94%, var(--nt-warn));
   --pd-gold-shadow: color-mix(in srgb, var(--pd-gold-line) 50%, var(--nt-surface));
 }
@@ -753,39 +752,13 @@
 
 /* ---------- 9 · Two-tier dex: green lights at Lv.5, brass frames at Lv.12 ---------- */
 
-/* Ordinary lit cards keep their existing green rim. Gold-framed graduation is a warmer tier. */
-.codexItem {
-  position: relative;
-}
-
+/* Keep the tile's normal paper and box metrics. Only the rails stretch, never the corner star. */
 .codexItem.gold {
-  background: var(--pd-gold-surface);
+  border-color: var(--pd-gold-line);
+  border-image: url("./codex-gold-frame.svg") 14 / 14px stretch;
   box-shadow:
     inset 0 0 0 2px var(--pd-gold-line),
     2px 2px 0 var(--pd-gold-shadow);
-}
-
-button.codexItem.gold:hover {
-  background: var(--pd-gold-hover);
-}
-
-.codexItem.gold::after {
-  content: "★";
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  background: var(--pd-gold);
-  color: var(--pd-gold-on);
-  box-shadow: 1px 1px 0 var(--pd-gold-shadow);
-  font-family: var(--nt-font);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
 }
 
 /* The green bar counts all ordinary lights at Lv.5; gold grads remain a second counter. */
@@ -919,23 +892,6 @@ button.codexItem.gold:hover {
 .gold-medal .gm-star {
   font-size: 12px;
   line-height: 1;
-}
-
-#gradOverlay.gold-ceremony .gdot.gold-on {
-  background: var(--pd-gold);
-  box-shadow: 1px 1px 0 var(--pd-gold-shadow);
-}
-
-#gradOverlay.gold-ceremony #gradDex {
-  max-width: 100%;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 3px;
-}
-
-#gradOverlay.gold-ceremony .gdot {
-  width: 8px;
-  height: 8px;
 }
 
 .grad-legend {

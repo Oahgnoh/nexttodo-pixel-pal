@@ -1574,24 +1574,6 @@ button.codexItem:focus-visible {
   color: var(--nt-text-variant);
 }
 
-.modal-dex {
-  display: flex;
-  gap: calc(var(--pd-space) * 0.3125);
-  margin: 2px 0 calc(var(--pd-space) * 0.25);
-}
-
-.gdot {
-  width: 11px;
-  height: 11px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--nt-outline) 55%, transparent);
-}
-
-.gdot.on {
-  background: var(--nt-primary);
-  box-shadow: 1px 1px 0 color-mix(in srgb, var(--nt-primary) 45%, transparent);
-}
-
 /* Dex detail: only the existing forms sit in one centred row, with pixel arrows between them. */
 .dex-stages {
   display: flex;
