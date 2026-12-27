@@ -752,13 +752,55 @@
 
 /* ---------- 9 · Two-tier dex: green lights at Lv.5, brass frames at Lv.12 ---------- */
 
-/* Keep the tile's normal paper and box metrics. Only the rails stretch, never the corner star. */
+/* A · Starburst fine frame: a restrained brass rail plus one small graduation star.
+   The ring is painted outside the tile, so the card, sprite and name keep their exact geometry. */
 .codexItem.gold {
-  border-color: var(--pd-gold-line);
-  border-image: url("./codex-gold-frame.svg") 14 / 14px stretch;
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
   box-shadow:
-    inset 0 0 0 2px var(--pd-gold-line),
-    2px 2px 0 var(--pd-gold-shadow);
+    0 1px 2px color-mix(in srgb, var(--pd-gold-ink) 14%, transparent),
+    inset 0 0 0 2px color-mix(in srgb, var(--pd-gold-line) 12%, transparent);
+}
+
+.codexItem.gold::before,
+.codexItem.gold::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.codexItem.gold::before {
+  inset: -1px;
+  box-sizing: border-box;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(
+    123deg,
+    var(--pd-gold-ink) 0%,
+    var(--pd-gold) 9%,
+    color-mix(in srgb, var(--pd-gold) 54%, var(--pd-gold-on)) 18%,
+    var(--pd-gold) 26%,
+    var(--pd-gold-ink) 43%,
+    var(--pd-gold) 60%,
+    color-mix(in srgb, var(--pd-gold) 54%, var(--pd-gold-on)) 69%,
+    var(--pd-gold) 78%,
+    var(--pd-gold-ink) 93%,
+    var(--pd-gold) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.codexItem.gold::after {
+  content: "✦";
+  top: 1px;
+  right: 2px;
+  color: var(--pd-gold-ink);
+  font-size: calc(var(--nt-font-size, 15px) * 0.67);
+  line-height: 1;
+  text-shadow: 0 0 0.5px var(--pd-gold-ink);
 }
 
 /* The green bar counts all ordinary lights at Lv.5; gold grads remain a second counter. */
