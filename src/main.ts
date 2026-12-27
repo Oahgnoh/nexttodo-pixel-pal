@@ -1837,30 +1837,6 @@ function setArchTab(tab: "current" | "dex" | "history") {
   if (tab === "history") void renderHistory();
 }
 
-/** Renders the species' real evolution timeline, with shared events kept on one milestone. */
-const LIT_DEX_GLYPH = [
-  '<svg viewBox="0 0 24 24" class="journey-glyph--dex" aria-hidden="true">',
-  '  <g transform="translate(-1.5 .9)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter">',
-  '    <path d="M10.5 7.4C8.4 5.8 5.8 5.2 2.8 5.7V18c2.9-.5 5.5 0 7.7 1.5V7.4Z"/>',
-  '    <path d="M10.5 7.4c2.1-1.6 4.7-2.2 7.7-1.7V18c-3-.5-5.6 0-7.7 1.5V7.4Z"/>',
-  '    <path d="M10.5 7.4v12.1M5.2 9.7c1.1 0 2 .2 2.9.6M5.2 12.4c1.1 0 2 .2 2.9.6"/>',
-  '  </g>',
-  '  <path fill="currentColor" d="M20.2 1.3l.83 2.37 2.37.83-2.37.83-.83 2.37-.83-2.37-2.37-.83 2.37-.83.83-2.37Z"/>',
-  '</svg>'
-].join("");
-
-/** A mortarboard and swinging tassel make the final milestone feel like a real graduation. */
-const GRADUATE_GLYPH = [
-  '<svg viewBox="0 0 24 24" class="journey-glyph--graduate" aria-hidden="true">',
-  '  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter">',
-  '    <path d="M12 3.6 21.8 8.1 12 12.6 2.2 8.1 12 3.6Z"/>',
-  '    <path d="M6.1 10.4v4.8c0 1.8 2.6 3.4 5.9 3.4s5.9-1.6 5.9-3.4v-4.8"/>',
-  '    <path d="M21.4 8.8v7.2"/>',
-  '  </g>',
-  '  <circle cx="21.4" cy="17.4" r="1.8" fill="currentColor"/>',
-  '</svg>'
-].join("");
-
 function renderJourney(sp: Species): void {
   const rows = buildJourney(sp, lang, worldName(SPECIES[sp].world, T.hatch));
   let nextMarked = false;
@@ -1873,22 +1849,9 @@ function renderJourney(sp: Species): void {
     const node = document.createElement("span");
     node.className = "journey-node";
     node.setAttribute("aria-hidden", "true");
-    node.dataset.kind = row.kind;
-    if (row.kind === "dex") {
-      // Lighting the Dex is its own reward: keep the little lit book even once complete.
-      const glyph = document.createElement("span");
-      glyph.className = "journey-glyph";
-      glyph.innerHTML = LIT_DEX_GLYPH;
-      node.append(glyph);
-    } else if (row.kind === "graduate") {
-      // Graduation always keeps its cap, whether it is upcoming, waiting or earned.
-      const glyph = document.createElement("span");
-      glyph.className = "journey-glyph";
-      glyph.innerHTML = GRADUATE_GLYPH;
-      node.append(glyph);
-    } else {
-      node.textContent = done ? "✓" : "·";
-    }
+    // Every milestone uses the same state marker: a check when reached, a dot until then.
+    // The milestone's meaning remains in its title and description, not in a one-off icon.
+    node.textContent = done ? "✓" : "·";
     const copy = document.createElement("div");
     copy.className = "journey-copy";
     const title = document.createElement("strong");
