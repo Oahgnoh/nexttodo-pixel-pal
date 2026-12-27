@@ -56,8 +56,8 @@
 
   /* Earned brass: ordinary lights stay green, gold graduation is a second warmer tier.
      Mixed from the host's warning amber and paper/outline roles so light and dark follow the theme. */
-  --pd-gold-line: color-mix(in srgb, var(--nt-warn) 76%, var(--nt-surface-container-high));
-  --pd-gold: color-mix(in srgb, var(--nt-warn) 84%, var(--nt-surface-container-high));
+  --pd-gold-line: color-mix(in srgb, var(--nt-warn) 76%, var(--nt-surface-high, var(--nt-surface)));
+  --pd-gold: color-mix(in srgb, var(--nt-warn) 84%, var(--nt-surface-high, var(--nt-surface)));
   --pd-gold-ink: color-mix(in srgb, var(--nt-warn) 62%, var(--nt-text));
   --pd-gold-mark: var(--nt-warn);
   --pd-gold-wash: color-mix(in srgb, var(--nt-warn) 16%, var(--nt-surface));
@@ -887,7 +887,7 @@
 
 /* Lv.12 ceremony: frame the final art, add the brass badge and show both collection tiers. */
 #gradOverlay.gold-ceremony .modal-card {
-  background: color-mix(in srgb, var(--pd-gold-wash) 52%, var(--nt-surface-container-high, var(--nt-surface)));
+  background: color-mix(in srgb, var(--pd-gold-wash) 52%, var(--nt-surface-high, var(--nt-surface)));
   box-shadow:
     inset 0 0 0 2px var(--pd-gold-line),
     var(--nt-card-edge),
