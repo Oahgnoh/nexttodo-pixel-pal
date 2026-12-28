@@ -53,7 +53,7 @@ try {
   for (const id of kimetsu) assert.equal(SPECIES[id].world, "kimetsu", `${id} belongs to Demon Slayer World`);
   const kimetsuSizes = {
     giyu: [26, 43], tanjiro: [24, 42], nezuko: [28, 42], zenitsu: [26, 43], inosuke: [26, 46],
-    gyomei: [23, 49], sanemi: [26, 46], muichiro: [24, 40], obanai: [27, 41], mitsuri: [23, 41],
+    gyomei: [23, 49], sanemi: [26, 46], muichiro: [24, 41], obanai: [27, 41], mitsuri: [23, 41],
     tengen: [20, 44], rengoku: [25, 43], shinobu: [25, 43]
   };
   for (const id of kimetsu) {
