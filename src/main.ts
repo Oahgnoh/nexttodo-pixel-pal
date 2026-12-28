@@ -1102,7 +1102,7 @@ function hitPet(pt: { x: number; y: number }): boolean {
   if (!S.pet) return false;
   const N = STAGE_N[S.stage];
   const half = N * 0.6; // bounding box widened by 20%
-  const tall = S.pet.species === "giyu" ? spriteHeight(S.pet.species, S.stage) : 0;
+  const tall = spriteHeight(S.pet.species, S.stage);
   const top = 80 - Math.max(N * 1.06, tall) - S.lift;
   const bottom = 84;
   return pt.x >= S.petX - half && pt.x <= S.petX + half && pt.y >= top && pt.y <= bottom;

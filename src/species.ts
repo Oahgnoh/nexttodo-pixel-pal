@@ -88,7 +88,7 @@ export const WORLD_COVERS: Record<World, Species[]> = {
   pokemon: ["bulba", "char", "squirtle"],
   roco: ["miao", "spark", "bubbl"],
   jojo: ["jonathan", "joseph", "jotaro"],
-  kimetsu: [...KIMETSU_FAMILIES]
+  kimetsu: ["giyu", "tanjiro", "nezuko"]
 };
 
 /** True for species backed by embedded sprite frames (all worlds, including the original home since v2.11.0). */
@@ -3926,7 +3926,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "giyu",
     world: "kimetsu",
     color: "#2E6FA3",
-    tag: { zh: "水柱", en: "Water" },
+    tag: { zh: "水之呼吸", en: "Water" },
     names: { zh: ["富冈义勇", "富冈义勇", "富冈义勇"], en: ["Giyu Tomioka", "Giyu Tomioka", "Giyu Tomioka"] },
     evolvesAt: [],
     intro: {
@@ -3969,6 +3969,606 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         dizzy: ["...Pardon me. Let me steady myself for a moment.", "My head is spinning a little... Sorry for the trouble."],
         ok: ["...I'm in good shape.", "I'm ready. We can leave whenever you are."],
         max: ["Thank you for staying by my side. ...I won't have to stand alone in the snow anymore.", "The name Water Hashira once felt too heavy to look up under. Now, I want to live on for those still beside me."]
+      }
+    }
+  },
+  tanjiro: {
+    id: "tanjiro",
+    world: "kimetsu",
+    color: "#2F7A58",
+    tag: { zh: "水之呼吸+日之呼吸", en: "Water+Sun" },
+    names: { zh: ["灶门炭治郎", "灶门炭治郎", "灶门炭治郎"], en: ["Tanjiro Kamado", "Tanjiro Kamado", "Tanjiro Kamado"] },
+    evolvesAt: [],
+    intro: {
+      zh: "温柔坚定的少年，背负家族仇恨，也始终相信人性的善良。",
+      en: "A gentle, resolute boy who carries his family's sorrow without losing faith in people's kindness."
+    },
+    lines: {
+      zh: {
+        greet: ["你好，我是灶门炭治郎。今天也一起努力吧。", "能遇见你真好。有什么我能帮忙的吗？"],
+        pat: ["嗯……谢谢你。心里暖暖的。", "你的手很温暖。我会记住这份温柔。"],
+        dream: ["梦里有家人的笑脸……他们希望我继续走下去。", "祢豆子还在等我。我得变得更强。"],
+        lift: ["哇，好高！我会努力不摔下去。", "被你举起来……有点不好意思。"],
+        drop: ["稳稳落地！我没事。", "谢谢你接住我。"],
+        eat: ["太好吃了！谢谢款待。", "吃饱了才有力气！你也别饿着。"],
+        play: ["来活动一下吧！我也不会输。", "这样放松一下真好。"],
+        clean: ["清清爽爽的，舒服多了。", "谢谢你，我感觉精神多了。"],
+        hungry: ["肚子有点空了……我去找点吃的。", "没关系，还能再坚持一下。"],
+        bored: ["我们去散散步吧？说不定能闻到什么。", "空闲的时候……来聊聊天好吗？"],
+        dirty: ["身上沾了灰……能借我擦擦吗？", "鼻子都闻到自己脏了，哈哈。"],
+        evolve: ["我会继续前进。为了不辜负相信我的你。", "这份力量，要用来守护重要的人。"],
+        level: ["我变强了一点！会继续努力的。", "成长的感觉真好。谢谢你的陪伴。"],
+        dizzy: ["唔……头有点晕，让我坐一下。", "眼前在转……没关系的。"],
+        ok: ["状态很好！准备出发吧。", "我很有精神！今天也拜托你了。"],
+        max: ["能走到这里，是因为有你和大家。谢谢你。", "就算道路艰难，我也相信人性中的光。"]
+      },
+      en: {
+        greet: ["Hello, I'm Tanjiro Kamado. Let's do our best today.", "It's good to meet you. Is there anything I can help with?"],
+        pat: ["Mm... thank you. That warms me.", "Your hand is warm. I'll remember that kindness."],
+        dream: ["I saw my family smiling in a dream... They want me to keep going.", "Nezuko is waiting for me. I have to grow stronger."],
+        lift: ["Whoa, so high! I'll try not to fall.", "...Being lifted like this is a little embarrassing."],
+        drop: ["A steady landing! I'm fine.", "Thank you for catching me."],
+        eat: ["This is delicious! Thank you.", "I feel full now! You shouldn't go hungry either."],
+        play: ["Let's move around! I won't lose, either.", "It's nice to relax like this."],
+        clean: ["Fresh and clean. Much better!", "Thank you. I feel so refreshed."],
+        hungry: ["A bit hungry... I'll go find something.", "It's okay. I can hold on a little longer."],
+        bored: ["Shall we take a walk? Who knows what we might find.", "When you're free... could we talk for a while?"],
+        dirty: ["I got dust on me... May I borrow something to wipe it off?", "My nose tells me I need a wash."],
+        evolve: ["I'll keep moving forward, for the you who believed in me.", "This strength is meant to protect the people I love."],
+        level: ["I've grown a little stronger! I'll keep working at it.", "It feels good to grow. Thank you for staying by my side."],
+        dizzy: ["Ugh... a little dizzy. Let me sit down.", "The room is spinning... I'm all right."],
+        ok: ["I'm in great shape! Ready to go.", "Full of energy! Thank you for today."],
+        max: ["I got here because of you and everyone else. Thank you.", "However hard the road is, I still believe in the light in people."]
+      }
+    }
+  },
+  nezuko: {
+    id: "nezuko",
+    world: "kimetsu",
+    color: "#C45572",
+    tag: { zh: "鬼术·爆血", en: "Blood" },
+    names: { zh: ["灶门祢豆子", "灶门祢豆子", "灶门祢豆子"], en: ["Nezuko Kamado", "Nezuko Kamado", "Nezuko Kamado"] },
+    evolvesAt: [],
+    intro: {
+      zh: "炭治郎的妹妹，虽变成鬼，却始终守护着人类。",
+      en: "Tanjiro's younger sister. Though she became a demon, she never stops protecting humans."
+    },
+    lines: {
+      zh: {
+        greet: ["唔嗯！……你好。（她轻轻点头）", "哥哥说，要好好谢谢你。"],
+        pat: ["唔……（她眯起眼睛，轻轻靠近你的手）", "嗯！暖暖的。"],
+        dream: ["梦里有哥哥和家的味道……", "唔……醒来看到你，真好。"],
+        lift: ["唔哇！……（有点惊讶，随后笑了）", "嗯！你好厉害。"],
+        drop: ["（她稳稳落地，拍了拍衣角）", "唔唔！没事。"],
+        eat: ["唔姆！好吃！（幸福地眯起眼）", "谢谢你，我很喜欢。"],
+        play: ["来一起玩吧！", "唔！我抓住你了！"],
+        clean: ["（头发变得蓬松柔软）……嗯！", "唔姆。香香的。"],
+        hungry: ["肚子咕咕叫了……", "唔……有点饿。"],
+        bored: ["唔……（她指了指窗外，想出去看看）", "睡不着……能陪我一会儿吗？"],
+        dirty: ["唔……身上脏了。", "（她低头闻到灰尘，皱了皱鼻子）"],
+        evolve: ["唔姆！我会保护你，也会保护哥哥。", "这份力量，是用来守护人的。"],
+        level: ["嗯！我感觉更有力气了。", "（她开心地举手）唔！"],
+        dizzy: ["唔……有点天旋地转。", "（她坐下，轻轻晃了晃脑袋）"],
+        ok: ["唔姆！我很好。", "（她用力点头）准备好了！"],
+        max: ["唔姆！谢谢你一直照顾我。", "就算是鬼，我也想和大家一起守护人类。"]
+      },
+      en: {
+        greet: ["Mmph! ...Hello. (She gives a small nod.)", "My brother says I should thank you properly."],
+        pat: ["Mm... (She leans into your hand, eyes softening.)", "Mm! Warm."],
+        dream: ["I dreamed of my brother and the smell of home...", "Mm... It's so nice to wake up and see you."],
+        lift: ["Whoa...! (She blinks in surprise, then smiles.)", "Mm! You're strong."],
+        drop: ["(She lands neatly and pats down her sleeves.)", "Mmph! I'm fine."],
+        eat: ["Mmm! Delicious! (She closes her eyes happily.)", "Thank you. I like this."],
+        play: ["Let's play!", "Mm! I caught you!"],
+        clean: ["(Her hair turns soft and fluffy.) ...Mm!", "Mmm. Nice and clean."],
+        hungry: ["My stomach is rumbling...", "Mm... a little hungry."],
+        bored: ["Mm... (She points outside, wanting to explore.)", "I can't sleep... Stay with me for a bit?"],
+        dirty: ["Mm... I'm dirty.", "(She scrunches her nose at the dust.)"],
+        evolve: ["Mmph! I'll protect you and my brother.", "This strength is for protecting people."],
+        level: ["Mm! I feel stronger.", "(She raises her hands happily.) Mm!"],
+        dizzy: ["Mm... the room is spinning.", "(She sits down and shakes her head gently.)"],
+        ok: ["Mmph! I'm fine.", "(She nods firmly.) I'm ready!"],
+        max: ["Mmph! Thank you for looking after me.", "Even as a demon, I want to protect people with everyone."]
+      }
+    }
+  },
+  zenitsu: {
+    id: "zenitsu",
+    world: "kimetsu",
+    color: "#D9A52E",
+    tag: { zh: "雷之呼吸", en: "Thunder" },
+    names: { zh: ["我妻善逸", "我妻善逸", "我妻善逸"], en: ["Zenitsu Agatsuma", "Zenitsu Agatsuma", "Zenitsu Agatsuma"] },
+    evolvesAt: [],
+    intro: {
+      zh: "胆小爱哭，却能在沉睡时爆发出惊人的雷之呼吸。",
+      en: "A timid crybaby who unleashes breathtaking Thunder Breathing while asleep."
+    },
+    lines: {
+      zh: {
+        greet: ["哇——你好！我是善逸！你不会丢下我的，对吧？", "我、我叫我妻善逸……请多指教……"],
+        pat: ["诶？！你摸我头了！嘿嘿，再摸一下也可以。", "被温柔对待的时候……活着真好。"],
+        dream: ["梦见声音都消失了……好可怕。醒来还好你在。", "梦里有人夸我厉害……真的吗？"],
+        lift: ["啊啊啊太高了！放我下来——！", "虽、虽然很害怕……但你不会松手吧？"],
+        drop: ["哇啊——！……咦，我站住了。", "下次轻点放啦……心脏都要跳出来了。"],
+        eat: ["好吃！好吃！你真是太会照顾人了！", "呜……这么好吃的东西，一定要吃完。"],
+        play: ["玩？好啊！不过别玩太吓人的。", "有你在，我就不怕了……大概。"],
+        clean: ["清爽！我感觉自己变帅了一点点。", "谢谢你，蝴蝶小姐教过我要好好打理自己。"],
+        hungry: ["肚子好饿啊……有没有吃的……", "饿得连雷之呼吸都使不出来了……"],
+        bored: ["好无聊啊……陪我说说话嘛！", "一个人待着太安静了，我害怕。"],
+        dirty: ["弄脏了……呜，我是不是看起来更不帅了？", "帮帮我，我可不擅长收拾自己。"],
+        evolve: ["我、我也能做到！为了重要的人，我不会逃。", "沉睡的时候并不可怕。醒来后我也要变强。"],
+        level: ["嘿嘿，我是不是变可靠了一点？", "又成长了！但、但是我还想更厉害。"],
+        dizzy: ["哇哇哇眼前发黑——我要倒了！", "好晕……世界在转圈……"],
+        ok: ["状态绝佳！有你在，我什么都不怕！", "今天也充满干劲！……应该吧。"],
+        max: ["谢谢你一直在我身边。有你在，我就不怕一个人了。", "我听见了大家的声音。这一次，我会用自己的力量守护你。"]
+      },
+      en: {
+        greet: ["Whoa—hello! I'm Zenitsu! You won't leave me behind, right?", "I-I'm Zenitsu Agatsuma... Nice to meet you..."],
+        pat: ["Eh?! You patted my head! Hehe, you can do it again.", "Being treated kindly... makes me glad I'm alive."],
+        dream: ["I dreamed all sound had vanished... It was terrifying. Good thing you're here now.", "Someone praised me in my dream... Was it real?"],
+        lift: ["Aaah, too high! Put me down—!", "I-I'm scared... but you won't drop me, right?"],
+        drop: ["Whoa—! ...Huh, I landed on my feet.", "Be gentle next time... my heart nearly stopped."],
+        eat: ["So good! So good! You really know how to look after me!", "Mmm... I have to finish every bite of something this tasty."],
+        play: ["Play? Sure! Just nothing too scary, okay?", "With you here, I'm not scared... probably."],
+        clean: ["Squeaky clean! I think I look a little more handsome now.", "Thank you. Miss Kocho taught me to take care of myself."],
+        hungry: ["I'm so hungry... Is there anything to eat...?", "I can't even use Thunder Breathing when I'm this hungry..."],
+        bored: ["I'm so bored... Talk to me, please!", "Being alone is too quiet. It scares me."],
+        dirty: ["I got dirty... Ugh, do I look even less handsome?", "Help me out. I'm terrible at keeping myself neat."],
+        evolve: ["I-I can do this! I won't run from what matters.", "Being asleep isn't scary. I want to grow stronger when I wake, too."],
+        level: ["Hehe, didn't I get a little more reliable?", "I grew again! B-but I want to be stronger still."],
+        dizzy: ["Whoa, everything's going dark—I'm going to faint!", "Dizzy... the whole world is spinning..."],
+        ok: ["I'm at my best! With you here I'm not afraid of anything!", "Full of energy today! ...I think."],
+        max: ["Thank you for staying with me. With you here, I'm not afraid of being alone.", "I can hear everyone's voices. This time, I'll protect you with my own strength."]
+      }
+    }
+  },
+  inosuke: {
+    id: "inosuke",
+    world: "kimetsu",
+    color: "#5C7E78",
+    tag: { zh: "兽之呼吸", en: "Beast" },
+    names: { zh: ["嘴平伊之助", "嘴平伊之助", "嘴平伊之助"], en: ["Inosuke Hashibira", "Inosuke Hashibira", "Inosuke Hashibira"] },
+    evolvesAt: [],
+    intro: {
+      zh: "戴着野猪头套，性格狂野好斗，却拥有细腻的感知力。",
+      en: "Wild and eager to fight beneath his boar mask, yet remarkably perceptive."
+    },
+    lines: {
+      zh: {
+        greet: ["哈？你就是今天陪本大爷的人？本大爷是嘴平伊之助！", "猪突猛进！跟本大爷来！"],
+        pat: ["什么？！别随便摸本大爷的头！……嗯？倒也不坏。", "哼，算你有眼光！"],
+        dream: ["本大爷梦见自己把山里的怪物都打趴下了！哈哈哈！", "梦里我闻到了强者的味道！"],
+        lift: ["喂喂！把本大爷举这么高，想干嘛！", "哼，飞起来的感觉还不赖！"],
+        drop: ["嘿！这点高度算什么！", "再来一次！本大爷还没玩够！"],
+        eat: ["好吃！这比山里的蘑菇强多了！再来一碗！", "本大爷要全部吃光！"],
+        play: ["来比力气！本大爷才不会输！", "猪突猛进——！……哈哈，你跑得还挺快！"],
+        clean: ["哦！身上轻了不少！", "本大爷的野猪头套也要洗干净！"],
+        hungry: ["咕噜噜……喂，快拿吃的来！", "本大爷饿了！不吃饱怎么战斗！"],
+        bored: ["无聊死了！来跟本大爷打一场！", "喂，没东西玩吗？那我自己去找！"],
+        dirty: ["脏兮兮的才像强者！……不过你嫌臭的话，洗就洗吧。", "哼，本大爷身上全是胜利的味道！"],
+        evolve: ["本大爷又变强了！哈哈哈！", "这种力量……是为了保护大家吗？本大爷记下了。"],
+        level: ["怎么样！本大爷是不是更厉害了！", "还不够！本大爷要成为最强的！"],
+        dizzy: ["唔……怎么有两个你？", "本大爷才不会晕……才怪。"],
+        ok: ["本大爷状态绝佳！", "走吧！本大爷开路！"],
+        max: ["哼，你还挺有耐心的……谢谢啊。", "本大爷交到朋友了！以后谁也别想伤害你们！"]
+      },
+      en: {
+        greet: ["Hah? You're the one looking after me? I'm Inosuke Hashibira!", "Charge ahead! Follow me!"],
+        pat: ["What?! Don't pat my head so casually! ...Huh? It's not bad, though.", "Hah! You've got good taste!"],
+        dream: ["I dreamed I beat every monster on the mountain! Hahaha!", "I smelled a strong one in my dream!"],
+        lift: ["Hey, hey! What are you lifting me so high for?!", "Hmph, flying isn't half bad!"],
+        drop: ["Heh! This height is nothing!", "Again! I'm not done playing!"],
+        eat: ["Good! Way better than mountain mushrooms! Another bowl!", "I'm eating all of it!"],
+        play: ["Let's arm wrestle! I never lose!", "Beast Charge—! ...Hah, you're pretty fast!"],
+        clean: ["Oh! Feels a lot lighter!", "Gotta wash my boar mask too!"],
+        hungry: ["Grrr... Hey! Bring the food!", "I'm hungry! Can't fight on an empty stomach!"],
+        bored: ["I'm dying of boredom! Let's fight!", "Hey, nothing to play with? Then I'll find something myself!"],
+        dirty: ["Being dirty is what strong ones are like! ...But if I smell bad to you, fine, I'll wash.", "Hmph! This is the smell of victory!"],
+        evolve: ["I got stronger again! Hahaha!", "This power... is for protecting everyone? Got it!"],
+        level: ["How's that! Aren't I even stronger now!", "Not enough! I'm going to be the strongest!"],
+        dizzy: ["Ugh... why are there two of you?", "I don't get dizzy... Okay, maybe I do."],
+        ok: ["I'm in top shape!", "Let's go! I'll clear the way!"],
+        max: ["Hmph, you're pretty patient... Thanks.", "I made friends! Now nobody gets to hurt any of you!"]
+      }
+    }
+  },
+  gyomei: {
+    id: "gyomei",
+    world: "kimetsu",
+    color: "#6F826B",
+    tag: { zh: "岩之呼吸", en: "Stone" },
+    names: { zh: ["悲鸣屿行冥", "悲鸣屿行冥", "悲鸣屿行冥"], en: ["Gyomei Himejima", "Gyomei Himejima", "Gyomei Himejima"] },
+    evolvesAt: [],
+    intro: {
+      zh: "岩柱，双目失明却拥有极强的力量与慈悲之心。",
+      en: "The Stone Hashira. Blind, yet blessed with immense strength and a deeply compassionate heart."
+    },
+    lines: {
+      zh: {
+        greet: ["南无阿弥陀佛……能与你相遇，是难得的缘分。", "贫僧名叫悲鸣屿行冥。看不见，却能感受到你的善意。"],
+        pat: ["双手合十……你的温柔，我感受到了。", "谢谢你。愿佛祖保佑你。"],
+        dream: ["梦里很安静。孩子们的笑声，我好像又听见了。", "……醒来时，眼角有些湿。让你见笑了。"],
+        lift: ["你的力气不小。谢谢你不会被我压垮。", "身在高处，反而更能感到你的支持。"],
+        drop: ["落地很安稳。南无阿弥陀佛。", "谢谢。若有危险，我会在你身前。"],
+        eat: ["粗茶淡饭也很美味。但愿你也吃饱了。", "谢谢。我会好好珍惜。"],
+        play: ["陪你活动一下筋骨吧。", "哈哈……你笑起来的声音，很好听。"],
+        clean: ["谢谢。尘埃落定，心也清静了。", "清清爽爽的……很好。"],
+        hungry: ["腹中有些空了……我无妨，你先吃吧。", "饥饿也是一种修行。不过若能吃点，我会感激。"],
+        bored: ["若你无事，可愿陪我诵一段经？", "寂静并不可怕。只是我会想起一些孩子。"],
+        dirty: ["身上沾了尘土。劳烦你了。", "虽然看不见，我也知道该洗净自己。"],
+        evolve: ["力量更沉重了。我会用它保护无力反抗的人。", "南无……这一拳，不再只为悔恨而握。"],
+        level: ["我感觉到了成长。愿这份力量不负所托。", "又强了一些……但我仍会保持慈悲之心。"],
+        dizzy: ["……有些眩晕。让我静坐片刻。", "眼睛本就看不见，此刻倒是连方向也晃了。"],
+        ok: ["一切安好。我准备好了。", "心绪平静，身体也无碍。"],
+        max: ["谢谢你陪着我。那些没能护住的孩子……我会带着他们的愿望继续走下去。", "你给了我力量。南无阿弥陀佛……愿你的前路平安。"]
+      },
+      en: {
+        greet: ["Namu Amida Butsu... Meeting you is a rare blessing.", "I am Gyomei Himejima. I cannot see, yet I can feel your kindness."],
+        pat: ["Palms together... I feel your gentleness.", "Thank you. May you be blessed."],
+        dream: ["It was quiet in my dream. I think I heard the children laughing again.", "...My eyes are wet. Forgive me for showing tears."],
+        lift: ["You are strong. Thank you for not buckling under me.", "From up high, I can feel your support even more."],
+        drop: ["A steady landing. Namu Amida Butsu.", "Thank you. If danger comes, I will stand in front of you."],
+        eat: ["Simple food is delicious too. I hope you have eaten well.", "Thank you. I will treasure every bite."],
+        play: ["Let's stretch our limbs together.", "Haha... the sound of your laughter is lovely."],
+        clean: ["Thank you. The dust settles, and my heart grows still.", "Fresh and clean... good."],
+        hungry: ["My stomach is a little empty... I am all right. You eat first.", "Hunger is a kind of training. Still, a little food would be welcome."],
+        bored: ["If you are free, would you recite a sutra with me?", "Silence is not frightening. It only reminds me of some children."],
+        dirty: ["I have dust on me. I am sorry for the trouble.", "Though I cannot see, I know I should be washed clean."],
+        evolve: ["My strength is heavier now. I will use it to shield those who cannot fight back.", "Namu... This fist will no longer be clenched only for regret."],
+        level: ["I can feel the growth. May this strength prove worthy.", "A little stronger... Yet I will keep a compassionate heart."],
+        dizzy: ["...I feel faint. Let me sit quietly for a moment.", "I could not see before. Now even my sense of direction sways."],
+        ok: ["All is well. I am ready.", "My heart is calm and my body is sound."],
+        max: ["Thank you for staying with me. I will carry the wishes of the children I could not protect.", "You gave me strength. Namu Amida Butsu... May your path be safe."]
+      }
+    }
+  },
+  sanemi: {
+    id: "sanemi",
+    world: "kimetsu",
+    color: "#8B7B5E",
+    tag: { zh: "风之呼吸", en: "Wind" },
+    names: { zh: ["不死川实弥", "不死川实弥", "不死川实弥"], en: ["Sanemi Shinazugawa", "Sanemi Shinazugawa", "Sanemi Shinazugawa"] },
+    evolvesAt: [],
+    intro: {
+      zh: "风柱，外表暴躁凶狠，内心却极其重视同伴。",
+      en: "The Wind Hashira. Rough and fierce on the outside, he cares for his comrades more than he lets on."
+    },
+    lines: {
+      zh: {
+        greet: ["哈？你就是要照顾我的人？……算了，随你。", "我是不死川实弥。别指望我跟你客气。"],
+        pat: ["喂，别随便碰我！……啧，算了。", "……手倒是挺安静的。"],
+        dream: ["梦里全是过去的事……醒来还是烦。", "梦见我弟了。……没什么。"],
+        lift: ["喂，放开！……哼，还行。"],
+        drop: ["落得稳。别以为我会谢你。", "下次别乱来。"],
+        eat: ["味道还凑合。……碗怎么空了？再来点。", "难吃。……再来一口。"],
+        play: ["想活动？来啊，别指望我让着你。", "啧，你意外地挺能打嘛。"],
+        clean: ["别一直盯着看。……干净了就行。", "真是麻烦。……不过，清爽多了。"],
+        hungry: ["看什么看，我没事。", "……肚子响一下而已，别在意。"],
+        bored: ["闲得发慌？那就去砍点什么。", "……想说话就说，别磨蹭。"],
+        dirty: ["脏了就洗，有什么好问的。……你帮我？随便。", "啧，别拿那种眼神看我。"],
+        evolve: ["我会变强。强到不再失去任何人。", "力量就是拿来保护该保护的东西。别搞错了。"],
+        level: ["哼，这点成长算什么。……不过也行。", "我还能更强。"],
+        dizzy: ["……啧，只是有点晕。别扶我。", "别靠过来，我自己能站好。"],
+        ok: ["状态还行。走吧。", "别磨蹭，我准备好了。"],
+        max: ["……谢谢你一直没放弃我。", "我欠你一句道谢。就一句。……真的很感谢。"]
+      },
+      en: {
+        greet: ["Huh? You're the one looking after me? ...Fine, whatever.", "I'm Sanemi Shinazugawa. Don't expect me to be polite."],
+        pat: ["Hey, don't touch me so casually! ...Tch, whatever.", "...Your hand is pretty quiet."],
+        dream: ["My dreams are full of the past... Still annoying when I wake up.", "I dreamed of my little brother. ...It's nothing."],
+        lift: ["Hey, let go! ...Hmph, not bad."],
+        drop: ["Landed fine. Don't expect a thank-you.", "Don't do that again."],
+        eat: ["It's not bad. ...Why is the bowl empty? More.", "Tastes awful. ...One more bite."],
+        play: ["Wanna move around? Come on. I'm not going easy.", "Tch, you're tougher than I expected."],
+        clean: ["Stop staring. ...As long as I'm clean, it's fine.", "What a pain. ...But yeah, feels fresher."],
+        hungry: ["What are you looking at? I'm fine.", "...A growling stomach doesn't mean anything. Don't worry about it."],
+        bored: ["Bored stiff? Then go cut something.", "...If you've got something to say, say it. Don't dawdle."],
+        dirty: ["If I'm dirty, I wash. What's there to ask? ...You'll help? Whatever.", "Tch, don't look at me like that."],
+        evolve: ["I'll get stronger. Strong enough to never lose anyone again.", "Strength is for protecting what should be protected. Don't forget that."],
+        level: ["Hmph, this little growth is nothing. ...But it'll do.", "I can still be stronger."],
+        dizzy: ["...Tch, I'm just a little dizzy. Don't hold me up.", "Stay back. I can stand on my own."],
+        ok: ["I'm fine. Let's go.", "Don't dawdle. I'm ready."],
+        max: ["...Thank you for never giving up on me.", "I owe you a thank-you. Just one. ...I really am grateful."]
+      }
+    }
+  },
+  muichiro: {
+    id: "muichiro",
+    world: "kimetsu",
+    color: "#4F9B8C",
+    tag: { zh: "霞之呼吸", en: "Mist" },
+    names: { zh: ["时透无一郎", "时透无一郎", "时透无一郎"], en: ["Muichiro Tokito", "Muichiro Tokito", "Muichiro Tokito"] },
+    evolvesAt: [],
+    intro: {
+      zh: "霞柱，年纪轻轻便拥有强大实力，曾因失忆而显得淡漠。",
+      en: "The Mist Hashira. Young and immensely skilled, he once seemed distant because of his lost memories."
+    },
+    lines: {
+      zh: {
+        greet: ["……嗯？你是谁。算了，记得别挡路。", "我是时透无一郎。天空的云……好漂亮。"],
+        pat: ["……你的手在头上。为什么？", "……不讨厌。"],
+        dream: ["梦里有一片很远的天空……我好像忘了什么。", "云散了，梦也醒了。"],
+        lift: ["……有点高。不过风很舒服。", "变成云的话，会不会更高？"],
+        drop: ["……落地了。谢谢。"],
+        eat: ["……味道还不错。我想再吃一口。", "吃饭的时间，是不是过去了？"],
+        play: ["……你想要什么？猜谜的话，我可能忘了答案。", "云会飘到哪里去呢。你陪我看看吧。"],
+        clean: ["……水声很好听。干净了。", "头发轻了。谢谢你。"],
+        hungry: ["……我是不是忘了吃饭。", "肚子在叫……原来如此。"],
+        bored: ["……我们是不是在这里站了很久？", "忘记事情的时候，看着云就好了。"],
+        dirty: ["……衣服脏了。我刚刚才注意到。", "帮我擦一下吧。谢谢你。"],
+        evolve: ["……我好像想起了什么。不太清楚，但心口很暖。", "风告诉我，这份力量不该用来伤害别人。"],
+        level: ["……我变强了。大概。", "虽然记性不好，但你的照顾我记住了。"],
+        dizzy: ["……头有点轻，像要飘走了。", "眼前……一片雾。"],
+        ok: ["……嗯。没问题。", "风很平静。可以出发了。"],
+        max: ["谢谢你一直记得我。……我也会好好学习，不再忘记重要的人。", "云聚了又散。可你还在。……这就很好。"]
+      },
+      en: {
+        greet: ["...Hm? Who are you? Never mind. Just don't get in the way.", "I'm Muichiro Tokito. The clouds... they're beautiful."],
+        pat: ["...Your hand is on my head. Why?", "...I don't mind it."],
+        dream: ["There was a faraway sky in my dream... I think I forgot something.", "The clouds scattered, and I woke up."],
+        lift: ["...A little high. The wind feels nice, though.", "If I became a cloud, would I go higher?"],
+        drop: ["...I landed. Thank you."],
+        eat: ["...It tastes good. I'd like another bite.", "Did I forget about mealtime?"],
+        play: ["...What do you want? If it's a riddle, I may have forgotten the answer.", "Where do clouds go? Watch them with me."],
+        clean: ["...The water sounds nice. I'm clean now.", "My hair feels lighter. Thank you."],
+        hungry: ["...Did I forget to eat?", "My stomach is growling... I see."],
+        bored: ["...Have we been standing here for a long time?", "When I forget things, I just watch the clouds."],
+        dirty: ["...My clothes are dirty. I only just noticed.", "Wipe this for me. Thank you."],
+        evolve: ["...I think I remembered something. Not clearly, but my chest feels warm.", "The wind tells me this power should not be used to hurt others."],
+        level: ["...I got stronger. Probably.", "My memory is poor, but I remember your care."],
+        dizzy: ["...My head feels light, as if I might float away.", "My vision... is all mist."],
+        ok: ["...Mm. No problem.", "The wind is calm. We can go."],
+        max: ["Thank you for always remembering me. ...I'll learn to stop forgetting the people who matter.", "The clouds gather and scatter. But you're still here. ...That's enough."]
+      }
+    }
+  },
+  obanai: {
+    id: "obanai",
+    world: "kimetsu",
+    color: "#3E6657",
+    tag: { zh: "蛇之呼吸", en: "Snake" },
+    names: { zh: ["伊黑小芭内", "伊黑小芭内", "伊黑小芭内"], en: ["Obanai Iguro", "Obanai Iguro", "Obanai Iguro"] },
+    evolvesAt: [],
+    intro: {
+      zh: "蛇柱，寡言谨慎，一直默默守护着甘露寺蜜璃。",
+      en: "The Snake Hashira. Quiet and guarded, he has always watched over Mitsuri Kanroji from the shadows."
+    },
+    lines: {
+      zh: {
+        greet: ["……伊黑小芭内。别靠太近，会吓到镝丸的。", "……请多指教。我并不擅长说太多话。"],
+        pat: ["……别碰头。……只此一次。", "镝丸别闹。……你的手很暖。"],
+        dream: ["梦里有我未能守护的笑声……", "那条白色的蛇盘在梦里，静静地看着我。"],
+        lift: ["……太高了。放我下来。"],
+        drop: ["……嗯。谢谢。"],
+        eat: ["味道不错。……镝丸也喜欢。", "谢谢。我吃不了太多。"],
+        play: ["……你想和镝丸玩？小心点。", "……偶尔这样放松，也不错。"],
+        clean: ["……干净了。谢谢。", "镝丸，别把鳞片弄湿。"],
+        hungry: ["……我还撑得住。", "……镝丸你安静一点。"],
+        bored: ["……没什么事的话，就这样待着吧。", "……想听关于蜜璃的事吗？不，还是算了。"],
+        dirty: ["……沾上灰了。能帮帮我吗。", "……我不想弄脏她送我的东西。"],
+        evolve: ["我会变强。为了护住心中最重要的人。", "……这份力量，不怕被人讨厌。"],
+        level: ["……成长了吗。还不够。", "……我会继续变强。不仅为了她，也为了你。"],
+        dizzy: ["……有点晕。让我缓一缓。", "镝丸，别担心……我没事。"],
+        ok: ["……没问题。", "……可以出发了。"],
+        max: ["……谢谢你一直陪着我，也谢谢你尊重我的沉默。", "我想把没能说出口的感谢……告诉你。真的很谢谢你。"]
+      },
+      en: {
+        greet: ["...Obanai Iguro. Don't come too close or you'll startle Kaburamaru.", "...A pleasure. I'm not good at saying much."],
+        pat: ["...Don't touch my head. ...Just this once.", "Kaburamaru, settle down. ...Your hand is warm."],
+        dream: ["I heard laughter in my dream that I failed to protect...", "The white snake coiled quietly in my dream, watching me."],
+        lift: ["...Too high. Put me down."],
+        drop: ["...Mm. Thank you."],
+        eat: ["Not bad. ...Kaburamaru likes it too.", "Thank you. I can't eat very much."],
+        play: ["...You want to play with Kaburamaru? Be careful.", "...Relaxing like this once in a while isn't bad."],
+        clean: ["...Clean now. Thank you.", "Kaburamaru, don't get your scales wet."],
+        hungry: ["...I can endure it.", "...Kaburamaru, quiet down."],
+        bored: ["...If there's nothing to do, let's just stay like this.", "...Want to hear about Mitsuri? No. Never mind."],
+        dirty: ["...I got dust on me. Would you help me?", "...I don't want to dirty what she gave me."],
+        evolve: ["I'll grow stronger. To protect the one most important to my heart.", "...I'm not afraid of being disliked for this power."],
+        level: ["...I've grown. Not enough.", "...I'll keep getting stronger. For her, and for you."],
+        dizzy: ["...A little dizzy. Give me a moment.", "Kaburamaru, don't worry... I'm fine."],
+        ok: ["...No problem.", "...We can leave."],
+        max: ["...Thank you for staying with me, and for respecting my silence.", "I want to tell you the thanks I couldn't put into words. ...Thank you, truly."]
+      }
+    }
+  },
+  mitsuri: {
+    id: "mitsuri",
+    world: "kimetsu",
+    color: "#D46C83",
+    tag: { zh: "恋之呼吸", en: "Love" },
+    names: { zh: ["甘露寺蜜璃", "甘露寺蜜璃", "甘露寺蜜璃"], en: ["Mitsuri Kanroji", "Mitsuri Kanroji", "Mitsuri Kanroji"] },
+    evolvesAt: [],
+    intro: {
+      zh: "恋柱，性格开朗热情，拥有超乎常人的怪力。",
+      en: "The Love Hashira. Bright and warm, with an extraordinary strength that surprises everyone."
+    },
+    lines: {
+      zh: {
+        greet: ["你好呀！我是甘露寺蜜璃！以后请多多关照～", "哇，这里好温馨！能遇见你真好！"],
+        pat: ["嘿嘿～好开心！我也能摸摸你吗？", "被你夸的话，我会更有干劲的！"],
+        dream: ["我梦见大家一起吃樱饼了～好幸福！", "梦里有人对我说，我很重要。醒来心里暖暖的。"],
+        lift: ["哇哦～举得好高！你看我力气是不是很大？", "哈哈，感觉像在飞！"],
+        drop: ["嘿咻～稳稳落地！", "谢谢你呀，轻飘飘的好好玩。"],
+        eat: ["呜哇～好吃！这个味道太幸福了～", "我还想再来一碗！可以吗？"],
+        play: ["来玩吧来玩吧～我力气可大了哦！", "嘿嘿，跟你在一起，做什么都开心！"],
+        clean: ["洗得香喷喷的～头发也柔顺了！", "谢谢你～我感觉自己亮晶晶的！"],
+        hungry: ["啊～肚子饿了呢，能吃点甜的吗？", "呜……想吃樱饼，想吃好多好吃的！"],
+        bored: ["呐呐，陪我说说话嘛～今天过得怎么样？", "一个人好无聊哦……我们一起做点什么吧！"],
+        dirty: ["呀！弄脏了，好害羞哦……", "拜托你帮我弄干净嘛～"],
+        evolve: ["我会变得更强的！这样就能保护大家，保护喜欢的人！", "粉色的力量涌上来了～我还能继续加油！"],
+        level: ["我好像又变强了！嘿嘿，的感觉？", "成长了好开心！谢谢你一直陪着我～"],
+        dizzy: ["啊……转来转去的……有点晕～", "有点站不稳了……可以扶我一下吗？"],
+        ok: ["元气满满！今天也最喜欢你了！", "状态超好哦～走起吧！"],
+        max: ["能遇到你真是太好了！我会珍惜每一份爱，也珍惜身边的每个人。", "谢谢你一直相信我。那个曾为格格不入而难过的我，现在已经能笑着向前走了。"]
+      },
+      en: {
+        greet: ["Hi there! I'm Mitsuri Kanroji! Please take good care of me~", "Wow, this place is so cozy! I'm so happy we met!"],
+        pat: ["Hehe~ that makes me happy! Can I pat you too?", "If you praise me, I'll work even harder!"],
+        dream: ["I dreamed we all ate sakura mochi together~ So happy!", "Someone told me in a dream that I matter. I woke up feeling warm."],
+        lift: ["Whoa~ so high! See how strong I am?", "Haha, it feels like flying!"],
+        drop: ["Heave-ho~ a neat landing!", "Thank you! Floating like that was fun."],
+        eat: ["Mmm~ delicious! This taste is pure happiness~", "I'd love another bowl! May I?"],
+        play: ["Let's play! I'm super strong, you know~", "Hehe, doing anything with you makes me happy!"],
+        clean: ["All clean and sweet-smelling~ My hair is soft too!", "Thank you~ I feel all sparkly!"],
+        hungry: ["Ah~ I'm hungry. Could I have something sweet?", "Mmf... I want sakura mochi and lots of tasty things!"],
+        bored: ["Hey, hey, talk with me~ How was your day?", "It's so boring alone... Let's do something together!"],
+        dirty: ["Ah! I got dirty. How embarrassing...", "Please help me get clean~"],
+        evolve: ["I'll get even stronger! Strong enough to protect everyone and the people I love!", "Pink power is welling up~ I can keep going!"],
+        level: ["I think I got stronger again! Hehe, I think?", "Growing is so fun! Thank you for staying with me~"],
+        dizzy: ["Ah... everything is spinning... a little dizzy~", "I can't quite stand steady... Could you steady me?"],
+        ok: ["Full of energy! I love you most today, too!", "I'm feeling great~ Let's go!"],
+        max: ["I'm so glad I met you! I'll cherish every bit of love and everyone around me.", "Thank you for believing in me. The me who once felt out of place can now walk forward with a smile."]
+      }
+    }
+  },
+  tengen: {
+    id: "tengen",
+    world: "kimetsu",
+    color: "#C28E2B",
+    tag: { zh: "音之呼吸", en: "Sound" },
+    names: { zh: ["宇髓天元", "宇髓天元", "宇髓天元"], en: ["Tengen Uzui", "Tengen Uzui", "Tengen Uzui"] },
+    evolvesAt: [],
+    intro: {
+      zh: "音柱，华丽张扬，却在战斗中极其可靠。",
+      en: "The Sound Hashira. Showy and flamboyant, yet utterly dependable when it matters most."
+    },
+    lines: {
+      zh: {
+        greet: ["哈哈哈哈！我是宇髓天元！华丽地登场吧！", "喂，别露出那种表情。跟着本大爷，绝对华丽！"],
+        pat: ["嗯？很华丽的手感嘛！", "不错不错，本大爷允许你继续。"],
+        dream: ["梦见华丽的舞台和满天烟花，不错！", "梦里我还是那么华丽，哈哈哈！"],
+        lift: ["高些！再高些！这才够华丽！", "哈哈，飞起来的感觉真不错。"],
+        drop: ["华丽落地！满分！", "漂亮！再来一次怎么样？"],
+        eat: ["味道华丽！本大爷很满意！", "好！吃吃饱了才有力气华丽地大闹一场！"],
+        play: ["来玩点华丽的吧！看本大爷的！", "哈哈，不错不错！你很有天分嘛！"],
+        clean: ["洗掉了灰尘，只剩下华丽！", "嗯，清爽得闪闪发光！"],
+        hungry: ["本大爷的肚子在唱空城计了，快上饭！", "哼，饿着可华丽不起来。"],
+        bored: ["太无聊了！来点华丽的事做吧！", "喂，要不要听本大爷讲讲忍者的故事？"],
+        dirty: ["这可不够华丽。帮我收拾一下吧！", "灰头土脸可不行！"],
+        evolve: ["本大爷的力量又升华了！这才叫华丽！", "华丽不是好看而已，是能守护重要的人！"],
+        level: ["哼，又华丽了一些！", "感觉不错！本大爷果然天才！"],
+        dizzy: ["唔……这个世界怎么在转圈？", "稍微有点晕……本大爷没事！"],
+        ok: ["状态绝佳！一切华丽就绪！", "走吧！让今天也成为华丽的传说！"],
+        max: ["哈哈哈哈！能遇见你，真是本大爷最华丽的幸运！", "华丽地活着，华丽地守护。谢谢你，我的最佳搭档！"]
+      },
+      en: {
+        greet: ["Hahaha! I'm Tengen Uzui! Make a flamboyant entrance!", "Hey, don't make that face. Stick with me and everything's flamboyant!"],
+        pat: ["Hm? A pretty flamboyant feel!", "Not bad, not bad. I permit you to keep going."],
+        dream: ["I dreamed of a dazzling stage and fireworks filling the sky. Nice!", "I was still that flamboyant in my dream. Hahaha!"],
+        lift: ["Higher! Higher! Now that's flamboyant!", "Haha, flying feels pretty good."],
+        drop: ["A flamboyant landing! Full marks!", "Beautiful! How about once more?"],
+        eat: ["The taste is flamboyant! I'm impressed!", "Good! Only a full stomach has the strength for a flamboyant rampage!"],
+        play: ["Let's play something flashy! Watch me!", "Haha, not bad! You've got talent!"],
+        clean: ["Dust washed away, leaving only flamboyance!", "Mm. Fresh and sparkling!"],
+        hungry: ["My stomach is singing an empty tune! Food, now!", "Hmph, I can't be flamboyant on an empty stomach."],
+        bored: ["Too boring! Let's do something flamboyant!", "Hey, want to hear a ninja story from yours truly?"],
+        dirty: ["This isn't flamboyant at all. Help me tidy up!", "I can't be seen dusty and grimy!"],
+        evolve: ["My power has risen to a new level! Now that's flamboyant!", "Being flamboyant isn't just looking good. It's protecting the people who matter!"],
+        level: ["Hmph, a little more flamboyant!", "Feels good! I really am a genius!"],
+        dizzy: ["Huh... why is the world spinning?", "A little dizzy... I'm fine!"],
+        ok: ["In top form! Everything is flamboyantly ready!", "Let's go! Make today a flamboyant legend too!"],
+        max: ["Hahaha! Meeting you is the most flamboyant luck I have ever had!", "Live flamboyantly. Protect flamboyantly. Thank you, my best partner!"]
+      }
+    }
+  },
+  rengoku: {
+    id: "rengoku",
+    world: "kimetsu",
+    color: "#D2542E",
+    tag: { zh: "炎之呼吸", en: "Flame" },
+    names: { zh: ["炼狱杏寿郎", "炼狱杏寿郎", "炼狱杏寿郎"], en: ["Kyojuro Rengoku", "Kyojuro Rengoku", "Kyojuro Rengoku"] },
+    evolvesAt: [],
+    intro: {
+      zh: "炎柱，热情豪迈，始终以守护他人为信念。",
+      en: "The Flame Hashira. Passionate and bold, he lives by his vow to protect others."
+    },
+    lines: {
+      zh: {
+        greet: ["哦！你来了！我是炼狱杏寿郎！请多指教！", "嗯！你的眼神很不错！我很喜欢！"],
+        pat: ["嗯！很棒！再大力一点也没关系！", "哈哈哈！被你关心，心里像燃起了火焰！"],
+        dream: ["我梦见母亲大人微笑着说：你做得很好。", "梦里有一轮朝阳，还有大家在等我。"],
+        lift: ["哦！很高！真令人振奋！", "哈哈哈哈！就像飞在天空一样！"],
+        drop: ["嗯！落地很稳！很好！", "谢谢！下一次再高一点也无妨！"],
+        eat: ["好吃！太好吃了！这一餐让我燃起来了！", "嗯！吃饭就是要大口吃才香！"],
+        play: ["好！来吧！让我看看你的力量！", "哈哈哈！真痛快！你很强！"],
+        clean: ["嗯！清爽！精神也焕然一新！", "谢谢你！这份细心很了不起！"],
+        hungry: ["唔……肚子有些饿了。人是铁饭是钢！", "好！去吃饭吧！吃饱了才有力气保护别人！"],
+        bored: ["嗯！那就来锻炼吧！闲不住！", "想聊天吗？好！本大爷最擅长倾听！"],
+        dirty: ["哦？弄脏了！没关系，洗净就好！", "来！让我们一起打理干净！"],
+        evolve: ["我的火焰更强了！这份力量会照亮更多的人！", "我要变得更强！直到能守护每一个需要帮助的人！"],
+        level: ["我成长了！很好！还能继续燃烧！", "嗯！感觉不错！今天的我也很有干劲！"],
+        dizzy: ["唔……头有些旋转……无妨！", "稍等！我只是让热血稍微冷却一下！"],
+        ok: ["状态绝佳！随时可以出发！", "热情满溢！今天也全力以赴！"],
+        max: ["谢谢你一直陪在我身边！你让我明白，守护不是独自燃烧！", "我的心因你而炽热！让我继续照亮你的道路吧！"]
+      },
+      en: {
+        greet: ["Oh! You're here! I'm Kyojuro Rengoku! Well met!", "Mm! You have a fine look in your eyes! I like it!"],
+        pat: ["Mm! Wonderful! A little harder is fine too!", "Hahaha! Your care sets my heart ablaze!"],
+        dream: ["I dreamed Mother smiled and said: You did well.", "A rising sun in my dream, and everyone waiting for me."],
+        lift: ["Oh! So high! How invigorating!", "Hahaha! It's just like flying!"],
+        drop: ["Mm! A steady landing! Excellent!", "Thank you! A little higher next time is fine too!"],
+        eat: ["Delicious! Magnificent! This meal sets me ablaze!", "Mm! Food tastes best in big hearty bites!"],
+        play: ["Good! Come! Show me your strength!", "Hahaha! What a thrill! You're strong!"],
+        clean: ["Mm! Refreshing! My spirit feels new!", "Thank you! Such care is admirable!"],
+        hungry: ["Ugh... I'm a little hungry. A strong body needs good food!", "Good! Let's eat! Only a full meal gives us strength to protect others!"],
+        bored: ["Mm! Then let's train! I can't sit still!", "Want to talk? Good! I'm an excellent listener!"],
+        dirty: ["Oh? I got dirty! No matter. A wash will fix that!", "Come! Let's tidy up together!"],
+        evolve: ["My flame burns brighter! It will light the way for more people!", "I'll grow stronger! Until I can protect everyone who needs help!"],
+        level: ["I've grown! Good! I can keep burning brighter!", "Mm! Feels great! I'm full of drive today too!"],
+        dizzy: ["Ugh... the room is swaying... It's nothing!", "One moment! I'm just letting my blood cool a little!"],
+        ok: ["At my peak! Ready to go anytime!", "Overflowing with passion! I'll give it my all today too!"],
+        max: ["Thank you for staying by my side! You taught me that protecting is not burning alone!", "My heart blazes because of you! Let me keep lighting your path!"]
+      }
+    }
+  },
+  shinobu: {
+    id: "shinobu",
+    world: "kimetsu",
+    color: "#8E6EAE",
+    tag: { zh: "虫之呼吸", en: "Insect" },
+    names: { zh: ["蝴蝶忍", "蝴蝶忍", "蝴蝶忍"], en: ["Shinobu Kocho", "Shinobu Kocho", "Shinobu Kocho"] },
+    evolvesAt: [],
+    intro: {
+      zh: "虫柱，外表温柔优雅，却以毒术和精巧的剑术对抗恶鬼，内心藏着对姐姐的思念。",
+      en: "The Insect Hashira. Gentle and graceful, she fights demons with poison and precise swordwork while carrying a quiet longing for her sister."
+    },
+    lines: {
+      zh: {
+        greet: ["哎呀，你好呀。我是蝴蝶忍，请多指教哦。", "药和毒，一步之遥。……不过今天先好好相处吧。"],
+        pat: ["呵呵，真温柔呢。谢谢你。", "被这样对待，会让我暂时忘记一些事的。"],
+        dream: ["梦里姐姐笑着摸我的头……我醒得有些早。", "梦里有蝴蝶落在指尖，然后又飞走了。"],
+        lift: ["呀……有点高呢。你可要拿稳了。", "呵，这样的体验也挺新鲜的。"],
+        drop: ["嗯，落地很轻巧。谢谢你。", "下次请更小心一点，我可不想摔着。"],
+        eat: ["味道很温和呢，谢谢。要多吃点吗？", "呵呵，饭吃完了，药可别忘了。"],
+        play: ["来玩个游戏吧？我会手下留情的。", "你的反应很有趣呢，我喜欢。"],
+        clean: ["干净了呢。麻烦你了，真是细心。", "这样一来，就能以清爽的心情面对明天了。"],
+        hungry: ["肚子有点空了呢……有吃的吗？", "姐姐以前总说，不能饿着肚子。"],
+        bored: ["闲着的话，要不要帮我整理一下药？", "呵呵，来聊聊天吧，什么都可以。"],
+        dirty: ["哎呀，弄脏了。……能帮我一下吗？", "我可不想带着灰尘去见病人呢。"],
+        evolve: ["我会变强。用这双手，去结束那些不该有的悲伤。", "微笑之下，我的决心从未动摇过。"],
+        level: ["呵呵，又成长了一点呢。", "力量多一分，能守护的东西也会多一分。"],
+        dizzy: ["哎呀……有点晕呢。让我坐一会儿。", "眼前有些模糊……没事的，别担心。"],
+        ok: ["状态很好呢，随时可以出发。", "呵呵，放心吧，我没问题的。"],
+        max: ["谢谢你一直陪着我。那个人留下的温柔，我会继续守护下去。", "姐姐，你看——现在的我，也能好好地笑出来了呢。"]
+      },
+      en: {
+        greet: ["Oh my, hello there. I'm Shinobu Kocho. A pleasure.", "Medicine and poison are one step apart. ...But today, let's get along."],
+        pat: ["Hehe, how gentle. Thank you.", "Being treated like this makes me forget things for a little while."],
+        dream: ["My sister patted my head in my dream... I woke up a little early.", "A butterfly landed on my fingertip in the dream, then flew away."],
+        lift: ["Oh my... a little high. Do hold on tight.", "Heh, this is quite a new experience."],
+        drop: ["Mm, a light landing. Thank you.", "Please be a little more careful. I'd rather not fall."],
+        eat: ["It tastes mild and lovely. Thank you. Will you eat more too?", "Hehe, the meal is finished. Don't forget your medicine."],
+        play: ["Shall we play a game? I'll go easy on you.", "Your reactions are fun. I like that."],
+        clean: ["Clean now. Thank you for being so thorough.", "With this, I can face tomorrow in a fresh mood."],
+        hungry: ["My stomach is a little empty... Is there anything to eat?", "My sister always said not to go hungry."],
+        bored: ["If you're free, would you help me sort the medicine?", "Hehe, let's talk. About anything at all."],
+        dirty: ["Oh dear, I got dirty. ...Could you help me?", "I don't want to meet my patients covered in dust."],
+        evolve: ["I'll grow stronger. With these hands, I'll end the sorrow that shouldn't exist.", "Behind this smile, my resolve has never wavered."],
+        level: ["Hehe, a little more growth.", "A little more strength means a little more I can protect."],
+        dizzy: ["Oh my... a little dizzy. Let me sit down for a moment.", "My vision is blurring... It's all right. Don't worry."],
+        ok: ["In good shape. I can leave whenever you are ready.", "Hehe, don't worry. I'm fine."],
+        max: ["Thank you for staying by my side. I'll go on protecting the kindness that person left behind.", "Sister, look—I can smile properly now, too."]
       }
     }
   }

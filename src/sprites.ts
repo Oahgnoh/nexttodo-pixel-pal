@@ -112,8 +112,20 @@ export const PAL: Record<Species, Pal> = {
   pipnut: { base: "#FFC748", shade: "#F48A39", outline: "#342842", belly: "#FFF1BD", cheek: "#FF8976" },
   nodkin: { base: "#C4E7F1", shade: "#596BA8", outline: "#342842", belly: "#FFFBEB", cheek: "#EF8D82" },
   foldlet: { base: "#5BBF99", shade: "#16736F", outline: "#342842", belly: "#FFF3CD", cheek: "#E95658" },
-  // Demon Slayer World: the Water Hashira's recovered frame; this palette feeds egg spots and typing.
+  // Demon Slayer World: recovered frames; these palettes feed egg spots and typing.
   giyu: { base: "#3E8DC1", shade: "#245E8E", outline: "#111A26", belly: "#EAF4FA", cheek: "#EBA59A" },
+  tanjiro: { base: "#2F7A58", shade: "#1E5640", outline: "#12241D", belly: "#E6F2DF", cheek: "#EBA59A" },
+  nezuko: { base: "#C45572", shade: "#8F3856", outline: "#2B1620", belly: "#FBE2E8", cheek: "#F0A4B4" },
+  zenitsu: { base: "#D9A52E", shade: "#A0721B", outline: "#2B200C", belly: "#FFF1BC", cheek: "#F0A184" },
+  inosuke: { base: "#5C7E78", shade: "#3F5D58", outline: "#182826", belly: "#E8E1CF", cheek: "#E89B86" },
+  gyomei: { base: "#6F826B", shade: "#4C5E48", outline: "#1D281C", belly: "#E9E7D8", cheek: "#D9A48F" },
+  sanemi: { base: "#8B7B5E", shade: "#655741", outline: "#241E16", belly: "#F3EAD8", cheek: "#E6A18A" },
+  muichiro: { base: "#4F9B8C", shade: "#2E6E64", outline: "#161F24", belly: "#E6F3EE", cheek: "#F0B0A0" },
+  obanai: { base: "#3E6657", shade: "#27483B", outline: "#101C17", belly: "#F1EFD9", cheek: "#DAA79B" },
+  mitsuri: { base: "#D46C83", shade: "#A24761", outline: "#2C1620", belly: "#FBECE4", cheek: "#F2A08E" },
+  tengen: { base: "#C28E2B", shade: "#8F6418", outline: "#2A1C09", belly: "#FCF1C2", cheek: "#F3A192" },
+  rengoku: { base: "#D2542E", shade: "#9C351C", outline: "#2D140C", belly: "#FFE6B0", cheek: "#F3A17D" },
+  shinobu: { base: "#8E6EAE", shade: "#644685", outline: "#20172D", belly: "#F5EAF8", cheek: "#F0A7B5" },
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */

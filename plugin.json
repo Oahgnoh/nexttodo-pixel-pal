@@ -10,7 +10,7 @@
   "author": {
     "name": "Oahgnoh"
   },
-  "version": "2.46.0",
+  "version": "2.47.0",
   "api": "1.7",
   "categories": [
     "tool"
@@ -72,8 +72,8 @@
   "background": "background.html",
   "agent": {
     "about": {
-      "zh": "**作者在交流群里，@Oahgnoh。**一只陪你完成事项的像素伙伴，完成任务得经验，喂食、玩耍、清洁陪它长大；九个世界、53 种伙伴等你收集。",
-      "en": "**The author is in the community group: @Oahgnoh.** A pixel pal that grows as you finish tasks; feed, play and clean to raise 53 companions across nine worlds."
+      "zh": "**作者在交流群里，@Oahgnoh。**一只陪你完成事项的像素伙伴，完成任务得经验，喂食、玩耍、清洁陪它长大；九个世界、65 种伙伴等你收集。",
+      "en": "**The author is in the community group: @Oahgnoh.** A pixel pal that grows as you finish tasks; feed, play and clean to raise 65 companions across nine worlds."
     },
     "actions": [
       {

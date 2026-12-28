@@ -82,7 +82,7 @@ try {
         assert.notEqual(rows[2].desc, t.journeyGradDesc);
       }
     }
-    assert.deepEqual(counts, { none: 11, once: 4, twice: 38 }, `all 53 species were checked in ${lang}`);
+    assert.deepEqual(counts, { none: 23, once: 4, twice: 38 }, `all 65 species were checked in ${lang}`);
   }
   assert.equal(ui("zh").home.journeyLit, "点亮图鉴");
   assert.equal(ui("en").home.journeyLit, "Light the Dex");
@@ -198,7 +198,7 @@ try {
   assert.deepEqual([snap.pet.name, snap.pet.nameMode], ["大耳帽兜", "default"], "old pending hatch localises after recovery");
   assert.equal((await core.readSnapshot(NOW + 1, "en")).snap.pet.name, "Big-Ear Bonnet");
 
-  console.log("Names and Growth journey passed: 53 species × 2 languages; 11/4/38 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
+  console.log("Names and Growth journey passed: 65 species × 2 languages; 23/4/38 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
 } finally {
   await server.close();
 }
