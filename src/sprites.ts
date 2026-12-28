@@ -17,6 +17,7 @@ import { ECHOSHORE_FAMILIES, ECHOSHORE_SPRITES } from "./echoshore-sprites";
 import { YUZU_FAMILIES, YUZU_SPRITES } from "./yuzu-sprites";
 import { KIMETSU_FAMILIES, KIMETSU_SPRITES } from "./kimetsu-sprites";
 import kimetsuAtlasUrl from "./kimetsu-backdrop.png?inline";
+import { drawKimetsuMotion } from "./kimetsu-motion";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
 import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
 import { drawWindloomBackdrop, preloadWindloomBackdrop } from "./windloom-backdrop-runtime";
@@ -886,7 +887,10 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part, t)) return;
   if (world === "yuzu" && drawYuzuBackdrop(ctx, part)) return;
   if (world === "kimetsu" && kimetsuAtlas) {
-    ctx.drawImage(kimetsuAtlas, 0, KIMETSU_ROWS[part] * 100, 160, 100, 0, 0, 160, 100);
+    const row = KIMETSU_ROWS[part];
+    // The original still remains available during decoding and for reduced motion.
+    if (t > 0 && drawKimetsuMotion(ctx, row, t)) return;
+    ctx.drawImage(kimetsuAtlas, 0, row * 100, 160, 100, 0, 0, 160, 100);
     return;
   }
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
