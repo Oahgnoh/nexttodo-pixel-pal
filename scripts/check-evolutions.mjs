@@ -11,7 +11,7 @@ const server = await createServer({ configFile: false, root, server: { middlewar
 
 try {
   const core = await server.ssrLoadModule("/src/core.ts");
-  const { SPECIES, SPECIES_IDS, WORLD_COVERS, speciesIdsForWorld } = await server.ssrLoadModule("/src/species.ts");
+  const { SPECIES, SPECIES_IDS, WORLD_COVERS, speciesIdsForHatch, speciesIdsForWorld } = await server.ssrLoadModule("/src/species.ts");
   const { stageLabel, ui } = await server.ssrLoadModule("/src/i18n.ts");
   const levels = (species) => [...core.evolutionLevels(species)];
   const T = ui("zh");
@@ -48,7 +48,12 @@ try {
   assert.deepEqual(speciesIdsForWorld("echoshore"), echoshore, "Echoshore hatch order");
   assert.deepEqual(WORLD_COVERS.echoshore, echoshore, "Echoshore cover order");
   for (const id of echoshore) assert.equal(SPECIES[id].world, "echoshore", `${id} belongs to Echoshore`);
-  assert.deepEqual(speciesIdsForWorld("kimetsu"), kimetsu, "Demon Slayer World hatch order");
+  assert.deepEqual(speciesIdsForWorld("kimetsu"), kimetsu, "Demon Slayer World dex order");
+  assert.deepEqual(speciesIdsForHatch("kimetsu"), [
+    "tanjiro", "nezuko", "zenitsu", "inosuke", "giyu", "shinobu", "rengoku",
+    "tengen", "mitsuri", "obanai", "muichiro", "sanemi", "gyomei"
+  ], "Demon Slayer World hatch order");
+  assert.equal(SPECIES.tanjiro.tag.zh, "水+日之呼吸");
   assert.deepEqual(WORLD_COVERS.kimetsu, kimetsuCover, "Demon Slayer World cover order");
   for (const id of kimetsu) assert.equal(SPECIES[id].world, "kimetsu", `${id} belongs to Demon Slayer World`);
   const kimetsuSizes = {

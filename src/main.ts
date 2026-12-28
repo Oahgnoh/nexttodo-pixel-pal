@@ -55,7 +55,7 @@ import { fmt, stageLabel, ui, worldName, type Lang } from "./i18n";
 import { buildJourney } from "./journey";
 import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
-import { SPECIES, SPECIES_IDS, WORLD_COVERS, WORLDS, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
+import { SPECIES, SPECIES_IDS, WORLD_COVERS, WORLDS, speciesIdsForHatch, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
 import {
   STAGE_N,
   drawBackdrop,
@@ -1470,7 +1470,7 @@ function refreshHatchSelection() {
 }
 
 function renderPetChooser() {
-  const ids = speciesIdsForWorld(S.settings.world);
+  const ids = speciesIdsForHatch(S.settings.world);
   if (!S.hatchSpecies || !ids.includes(S.hatchSpecies)) {
     S.hatchSpecies = ids[0];
     S.nameTouched = false;

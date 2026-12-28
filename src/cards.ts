@@ -53,6 +53,7 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
   const T = ui(lang);
   const d = snap.derived;
   const world = worldName(SPECIES[pet.species].world, T.hatch);
+  const sprite = cardSprite(pet.species, d.stage);
   const stageName = stageLabel(T, formCount(pet.species), d.stage);
   const { xpLine, progress } = xpParts(snap, T);
   const pct = Math.round(progress * 100);
@@ -79,7 +80,8 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
     `<div class="old" style="flex-direction:column;min-width:0;color:var(--nt-text);font-family:var(--nt-font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased">` +
     `<div style="margin:0;font-size:19px;font-weight:650;line-height:1.3;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(pet.name)}</div>` +
     `<div style="display:flex;align-items:center;gap:10px;min-width:0;margin-top:2px">` +
-    `<img src="${cardSprite(pet.species, d.stage)}" alt="" width="56" height="56" style="flex:none;width:56px;height:56px;display:block;image-rendering:pixelated;filter:drop-shadow(0 3px 2px color-mix(in srgb,var(--nt-text) 12%,transparent))">` +
+    `<div style="display:flex;flex:none;width:56px;justify-content:center">` +
+    `<img src="${sprite}" alt="" height="56" style="width:auto;height:56px;display:block;image-rendering:pixelated;filter:drop-shadow(0 3px 2px color-mix(in srgb,var(--nt-text) 12%,transparent))"></div>` +
     `<div style="display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0">` +
     `<span style="color:var(--nt-primary);font-size:20px;font-weight:650;line-height:1.15;letter-spacing:.01em;font-variant-numeric:tabular-nums">Lv.${d.level}</span>` +
     `<span style="margin-top:1px;color:var(--nt-text-variant);font-size:11.5px;line-height:1.35;white-space:nowrap">${escapeHtml(stageName)}</span>` +
@@ -95,7 +97,7 @@ function petCard(snap: Snapshot, lang: Lang): Card | null {
     `<div class="f"><span class="l">${escapeHtml(pet.name)}</span>` +
     `<span class="p">Lv.${d.level}</span></div>` +
     `<div class="m"><div class="q"><i class="y"></i>` +
-    `<img class="z" src="${cardSprite(pet.species, d.stage)}" alt="" width="74" height="74"></div></div>` +
+    `<img class="z" src="${sprite}" alt="" height="74"></div></div>` +
     `<div class="h"><div class="i">${rows}</div>` +
     `<div class="n">${escapeHtml(xpLine)}</div></div>` +
     `</div></div>${desktopPet}</div>`;

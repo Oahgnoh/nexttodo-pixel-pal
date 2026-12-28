@@ -123,6 +123,16 @@ export function speciesIdsForWorld(world: World): Species[] {
   return SPECIES_IDS_BY_WORLD[world] || SPECIES_IDS_BY_WORLD.origin;
 }
 
+// The chooser leads with the main four; keep the existing dex and world cover order.
+const KIMETSU_HATCH_ORDER: readonly KimetsuId[] = [
+  "tanjiro", "nezuko", "zenitsu", "inosuke", "giyu", "shinobu", "rengoku",
+  "tengen", "mitsuri", "obanai", "muichiro", "sanemi", "gyomei"
+];
+
+export function speciesIdsForHatch(world: World): readonly Species[] {
+  return world === "kimetsu" ? KIMETSU_HATCH_ORDER : speciesIdsForWorld(world);
+}
+
 export const SPECIES: Record<Species, SpeciesInfo> = {
   sprout: {
     id: "sprout",
@@ -3976,7 +3986,7 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
     id: "tanjiro",
     world: "kimetsu",
     color: "#2F7A58",
-    tag: { zh: "水之呼吸+日之呼吸", en: "Water+Sun" },
+    tag: { zh: "水+日之呼吸", en: "Water+Sun" },
     names: { zh: ["灶门炭治郎", "灶门炭治郎", "灶门炭治郎"], en: ["Tanjiro Kamado", "Tanjiro Kamado", "Tanjiro Kamado"] },
     evolvesAt: [],
     intro: {

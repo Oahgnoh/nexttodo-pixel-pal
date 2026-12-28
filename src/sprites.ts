@@ -644,7 +644,10 @@ export function drawPortrait(canvas: HTMLCanvasElement, sp: Species, stage: Stag
   if (!c) return;
   c.imageSmoothingEnabled = false;
   c.clearRect(0, 0, size, size);
-  drawCreature(c, 1 + Math.max(0, Math.floor((w - N) / 2)), 1 + Math.max(0, h - N), sp, stage, opt);
+  // Center the actual frame, undoing drawPokeCreature's bottom-center anchor within the stage slot.
+  const x = Math.floor((size - w) / 2) - Math.floor((N - w) / 2);
+  const y = Math.floor((size - h) / 2) + h - N;
+  drawCreature(c, x, y, sp, stage, opt);
 }
 
 /* ------------------------------------------------------------------ stage */
