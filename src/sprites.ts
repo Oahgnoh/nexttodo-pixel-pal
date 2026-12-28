@@ -16,7 +16,7 @@ import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
 import { ECHOSHORE_FAMILIES, ECHOSHORE_SPRITES } from "./echoshore-sprites";
 import { YUZU_FAMILIES, YUZU_SPRITES } from "./yuzu-sprites";
 import { KIMETSU_FAMILIES, KIMETSU_SPRITES } from "./kimetsu-sprites";
-import { drawKimetsuBackdrop } from "./kimetsu-backdrop";
+import kimetsuAtlasUrl from "./kimetsu-backdrop.png?inline";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
 import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
 import { drawWindloomBackdrop, preloadWindloomBackdrop } from "./windloom-backdrop-runtime";
@@ -140,6 +140,9 @@ type LoadedFrame = {
 };
 /** Loaded <img> per frame; filled by preloadSprites() and drawn 1:1 so every sprite pixel stays crisp. */
 const POKE_IMGS: Record<string, LoadedFrame> = {};
+// One lossless 160×600 strip; the companion and shadow stay on the shared stage.
+const KIMETSU_ROWS: Record<DayPart, number> = { dawn: 0, morning: 1, afternoon: 2, dusk: 3, twilight: 4, night: 5 };
+let kimetsuAtlas: HTMLImageElement | undefined;
 let pokeReady: Promise<void> | null = null;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -243,6 +246,9 @@ export function preloadSprites(): Promise<void> {
   jobs.push(preloadWindloomBackdrop());
   jobs.push(preloadEchoshoreBackdrop());
   jobs.push(preloadYuzuBackdrop());
+  jobs.push(loadImage(kimetsuAtlasUrl).then((img) => {
+    if (img.naturalWidth === 160 && img.naturalHeight === 600) kimetsuAtlas = img;
+  }));
   pokeReady = Promise.all(jobs).then(() => undefined);
   return pokeReady;
 }
@@ -879,9 +885,8 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   // The tide and flock share the stage clock, including its reduced-motion pose.
   if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part, t)) return;
   if (world === "yuzu" && drawYuzuBackdrop(ctx, part)) return;
-  // The Water Hashira's still-water courtyard follows the local light in six hand-placed palettes.
-  if (world === "kimetsu") {
-    drawKimetsuBackdrop(ctx, part);
+  if (world === "kimetsu" && kimetsuAtlas) {
+    ctx.drawImage(kimetsuAtlas, 0, KIMETSU_ROWS[part] * 100, 160, 100, 0, 0, 160, 100);
     return;
   }
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
