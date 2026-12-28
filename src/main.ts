@@ -1921,7 +1921,7 @@ async function renderHistory() {
     ava.height = 40;
     ava.setAttribute("aria-hidden", "true");
     const last = formCount(e.species);
-    drawPortrait(ava, e.species, last, { expr: "happy" });
+    drawPortrait(ava, e.species, last, { expr: "normal" });
 
     const body = document.createElement("div");
     body.className = "hi-body";
