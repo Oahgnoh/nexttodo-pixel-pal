@@ -1720,7 +1720,7 @@ async function renderDex() {
     group.className = "codex-group";
     const title = document.createElement("div");
     title.className = "codex-group-title";
-    title.textContent = worldName(w, T.hatch);
+    title.textContent = w === "origin" ? `${T.hatch.worldOrigin} · ${T.hatch.worldShortOrigin}` : worldName(w, T.hatch);
     const grid = document.createElement("div");
     grid.className = "codex";
 
@@ -1777,7 +1777,9 @@ function fillDexModal(species: Species, shownDate: string) {
   const forms = formCount(species);
   setText(dexModalTitle, speciesName(species, forms, lang));
   const dateLine = fmt(isGraduated(S.dex, species) ? T.home.codexDate : T.home.codexMetDate, { d: shownDate });
-  setText(dexModalDesc, `${SPECIES[species].tag[lang]} · ${dateLine}`);
+  const entry = SPECIES[species];
+  const description = `${entry.tag[lang]} · ${dateLine}`;
+  setText(dexModalDesc, entry.world === "origin" ? `${description} · ${entry.intro[lang]}` : description);
   setText(dexClose, T.home.codexClose);
   const cells: HTMLElement[] = [];
   ([1, 2, 3] as Stage[]).filter((st) => st <= forms).forEach((st, i) => {

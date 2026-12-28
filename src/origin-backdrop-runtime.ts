@@ -1,12 +1,12 @@
 /**
- * The First Home meadow as a layered stage. The original painting stays intact beneath
- * drifting clouds, birds, butterflies, wind-blown petals, twinkling stars and fireflies.
+ * The First Home: sky, travelling clouds and an opaque kettle house on the creek.
+ * The house and banks occlude the birds; insects stay on the edges of the landing.
  * Every motion completes a whole number of cycles in one 48-second loop, so the scene
  * wraps without a jump. `t` is elapsed milliseconds; 0 is the calm frame used for
  * reduced motion.
  */
 import type { DayPart } from "./core";
-import { ORIGIN_CLOUD_STRIPS, ORIGIN_PLATES, ORIGIN_STARS } from "./origin-backdrop";
+import { ORIGIN_CLOUD_STRIPS, ORIGIN_PLATES, ORIGIN_SKIES, ORIGIN_STARS } from "./origin-backdrop";
 
 export const ORIGIN_LOOP_MS = 48000;
 
@@ -14,6 +14,7 @@ const TAU = Math.PI * 2;
 const STAGE_W = 160;
 
 interface StageArt {
+  sky: HTMLImageElement;
   plate: HTMLImageElement;
   clouds: HTMLImageElement;
 }
@@ -36,16 +37,17 @@ function ready(img: HTMLImageElement | undefined): img is HTMLImageElement {
 
 function loadPart(part: DayPart): Promise<StageArt> {
   return Promise.all([
+    loadImage(ORIGIN_SKIES[part]),
     loadImage(ORIGIN_PLATES[part]),
     loadImage(ORIGIN_CLOUD_STRIPS[part])
-  ]).then(([plate, clouds]) => {
-    const art: StageArt = { plate, clouds };
+  ]).then(([sky, plate, clouds]) => {
+    const art: StageArt = { sky, plate, clouds };
     STAGE[part] = art;
     return art;
   });
 }
 
-/** Loads the six meadow plates and their cloud strips alongside the other world art. */
+/** Decode all six creek scenes alongside the other world art. */
 export function preloadOriginBackdrop(): Promise<void> {
   const jobs: Promise<StageArt>[] = [];
   for (const part of Object.keys(ORIGIN_PLATES) as DayPart[]) {
@@ -251,12 +253,10 @@ const MOTES: readonly Mote[] = [
   { x: 28, y: 92, amp: 1.8, rate: 2, phase: 0.31, size: 1, tone: 0 },
   { x: 47, y: 64, amp: 3.0, rate: 1, phase: 0.55, size: 1, tone: 2 },
   { x: 63, y: 86, amp: 2.2, rate: 2, phase: 0.72, size: 2, tone: 1 },
-  { x: 82, y: 71, amp: 2.8, rate: 1, phase: 0.22, size: 1, tone: 0 },
   { x: 98, y: 94, amp: 1.5, rate: 2, phase: 0.44, size: 1, tone: 2 },
   { x: 117, y: 78, amp: 2.4, rate: 1, phase: 0.63, size: 2, tone: 1 },
   { x: 135, y: 90, amp: 2.0, rate: 2, phase: 0.87, size: 1, tone: 0 },
-  { x: 150, y: 68, amp: 2.6, rate: 1, phase: 0.36, size: 1, tone: 2 },
-  { x: 72, y: 57, amp: 2.2, rate: 1, phase: 0.93, size: 1, tone: 0 }
+  { x: 150, y: 68, amp: 2.6, rate: 1, phase: 0.36, size: 1, tone: 2 }
 ];
 
 function drawMotes(ctx: CanvasRenderingContext2D, part: DayPart, u: number) {
@@ -266,6 +266,7 @@ function drawMotes(ctx: CanvasRenderingContext2D, part: DayPart, u: number) {
   ctx.save();
   for (const mote of MOTES) {
     const x = Math.round(((mote.x + 4 + u * span * mote.rate) % span) - 4);
+    if (x >= 60 && x <= 99 && mote.y < 83) continue;
     const y = Math.round(mote.y + Math.sin(TAU * (u * (mote.rate + 1) + mote.phase)) * mote.amp);
     ctx.globalAlpha = 0.6 + 0.3 * Math.sin(TAU * (u * 3 + mote.phase));
     ctx.fillStyle = palette[mote.tone % palette.length];
@@ -294,7 +295,7 @@ const FIREFLIES: readonly Firefly[] = [
   { x: 104, y: 74, ax: 4, ay: 3, phase: 0.19, blink: 8 },
   { x: 127, y: 90, ax: 5, ay: 2, phase: 0.46, blink: 11 },
   { x: 146, y: 80, ax: 3, ay: 3, phase: 0.68, blink: 7 },
-  { x: 68, y: 60, ax: 3, ay: 2, phase: 0.92, blink: 9 }
+  { x: 28, y: 60, ax: 3, ay: 2, phase: 0.92, blink: 9 }
 ];
 
 const FIREFLY_COUNT: Partial<Record<DayPart, number>> = {
@@ -329,24 +330,21 @@ function drawFireflies(ctx: CanvasRenderingContext2D, part: DayPart, u: number) 
  */
 export function drawOriginBackdrop(ctx: CanvasRenderingContext2D, part: DayPart, t: number): boolean {
   const art = STAGE[part];
-  if (!art || !ready(art.plate)) return false;
+  if (!art || !ready(art.sky) || !ready(art.plate) || !ready(art.clouds)) return false;
   const wrapped = ((t % ORIGIN_LOOP_MS) + ORIGIN_LOOP_MS) % ORIGIN_LOOP_MS;
   const u = wrapped / ORIGIN_LOOP_MS;
 
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(art.plate, 0, 0);
-
-  drawStars(ctx, part, u);
+  ctx.drawImage(art.sky, 0, 0);
   if (part === "twilight" || part === "night") drawMeteor(ctx, u);
-
-  if (ready(art.clouds)) {
-    // The strip is exactly stage-wide, so one full wrap per loop keeps the drift seamless.
-    const shift = (STAGE_W - Math.floor(u * STAGE_W)) % STAGE_W;
-    ctx.drawImage(art.clouds, shift, 0);
-    if (shift > 0) ctx.drawImage(art.clouds, shift - STAGE_W, 0);
-  }
-
-  drawBirds(ctx, part, u);
+  const shift = (STAGE_W - Math.floor(u * STAGE_W)) % STAGE_W;
+  ctx.drawImage(art.clouds, shift, 0);
+  if (shift > 0) ctx.drawImage(art.clouds, shift - STAGE_W, 0);
+  if (u !== 0) drawBirds(ctx, part, u);
+  ctx.drawImage(art.plate, 0, 0);
+  // Reduced motion is the approved painting, without live effects.
+  if (u === 0) return true;
+  drawStars(ctx, part, u);
   drawButterflies(ctx, part, u);
   drawMotes(ctx, part, u);
   drawFireflies(ctx, part, u);

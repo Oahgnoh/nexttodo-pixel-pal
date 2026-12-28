@@ -151,6 +151,9 @@ try {
   // Saved pets from before nameMode: infer generated names, retain custom ones, and localise old values.
   const oldPet = (patch) => ({ species: "snowbunny", name: "大耳帽兜", hatchedAt: NOW - 86400_000, xpFloor: core.threshold(5), baseCompletions: 0, seenStage: 2, evolvedAt: {}, ...patch });
   for (const [label, patch, expected] of [
+    ["old leaf shell", { species: "sprout", name: "叶角兽" }, ["荷背龟", "Eaveback"]],
+    ["old fire crest", { species: "ember", name: "Blazecrest", xpFloor: core.threshold(12), seenStage: 3 }, ["报炊雀", "Kettlecall"]],
+    ["old wave fin", { species: "aqua", name: "Wavefin" }, ["引溪獭", "Rilltail"]],
     ["old Chinese first-form name", { name: "大耳帽兜" }, ["帽兜娃娃", "Bonnet Doll"]],
     ["old English first-form name", { name: "Big-Ear Bonnet" }, ["帽兜娃娃", "Bonnet Doll"]],
     ["old final generated name", { name: "雪影娃娃", xpFloor: core.threshold(12), seenStage: 3 }, ["雪影娃娃", "Snowshade Doll"]],
@@ -164,6 +167,7 @@ try {
     assert.deepEqual([nameSnap.pet.name, nameSnap.pet.nameMode], [expected[1], "default"], `${label}: follows English`);
   }
   for (const [label, patch, expected, mode] of [
+    ["explicit First Home nickname", { species: "sprout", name: "森冠兽", nameMode: "custom" }, "森冠兽", "custom"],
     ["old nickname", { name: "小团" }, "小团", "custom"],
     ["old nickname equal to another species' name", { name: "芽团" }, "芽团", "custom"],
     ["explicit custom mode wins over a canonical-looking name", { name: "大耳帽兜", nameMode: "custom" }, "大耳帽兜", "custom"]

@@ -314,8 +314,7 @@ function isOriginSpecies(sp: Species): sp is OriginSpecies {
 /**
  * Draw the redrawn First Home trio when its embedded frames are ready.
  * Returns false so an unusually early paint can fall back to the old procedural look.
- * Expressions and low-care states are baked into the frame variants; `frame` no longer
- * needs to shift tiny flame pixels because the new fire already has its own spark details.
+ * Expressions and low-care states are baked into the frame variants.
  */
 function drawOriginCreature(ctx: Ctx, ox: number, oy: number, sp: OriginSpecies, stage: Stage, opt: CreatureOpt): boolean {
   const slot = POKE_IMGS[`${sp}-${stage}`];
@@ -877,7 +876,7 @@ function drawMoon(ctx: Ctx, col: string) {
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
 export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
-  // The First Home keeps its sunny meadow plate and layers ambient life over it on the stage clock.
+  // The First Home layers the creek and kettle house over a moving sky.
   if (world === "origin" && drawOriginBackdrop(ctx, part, t)) return;
   // Windloom companions bring the sun-warmed dye terrace, its turning mill and hanging cloth.
   if (world === "windloom" && drawWindloomBackdrop(ctx, part, t)) return;

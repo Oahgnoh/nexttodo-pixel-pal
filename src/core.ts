@@ -319,11 +319,18 @@ function defaultName(species: Species, lang: Lang): string {
   return SPECIES[species].names[lang][0];
 }
 
+// Pre-nameMode saves may still carry the old First Home stage names.
+const LEGACY_ORIGIN_NAMES: Partial<Record<Species, readonly string[]>> = {
+  sprout: ["叶角兽", "森冠兽", "Leafhorn", "Forestcrown"],
+  ember: ["焰尾兽", "炎冠兽", "Flametail", "Blazecrest"],
+  aqua: ["浪鳍兽", "澜冠兽", "Wavefin", "Tidecrest"]
+};
+
 /** Saves from before nameMode stored only the rendered name. Recognise a generated name from any
  *  form or language of its own species; custom nicknames (including another species' name) stay custom. */
 function inferNameMode(species: Species, name: string): NameMode {
   const names = SPECIES[species].names;
-  return names.zh.includes(name) || names.en.includes(name) ? "default" : "custom";
+  return names.zh.includes(name) || names.en.includes(name) || LEGACY_ORIGIN_NAMES[species]?.includes(name) ? "default" : "custom";
 }
 
 function normalizedNameMode(raw: unknown, species: Species, name: string): NameMode {
