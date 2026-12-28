@@ -11,7 +11,7 @@ const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
 
 try {
   const core = await server.ssrLoadModule("/src/core.ts");
-  const { SPECIES, SPECIES_IDS, speciesName } = await server.ssrLoadModule("/src/species.ts");
+  const { SPECIES, SPECIES_IDS, speciesIdsForWorld, speciesName } = await server.ssrLoadModule("/src/species.ts");
   const { fmt, ui, worldName } = await server.ssrLoadModule("/src/i18n.ts");
   const { buildJourney } = await server.ssrLoadModule("/src/journey.ts");
 
@@ -27,13 +27,15 @@ try {
   }
 
   const worldKeys = { origin: "worldOrigin", rainlamp: "worldRainlamp", windloom: "worldWindloom", echoshore: "worldEchoshore", yuzu: "worldYuzu", pokemon: "worldPokemon", roco: "worldRoco", jojo: "worldJojo", kimetsu: "worldKimetsu" };
+  assert.deepEqual(SPECIES.nezuko.tag, { zh: "血鬼术·爆血", en: "Exploding Blood" });
+  assert.match(SPECIES.obanai.intro.en, /Serpent Hashira/);
   for (const lang of ["zh", "en"]) {
     const t = ui(lang).home;
     const hatch = ui(lang).hatch;
     assert.equal(worldName("echoshore", hatch), lang === "zh" ? "回音屿" : "Echoshore");
     assert.equal(worldName("yuzu", hatch), lang === "zh" ? "柚汤谷" : "Yuzu Vale");
     assert.equal(worldName("kimetsu", hatch), lang === "zh" ? "鬼灭世界" : "Demon Slayer World");
-    for (const id of ["pipnut", "nodkin", "foldlet"]) {
+    for (const id of ["pipnut", "nodkin", "foldlet", ...speciesIdsForWorld("kimetsu")]) {
       const { time, ...events } = SPECIES[id].lines[lang];
       assert.equal(Object.keys(events).length, 16);
       assert.deepEqual(Object.keys(time).sort(), ["afternoon", "dawn", "dusk", "morning", "night", "twilight"]);

@@ -908,8 +908,11 @@ function afterAnimEnd() {
     const lv = S.pendingLevel;
     S.pendingLevel = 0;
     S.lastLevel = Math.max(S.lastLevel, lv);
-    const lines = SPECIES[S.pet.species].lines[lang];
-    say(lv >= MAX_LEVEL ? pick(lines.max, S.lastLine) : fmt(T.home.levelUp, { lv }), 2300);
+    const info = SPECIES[S.pet.species];
+    const lines = info.lines[lang];
+    if (lv >= MAX_LEVEL) say(pick(lines.max, S.lastLine), 2300);
+    else if (info.world === "kimetsu") say(`${fmt(T.home.level, { lv })} · ${pick(lines.level, S.lastLine)}`, 2300);
+    else say(fmt(T.home.levelUp, { lv }), 2300);
     S.expr = "happy";
     S.exprUntil = nowMs() + 1100;
     playSound("level");
@@ -2308,7 +2311,8 @@ function showTaskFeedback(n: number, offline: boolean) {
   S.idle = null;
   S.nextIdleAt = nowMs() + 5000;
   if (offline) {
-    say(fmt(T.home.heard, { n }), 2800);
+    const recap = S.pet && SPECIES[S.pet.species].world === "kimetsu" ? T.home.done : T.home.heard;
+    say(fmt(recap, { n }), 2800);
     S.hopUntil = nowMs() + 420;
     addParts(S.petX, 56, "star", 3);
   }
@@ -2461,7 +2465,9 @@ async function boot() {
     S.timeGreetedPart = dayPart(Date.now());
     window.setTimeout(() => {
       if (S.view === "home" && !S.anim) {
-        say(pick(SPECIES[sp].lines[lang].greet, S.lastLine), 2600);
+        // Keep introductions for the first meeting. On return, even a late visit has its own line.
+        const info = SPECIES[sp];
+        say(info.world === "kimetsu" ? timeLineFor(dayPart(Date.now())) : pick(info.lines[lang].greet, S.lastLine), 2600);
       }
       if (S.view === "home") {
         S.expr = "happy";
