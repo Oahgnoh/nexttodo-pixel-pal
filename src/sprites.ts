@@ -848,9 +848,8 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   if (world === "windloom" && drawWindloomBackdrop(ctx, part, t)) return;
   // JOJO companions bring the Golden Wind canal; plates and FX layers run on the shared stage clock.
   if (world === "jojo" && drawJojoBackdrop(ctx, part, t)) return;
-  // Echoshore is shipped as six complete 160×100 plates; draw the ready plate and
-  // fall through to the familiar meadow only if an unusually early paint wins the race.
-  if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part)) return;
+  // The tide and flock share the stage clock, including its reduced-motion pose.
+  if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part, t)) return;
   if (world === "yuzu" && drawYuzuBackdrop(ctx, part)) return;
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
   if (world === "roco" && drawRocoBackdrop(ctx, part, t)) return;

@@ -1,5 +1,6 @@
 /** Echoshore (回音屿): six 160x100 shoreline plates from Echoshore/scenes. */
 import type { DayPart } from "./core";
+import { createTide } from "./echoshore-tide";
 
 export const ECHOSHORE_PLATES: Record<DayPart, string> = {
   dawn: "data:image/png;base64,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",
@@ -39,10 +40,57 @@ export function preloadEchoshoreBackdrop(): Promise<void> {
   return Promise.all(jobs).then(() => undefined);
 }
 
-/** Draw a ready 160×100 plate; false keeps the caller's established fallback art. */
-export function drawEchoshoreBackdrop(ctx: CanvasRenderingContext2D, part: DayPart): boolean {
+const FRAMES = 320, FRAME_MS = 50;
+
+// Allocate only on the first animated Echoshore paint. The stage can repaint at
+// display refresh rate; resample the background just once per 50 ms of its clock.
+function createRenderer(afternoon: HTMLImageElement) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 160;
+  canvas.height = 100;
+  const c = canvas.getContext("2d", { willReadFrequently: true });
+  if (!c) return null;
+  function read(img: HTMLImageElement) {
+    c!.drawImage(img, 0, 0);
+    return c!.getImageData(0, 0, 160, 100);
+  }
+  const day = read(afternoon);
+  const tide = createTide(day.data);
+  if (!tide) return null;
+  const image = c.createImageData(160, 100);
+  const pixels = new Uint32Array(image.data.buffer);
+  let source = new Uint32Array(day.data.buffer);
+  let previous: DayPart = "afternoon", last = -1;
+  return (img: HTMLImageElement, part: DayPart, frame: number) => {
+    if (part !== previous || frame !== last) {
+      if (part !== previous) source = new Uint32Array((part === "afternoon" ? day : read(img)).data.buffer);
+      const indices = tide(part, frame / FRAMES);
+      for (let p = 0; p < pixels.length; p++) pixels[p] = source[indices[p]];
+      c.putImageData(image, 0, 0);
+      previous = part;
+      last = frame;
+    }
+    return canvas;
+  };
+}
+
+let renderer: ReturnType<typeof createRenderer> | undefined;
+
+/** Time zero is the original plate, including when reduced motion is requested. */
+export function drawEchoshoreBackdrop(ctx: CanvasRenderingContext2D, part: DayPart, t: number): boolean {
   const img = STAGE[part];
   if (!img || !img.naturalWidth) return false;
-  ctx.drawImage(img, 0, 0, 160, 100);
+  const frame = Math.floor(t / FRAME_MS) % FRAMES;
+  let scene: CanvasImageSource = img;
+  if (frame > 0 && STAGE.afternoon?.naturalWidth && renderer !== null) {
+    try {
+      if (!renderer) renderer = createRenderer(STAGE.afternoon);
+      if (renderer) scene = renderer(img, part, frame);
+    } catch {
+      // Some embedded browsers disallow canvas readback. Keep the original art.
+      renderer = null;
+    }
+  }
+  ctx.drawImage(scene, 0, 0, 160, 100);
   return true;
 }
