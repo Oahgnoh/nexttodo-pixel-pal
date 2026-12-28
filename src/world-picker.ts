@@ -22,7 +22,8 @@ const tags = {
   yuzu: T.hatch.worldTagYuzu,
   pokemon: T.hatch.worldTagPokemon,
   roco: T.hatch.worldTagRoco,
-  jojo: T.hatch.worldTagJojo
+  jojo: T.hatch.worldTagJojo,
+  kimetsu: T.hatch.worldTagKimetsu
 };
 
 function span(className: string, text = "") {
@@ -96,7 +97,7 @@ async function choose(world: World) {
 
 worldList.append(
   group(T.hatch.worldGroupOriginal, ["origin", "rainlamp", "windloom", "echoshore", "yuzu"]),
-  group(T.hatch.worldGroupGuest, ["pokemon", "roco", "jojo"])
+  group(T.hatch.worldGroupGuest, ["pokemon", "roco", "jojo", "kimetsu"])
 );
 const options = Array.from(worldList.querySelectorAll<HTMLButtonElement>(".world-opt"));
 worldList.addEventListener("keydown", (e) => {

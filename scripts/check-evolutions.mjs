@@ -29,9 +29,10 @@ try {
   const newRoco = ["guarddog", "unicorn", "snowbunny", "latt"];
   const twoStage = ["guarddog", "unicorn", "latt"];
   const jojo = ["jonathan", "joseph", "jotaro", "josuke", "giorno", "jolyne", "johnny", "gappy"];
-  const singleForm = ["abu", "dimo", ...jojo];
-  assert.equal(SPECIES_IDS.length, 52);
-  assert.deepEqual(SPECIES_IDS, [...legacyOriginals, ...echoshore, ...yuzu, ...legacyGuests, ...newcomers, ...newRoco, ...jojo], "the 49 existing companions keep their order");
+  const kimetsu = ["giyu"];
+  const singleForm = ["abu", "dimo", ...jojo, ...kimetsu];
+  assert.equal(SPECIES_IDS.length, 53);
+  assert.deepEqual(SPECIES_IDS, [...legacyOriginals, ...echoshore, ...yuzu, ...legacyGuests, ...newcomers, ...newRoco, ...jojo, ...kimetsu], "the 52 existing companions keep their order");
   assert.deepEqual(speciesIdsForWorld("yuzu"), yuzu, "Yuzu Vale hatch order");
   assert.deepEqual(WORLD_COVERS.yuzu, yuzu, "Yuzu Vale cover order");
   const { cardSprite } = await server.ssrLoadModule("/src/card-sprites.ts");
@@ -46,6 +47,11 @@ try {
   assert.deepEqual(speciesIdsForWorld("echoshore"), echoshore, "Echoshore hatch order");
   assert.deepEqual(WORLD_COVERS.echoshore, echoshore, "Echoshore cover order");
   for (const id of echoshore) assert.equal(SPECIES[id].world, "echoshore", `${id} belongs to Echoshore`);
+  assert.deepEqual(speciesIdsForWorld("kimetsu"), kimetsu, "Demon Slayer World hatch order");
+  assert.deepEqual(WORLD_COVERS.kimetsu, kimetsu, "Demon Slayer World cover order");
+  for (const id of kimetsu) assert.equal(SPECIES[id].world, "kimetsu", `${id} belongs to Demon Slayer World`);
+  const giyuPng = Buffer.from(cardSprite("giyu", 1).split(",")[1], "base64");
+  assert.deepEqual([giyuPng.readUInt32BE(16), giyuPng.readUInt32BE(20)], [26, 43], "Giyu's card uses the recovered frame");
   for (const id of jojo) {
     assert.deepEqual(levels(id), [], `${id} has no evolution levels`);
     assert.equal(core.formCount(id), 1, `${id} has one form`);
@@ -223,7 +229,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 52 companions; all previous timelines unchanged; three Yuzu Vale pals evolve at Lv.5 and Lv.12; 0/1/2-evolution timelines, cards and saves checked.");
+  console.log("Evolution rules passed: 53 companions; all previous timelines unchanged; Giyu keeps his single recovered form; 0/1/2-evolution timelines, cards and saves checked.");
 } finally {
   await server.close();
 }

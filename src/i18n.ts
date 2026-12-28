@@ -10,7 +10,7 @@ const ZH = {
   hatch: {
     worldLabel: "选择世界包",
     worldTitle: "先选一只陪你",
-    worldSub: "从八个世界挑一位初遇伙伴。",
+    worldSub: "从九个世界挑一位初遇伙伴。",
     worldGroupOriginal: "原创世界",
     worldGroupGuest: "来访世界",
     worldCount: "{n} 位",
@@ -22,6 +22,7 @@ const ZH = {
     worldPokemon: "宝可世界",
     worldRoco: "洛克世界",
     worldJojo: "JOJO世界",
+    worldKimetsu: "鬼灭世界",
     worldTagOrigin: "暖阳、花地，和最初的三位伙伴",
     worldTagRainlamp: "雨夜、青瓦屋和一串暖灯",
     worldTagWindloom: "山脊上晒布，六种风色",
@@ -30,6 +31,7 @@ const ZH = {
     worldTagPokemon: "关都到神奥的老朋友，都在这里",
     worldTagRoco: "洛克王国的老朋友，都在这里",
     worldTagJojo: "八位 JOJO，跨过八个篇章",
+    worldTagKimetsu: "水柱富冈义勇，沉默里藏着温柔",
     worldShortOrigin: "暖阳、花地，和最初的三位伙伴",
     worldShortRainlamp: "雨夜、青瓦屋和一串暖灯",
     worldShortWindloom: "山脊上晒布，六种风色",
@@ -38,6 +40,7 @@ const ZH = {
     worldShortPokemon: "关都到神奥的老朋友，都在这里",
     worldShortRoco: "洛克王国的老朋友，都在这里",
     worldShortJojo: "八位 JOJO，跨过八个篇章",
+    worldShortKimetsu: "静水流深，沉默的剑士",
     switchLabel: "换世界",
     pickLabel: "挑一位伙伴",
     pickCount: "{n} 位初遇伙伴",
@@ -236,7 +239,7 @@ const EN: typeof ZH = {
   hatch: {
     worldLabel: "Choose a world pack",
     worldTitle: "Pick one to stay with you",
-    worldSub: "Choose a first friend from eight worlds.",
+    worldSub: "Choose a first friend from nine worlds.",
     worldGroupOriginal: "Originals",
     worldGroupGuest: "Guest worlds",
     worldCount: "{n} pals",
@@ -248,6 +251,7 @@ const EN: typeof ZH = {
     worldPokemon: "Poke World",
     worldRoco: "Roco World",
     worldJojo: "JOJO World",
+    worldKimetsu: "Demon Slayer World",
     worldTagOrigin: "Warm sun, flower beds and the first three friends",
     worldTagRainlamp: "Rainy night, tiled roofs and a string of warm lamps",
     worldTagWindloom: "Cloth on a ridge, six colours of wind",
@@ -256,6 +260,7 @@ const EN: typeof ZH = {
     worldTagPokemon: "Old friends from Kanto to Sinnoh, all here",
     worldTagRoco: "Old friends from Roco Kingdom, all here",
     worldTagJojo: "Eight JoJos, from Phantom Blood to JoJolion",
+    worldTagKimetsu: "Giyu Tomioka, a gentle heart behind the silence",
     worldShortOrigin: "Three first friends",
     worldShortRainlamp: "Lanterns in the rain",
     worldShortWindloom: "Cloth in six winds",
@@ -264,6 +269,7 @@ const EN: typeof ZH = {
     worldShortPokemon: "Friends, old and new",
     worldShortRoco: "Friends from Roco Kingdom",
     worldShortJojo: "Eight JoJos, eight sagas",
+    worldShortKimetsu: "Still water, a silent swordsman",
     switchLabel: "Switch",
     pickLabel: "Pick a partner",
     pickCount: "{n} first friends",
@@ -464,6 +470,7 @@ export function worldName(w: World, t: Ui["hatch"]): string {
   if (w === "windloom") return t.worldWindloom;
   if (w === "echoshore") return t.worldEchoshore;
   if (w === "yuzu") return t.worldYuzu;
+  if (w === "kimetsu") return t.worldKimetsu;
   if (w === "roco") return t.worldRoco;
   if (w === "jojo") return t.worldJojo;
   return t.worldPokemon;

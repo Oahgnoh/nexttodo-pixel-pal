@@ -64,6 +64,7 @@ import {
   drawPortrait,
   drawShadow,
   preloadSprites,
+  spriteHeight,
   type Expr,
   type Stage
 } from "./sprites";
@@ -1101,7 +1102,8 @@ function hitPet(pt: { x: number; y: number }): boolean {
   if (!S.pet) return false;
   const N = STAGE_N[S.stage];
   const half = N * 0.6; // bounding box widened by 20%
-  const top = 80 - N * 1.06 - S.lift;
+  const tall = S.pet.species === "giyu" ? spriteHeight(S.pet.species, S.stage) : 0;
+  const top = 80 - Math.max(N * 1.06, tall) - S.lift;
   const bottom = 84;
   return pt.x >= S.petX - half && pt.x <= S.petX + half && pt.y >= top && pt.y <= bottom;
 }
@@ -1287,6 +1289,7 @@ function worldShortTag(w: World): string {
   if (w === "windloom") return T.hatch.worldShortWindloom;
   if (w === "echoshore") return T.hatch.worldShortEchoshore;
   if (w === "yuzu") return T.hatch.worldShortYuzu;
+  if (w === "kimetsu") return T.hatch.worldShortKimetsu;
   if (w === "roco") return T.hatch.worldShortRoco;
   if (w === "jojo") return T.hatch.worldShortJojo;
   return T.hatch.worldShortPokemon;

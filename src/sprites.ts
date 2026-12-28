@@ -15,6 +15,8 @@ import { WINDLOOM_FAMILIES, WINDLOOM_SPRITES } from "./windloom-sprites";
 import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
 import { ECHOSHORE_FAMILIES, ECHOSHORE_SPRITES } from "./echoshore-sprites";
 import { YUZU_FAMILIES, YUZU_SPRITES } from "./yuzu-sprites";
+import { KIMETSU_FAMILIES, KIMETSU_SPRITES } from "./kimetsu-sprites";
+import { drawKimetsuBackdrop } from "./kimetsu-backdrop";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
 import { drawRocoBackdrop, preloadRocoBackdrop } from "./roco-backdrop-runtime";
 import { drawWindloomBackdrop, preloadWindloomBackdrop } from "./windloom-backdrop-runtime";
@@ -110,6 +112,8 @@ export const PAL: Record<Species, Pal> = {
   pipnut: { base: "#FFC748", shade: "#F48A39", outline: "#342842", belly: "#FFF1BD", cheek: "#FF8976" },
   nodkin: { base: "#C4E7F1", shade: "#596BA8", outline: "#342842", belly: "#FFFBEB", cheek: "#EF8D82" },
   foldlet: { base: "#5BBF99", shade: "#16736F", outline: "#342842", belly: "#FFF3CD", cheek: "#E95658" },
+  // Demon Slayer World: the Water Hashira's recovered frame; this palette feeds egg spots and typing.
+  giyu: { base: "#3E8DC1", shade: "#245E8E", outline: "#111A26", belly: "#EAF4FA", cheek: "#EBA59A" },
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -172,6 +176,10 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   for (const fam of YUZU_FAMILIES) {
     for (const st of ["1", "2", "3"] as const) list.push([fam, st, YUZU_SPRITES[fam][st]]);
   }
+  for (const fam of KIMETSU_FAMILIES) {
+    const frame = KIMETSU_SPRITES[fam]["1"];
+    if (frame) list.push([fam, "1", frame]);
+  }
   return list;
 }
 
@@ -232,6 +240,11 @@ function pokeImg(sp: Species, stage: Stage, sil: boolean): HTMLImageElement | nu
   if (!slot) return null;
   const img = sil ? slot.sil : slot.normal;
   return img.complete && img.naturalWidth ? img : null;
+}
+
+/** Natural pixel height of an embedded frame; taller single-form pals need a matching touch target. */
+export function spriteHeight(sp: Species, stage: Stage): number {
+  return pokeImg(sp, stage, false)?.naturalHeight || STAGE_N[stage];
 }
 
 const MARK_HEART = [".h.h.", "hhhhh", "hhhhh", ".hhh.", "..h.."];
@@ -851,6 +864,11 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   // The tide and flock share the stage clock, including its reduced-motion pose.
   if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part, t)) return;
   if (world === "yuzu" && drawYuzuBackdrop(ctx, part)) return;
+  // The Water Hashira's still-water courtyard follows the local light in six hand-placed palettes.
+  if (world === "kimetsu") {
+    drawKimetsuBackdrop(ctx, part);
+    return;
+  }
   // Roco companions arrive on the floating Starwhisper isles; ambient layers move over the plates.
   if (world === "roco" && drawRocoBackdrop(ctx, part, t)) return;
   // Poke World keeps the original meadow, now with its own layered hills, craft and ambient life.

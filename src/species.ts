@@ -9,11 +9,12 @@ import { WINDLOOM_FAMILIES } from "./windloom-sprites";
 import { ECHOSHORE_FAMILIES } from "./echoshore-sprites";
 import { YUZU_FAMILIES } from "./yuzu-sprites";
 import { JOJO_FAMILIES } from "./jojo-sprites";
+import { KIMETSU_FAMILIES } from "./kimetsu-sprites";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
 /** Hatch worlds. The four Poke families share one world since v2.21.0; older saves map through normalizeWorld(). */
-export type World = "origin" | "rainlamp" | "windloom" | "echoshore" | "yuzu" | "pokemon" | "roco" | "jojo";
+export type World = "origin" | "rainlamp" | "windloom" | "echoshore" | "yuzu" | "pokemon" | "roco" | "jojo" | "kimetsu";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type JojoId = (typeof JOJO_FAMILIES)[number];
@@ -21,8 +22,9 @@ export type RainId = (typeof RAINLAMP_FAMILIES)[number];
 export type WindloomId = (typeof WINDLOOM_FAMILIES)[number];
 export type EchoshoreId = (typeof ECHOSHORE_FAMILIES)[number];
 export type YuzuId = (typeof YUZU_FAMILIES)[number];
+export type KimetsuId = (typeof KIMETSU_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId | EchoshoreId | YuzuId;
+export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId | EchoshoreId | YuzuId | KimetsuId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -60,9 +62,9 @@ export interface SpeciesInfo {
 }
 
 // Original world packs always come before third-party packs.
-export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "echoshore", "yuzu", "pokemon", "roco", "jojo"];
+export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "echoshore", "yuzu", "pokemon", "roco", "jojo", "kimetsu"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...ECHOSHORE_FAMILIES, ...YUZU_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...ECHOSHORE_FAMILIES, ...YUZU_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES, ...KIMETSU_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
@@ -71,7 +73,8 @@ export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   yuzu: [...YUZU_FAMILIES],
   pokemon: [...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES],
   roco: [...ROCO_FAMILIES],
-  jojo: [...JOJO_FAMILIES]
+  jojo: [...JOJO_FAMILIES],
+  kimetsu: [...KIMETSU_FAMILIES]
 };
 
 /** The three first-meeting silhouettes shown on a world's cover and in the world picker.
@@ -84,7 +87,8 @@ export const WORLD_COVERS: Record<World, Species[]> = {
   yuzu: [...YUZU_FAMILIES],
   pokemon: ["bulba", "char", "squirtle"],
   roco: ["miao", "spark", "bubbl"],
-  jojo: ["jonathan", "joseph", "jotaro"]
+  jojo: ["jonathan", "joseph", "jotaro"],
+  kimetsu: [...KIMETSU_FAMILIES]
 };
 
 /** True for species backed by embedded sprite frames (all worlds, including the original home since v2.11.0). */
@@ -100,12 +104,13 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (RAINLAMP_FAMILIES as readonly string[]).includes(sp) ||
     (WINDLOOM_FAMILIES as readonly string[]).includes(sp) ||
     (ECHOSHORE_FAMILIES as readonly string[]).includes(sp) ||
-    (YUZU_FAMILIES as readonly string[]).includes(sp)
+    (YUZU_FAMILIES as readonly string[]).includes(sp) ||
+    (KIMETSU_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "echoshore" || v === "yuzu" || v === "pokemon" || v === "roco" || v === "jojo";
+  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "echoshore" || v === "yuzu" || v === "pokemon" || v === "roco" || v === "jojo" || v === "kimetsu";
 }
 
 /** v2.20 and earlier stored four separate Poke worlds. All map to the merged Poke World on read. */
@@ -3914,6 +3919,56 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         dizzy: ["Ugh... the bubbles are floating in front of my eyes...", "A little dizzy... let me sit quietly for a moment."],
         ok: ["Feeling good... we can set off.", "Good spirits. Let's do our best together today too."],
         max: ["Thank you for always staying with me. Whoever I am, this feeling is real.", "I want to find the answer that belongs to us—together with you."]
+      }
+    }
+  },
+  giyu: {
+    id: "giyu",
+    world: "kimetsu",
+    color: "#2E6FA3",
+    tag: { zh: "水柱", en: "Water" },
+    names: { zh: ["富冈义勇", "富冈义勇", "富冈义勇"], en: ["Giyu Tomioka", "Giyu Tomioka", "Giyu Tomioka"] },
+    evolvesAt: [],
+    intro: {
+      zh: "鬼杀队的水柱。外表冷淡寡言，内心却十分温柔；始终背负着同伴牺牲的愧疚，把守护藏在每一次沉默的行动里。",
+      en: "The Demon Slayer Corps' Water Hashira. Quiet and reserved, he hides a gentle heart and the guilt of fallen comrades behind every silent, protective act."
+    },
+    lines: {
+      zh: {
+        greet: ["……富冈义勇。水柱。请多指教。", "你好。……不用特意照顾我，我没事。"],
+        pat: ["……嗯。", "这样安静地待着，并不让人讨厌。", "……谢谢。只是，我还不习惯被人这般温柔对待。"],
+        dream: ["梦里又下起了雪……有人把生的机会留给了我。", "（低声）……我会带着你们的那一份，继续走下去。"],
+        lift: ["……有点高。不过，不讨厌。", "……我可以自己站稳的。"],
+        drop: ["……没事。我落地很稳。", "谢谢。……下次可以轻一点。"],
+        eat: ["……味道很好。谢谢。", "吃饱了。……又被你照顾了啊。", "还可以再来一点。……只是不想麻烦你。"],
+        play: ["……陪你练一会儿？水之呼吸，我算熟练。", "只是看着你笑，心情好像也平静下来了。", "……这样就好。不用做什么特别的事。"],
+        clean: ["……干净了。清爽了不少。", "嗯。……头发也束好了，谢谢。"],
+        hungry: ["……没事，我还能忍。", "肚子叫了？……抱歉，让你听见了。"],
+        bored: ["……我没关系。一个人待着，习惯了。", "若你闲下来……可以陪我说说话吗？哪怕只是说天气。"],
+        dirty: ["……沾到灰了。我自己处理就好。", "这样见人不太合适……能帮帮我吗？"],
+        evolve: ["力量增长了……但这不是为了得到谁的认可。", "我会变得更强。这一次，希望能护住身后的人。"],
+        level: ["又成长了一些。……还不够。", "更强了一点。希望这份力量能派上用场。"],
+        dizzy: ["……失礼了，让我靠一会儿。", "眼前有些晃……抱歉，给你添麻烦了。"],
+        ok: ["……状态没问题。", "已经准备好了。随时可以出发。"],
+        max: ["谢谢你一直陪着我。……我不会再一个人站在雪里了。", "水柱之名，曾重得让我不敢抬头。现在，我想为身边仍在的人，好好活下去。"]
+      },
+      en: {
+        greet: ["...Giyu Tomioka. Water Hashira. A pleasure.", "Hello. ...Don't trouble yourself over me. I'm fine."],
+        pat: ["...Mm.", "Sitting quietly like this... isn't unpleasant.", "...Thank you. I'm still not used to being treated so gently."],
+        dream: ["Snow in my dream again... Someone gave me their chance to live.", "(murmuring) ...I'll carry the part you couldn't, and keep walking."],
+        lift: ["...A little high. Not unpleasant, though.", "...I could have stood on my own."],
+        drop: ["...I'm fine. A steady landing.", "Thank you. ...A little gentler next time, perhaps."],
+        eat: ["...It tastes good. Thank you.", "I'm full. ...You've looked after me again.", "I could have a little more. ...I just don't want to be a bother."],
+        play: ["...Shall I train with you for a while? I'm quite practiced in Water Breathing.", "Just watching you smile quiets something in me.", "...This is enough. Nothing special needs to happen."],
+        clean: ["...Clean now. It feels fresh.", "Mm. ...My hair is tied back properly too. Thank you."],
+        hungry: ["...It's all right. I can bear with it.", "Did my stomach growl? ...Sorry you heard that."],
+        bored: ["...I'm all right. I'm used to being alone.", "If you're free... would you talk with me? About the weather is enough."],
+        dirty: ["...I got some dust on me. I can deal with it myself.", "I shouldn't be seen like this... could you help me?"],
+        evolve: ["I've grown stronger... not to earn anyone's praise, though.", "I'll get stronger. This time, I want to protect those behind me."],
+        level: ["A little more growth. ...Still not enough.", "A little stronger. I hope this strength can be of use."],
+        dizzy: ["...Pardon me. Let me steady myself for a moment.", "My head is spinning a little... Sorry for the trouble."],
+        ok: ["...I'm in good shape.", "I'm ready. We can leave whenever you are."],
+        max: ["Thank you for staying by my side. ...I won't have to stand alone in the snow anymore.", "The name Water Hashira once felt too heavy to look up under. Now, I want to live on for those still beside me."]
       }
     }
   }
