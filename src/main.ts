@@ -29,7 +29,6 @@ import {
   litCount,
   markGraduated,
   markMet,
-  nextEvolution,
   performCare,
   readSnapshot,
   saveSettings,
@@ -52,7 +51,7 @@ import {
 } from "./core";
 import { scheduleCards } from "./cards";
 import { fmt, stageLabel, ui, worldName, type Lang } from "./i18n";
-import { buildJourney } from "./journey";
+import { buildJourney, nextHomeMilestone } from "./journey";
 import { cancelTodayReminder, syncReminders } from "./reminders";
 import { playSound, setSoundEnabled, unlockAudio } from "./sound";
 import { SPECIES, SPECIES_IDS, WORLD_COVERS, WORLDS, speciesIdsForHatch, speciesIdsForWorld, speciesName, type Species, type World } from "./species";
@@ -1240,11 +1239,11 @@ function updateHUD(now: number) {
   setSegs(xpBar, fill);
   if (xpBar.getAttribute("aria-valuenow") !== String(fill)) xpBar.setAttribute("aria-valuenow", String(fill));
   setText(xpValue, S.level >= MAX_LEVEL ? `${S.totalXp} / ${S.totalXp}` : `${S.totalXp} / ${t1}`);
-  if (S.level >= MAX_LEVEL) {
+  const node = nextHomeMilestone(pet.species, S.level);
+  if (node === null) {
     setText(xpHint, T.home.hintFull);
   } else {
-    const node = nextEvolution(pet.species, S.stage)?.atLevel ?? MAX_LEVEL;
-    const needTasks = Math.max(1, Math.ceil((threshold(node) - S.totalXp) / 10));
+    const needTasks = Math.max(1, Math.ceil((threshold(node) - S.totalXp) / TASK_XP));
     setText(xpHint, fmt(T.home.hint, { n: needTasks, lv: node }));
   }
 

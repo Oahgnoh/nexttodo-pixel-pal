@@ -13,10 +13,15 @@ try {
   const core = await server.ssrLoadModule("/src/core.ts");
   const { SPECIES, SPECIES_IDS, speciesIdsForWorld, speciesName } = await server.ssrLoadModule("/src/species.ts");
   const { fmt, ui, worldName } = await server.ssrLoadModule("/src/i18n.ts");
-  const { buildJourney } = await server.ssrLoadModule("/src/journey.ts");
+  const { buildJourney, nextHomeMilestone } = await server.ssrLoadModule("/src/journey.ts");
 
   // Every species, in both languages: generated names follow the displayed form and language.
   for (const id of SPECIES_IDS) {
+    assert.deepEqual(
+      [1, 4, 5, 11, 12].map((lv) => nextHomeMilestone(id, lv)),
+      [5, 5, 12, 12, null],
+      `${id}: home targets Lv.5, then Lv.12, then shows max level even without evolutions`
+    );
     for (const lang of ["zh", "en"]) {
       for (const stage of [1, 2, 3]) {
         const generated = { species: id, name: "stale stored name", nameMode: "default" };

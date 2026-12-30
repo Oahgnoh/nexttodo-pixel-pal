@@ -12,6 +12,14 @@ export interface JourneyStop {
   kind: "meeting" | "evolve" | "dex" | "graduate";
 }
 
+/** Single-form pals still have a Dex milestone before graduation. */
+export function nextHomeMilestone(sp: Species, level: number): number | null {
+  if (level >= MAX_LEVEL) return null;
+  const evo = evolutionLevels(sp);
+  if (evo.length === 0 && level < MET_LEVEL) return MET_LEVEL;
+  return evo.find((lv) => lv > level) ?? MAX_LEVEL;
+}
+
 export function buildJourney(sp: Species, lang: Lang, worldLabel: string): JourneyStop[] {
   const t = ui(lang).home;
   const rows: JourneyStop[] = [
