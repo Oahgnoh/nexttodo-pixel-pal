@@ -1735,7 +1735,7 @@ async function renderDex() {
       item.title = (done ? speciesName(id, last, lang) + " · " : "") + (done ? (gold ? T.home.codexGrad : T.home.codexMet) : T.home.codexLocked);
       const cv = document.createElement("canvas");
       cv.setAttribute("aria-hidden", "true");
-      drawPortrait(cv, id, last, done ? { expr: "happy" } : { sil: true, expr: "happy" });
+      drawPortrait(cv, id, last, { sil: !done, expr: "normal" });
       if (!done) cv.classList.add("sil");
       const nm = document.createElement("span");
       nm.className = "cname";
@@ -1793,7 +1793,7 @@ function fillDexModal(species: Species, shownDate: string) {
     cell.className = "dex-stage";
     const cv = document.createElement("canvas");
     cv.setAttribute("aria-hidden", "true");
-    drawPortrait(cv, species, st, { expr: st === forms ? "happy" : "normal" });
+    drawPortrait(cv, species, st, { expr: "normal" });
     const stage = document.createElement("span");
     stage.className = "ds-stage";
     stage.textContent = stageLabel(T, forms, st);
