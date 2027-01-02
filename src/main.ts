@@ -50,6 +50,7 @@ import {
   type Snapshot
 } from "./core";
 import { scheduleCards } from "./cards";
+import { preloadChainsawBackdrop } from "./chainsaw-backdrop";
 import { fmt, stageLabel, ui, worldName, type Lang } from "./i18n";
 import { buildJourney, nextHomeMilestone } from "./journey";
 import { cancelTodayReminder, syncReminders } from "./reminders";
@@ -2416,7 +2417,7 @@ async function boot() {
   if (booting) return;
   booting = true;
   try {
-    await preloadSprites();
+    await Promise.all([preloadSprites(), preloadChainsawBackdrop()]);
     const now = Date.now();
     T = ui(lang);
     let result: OpenResult;

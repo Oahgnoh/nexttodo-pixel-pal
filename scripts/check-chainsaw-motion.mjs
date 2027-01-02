@@ -1,74 +1,81 @@
-// Regression check for the Chainsaw Man street clock. The renderer receives
-// milliseconds, so ambient motion must progress at a calm, seconds-based pace.
+// Run the actual stage renderer against the inlined assets, without a browser or a timer.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import { createServer } from "vite";
 
-const sourcePath = fileURLToPath(new URL("../src/chainsaw-backdrop.ts", import.meta.url));
-const source = await readFile(sourcePath, "utf8");
-const output = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { drawChainsawBackdrop } = await import(`data:text/javascript;base64,${Buffer.from(output).toString("base64")}`);
+const root = fileURLToPath(new URL("..", import.meta.url));
+const server = await createServer({ configFile: false, root, server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
+const parts = ["dawn", "morning", "afternoon", "dusk", "twilight", "night"];
+const images = [];
 
-function renderNightOrMorning(part, t) {
-  const rects = [];
-  const alphas = [];
-  const ctx = {
-    imageSmoothingEnabled: true,
-    fillStyle: "#000000",
-    globalAlpha: 1,
-    save() {
-      alphas.push(this.globalAlpha);
-    },
-    restore() {
-      this.globalAlpha = alphas.pop() ?? 1;
-    },
-    fillRect(x, y, w, h) {
-      rects.push({ x, y, w, h, color: this.fillStyle, alpha: this.globalAlpha });
-    },
+// Control when a sheet finishes loading, including loads that finish out of order.
+class TestImage {
+  complete = false;
+  constructor() { images.push(this); }
+  async decode() {
+    const data = Buffer.from(this.src.split(",")[1], "base64");
+    if (this.src.startsWith("data:image/png;")) {
+      this.naturalWidth = data.readUInt32BE(16);
+      this.naturalHeight = data.readUInt32BE(20);
+    } else {
+      assert.equal(data.toString("ascii", 8, 16), "WEBPVP8L", "use lossless WebP");
+      const size = data.readUInt32LE(21);
+      this.naturalWidth = (size & 0x3fff) + 1;
+      this.naturalHeight = ((size >>> 14) & 0x3fff) + 1;
+    }
+    this.complete = true;
+  }
+}
+
+try {
+  globalThis.Image = TestImage;
+  const { drawChainsawBackdrop, preloadChainsawBackdrop, releaseChainsawMotion } = await server.ssrLoadModule("/src/chainsaw-backdrop.ts");
+  const render = (part, ms) => {
+    const draws = [];
+    const ctx = { imageSmoothingEnabled: true, drawImage: (image, ...rect) => draws.push({ image, rect }) };
+    assert.equal(drawChainsawBackdrop(ctx, part, ms), true);
+    assert.equal(ctx.imageSmoothingEnabled, false);
+    assert.equal(draws[0].image, images[0]);
+    assert.deepEqual(draws[0].rect, [0, parts.indexOf(part) * 100, 160, 100, 0, 0, 160, 100]);
+    return draws.slice(1);
   };
-  drawChainsawBackdrop(ctx, part, t);
-  return rects;
+  await preloadChainsawBackdrop();
+  for (const part of parts) assert.deepEqual(render(part, 0), []);
+  assert.equal(images.length, 1, "reduced motion must not load a film");
+
+  for (const part of parts) {
+    assert.deepEqual(render(part, 1250), [], "show the correct still during load");
+    const film = images.at(-1);
+    const bytes = await readFile(new URL(`../src/chainsaw-street/${part}.webp`, import.meta.url));
+    assert.ok(film.src === `data:image/webp;base64,${bytes.toString("base64")}`, `wrong film for ${part}`);
+    await film.decode();
+    for (let i = 0; i < 200; i++) {
+      for (const ms of [i * 50 + 1, i * 50 + 49.9, 10000 + i * 50]) {
+        const draws = render(part, ms);
+        assert.equal(draws.length, 1);
+        assert.equal(draws[0].image, film);
+        assert.deepEqual(draws[0].rect, [(i % 10) * 160, Math.floor(i / 10) * 100, 160, 100, 0, 0, 160, 100]);
+      }
+    }
+    assert.deepEqual(render(part, 0), [], "switching to reduced motion must clear the animation");
+  }
+  assert.equal(images.length, 7, "one sheet per part, not one per frame");
+  render("dusk", 1200);
+  const late = images.at(-1);
+  assert.deepEqual(render("night", 1210), []);
+  await late.decode();
+  assert.deepEqual(render("night", 1220), [], "late dusk sheet must not bleed into night");
+  const failed = images.at(-1);
+  failed.complete = true;
+  failed.naturalWidth = 0;
+  assert.deepEqual(render("night", 1230), [], "failed load keeps the still");
+  assert.equal(images.at(-1), failed, "do not retry on every frame");
+  releaseChainsawMotion();
+  render("night", 1240);
+  assert.notEqual(images.at(-1), failed, "re-entering the world can load a fresh sheet");
+  console.log("After Hours passed: six stills, 1,200 frames, 50 ms pacing, 10 s wrap, reduced motion and late/failed loads.");
+} finally {
+  delete globalThis.Image;
+  await server.close();
 }
-
-function cloudLeftEdge(t, minY, maxY) {
-  const white = renderNightOrMorning("morning", t)
-    .filter((r) => r.color === "#FFFFFF" && r.y >= minY && r.y <= maxY);
-  return Math.min(...white.map((r) => r.x));
-}
-
-const cloudA = (t) => cloudLeftEdge(t, 20, 34);
-const cloudB = (t) => cloudLeftEdge(t, 35, 43);
-const leftA = cloudA(0);
-const leftB = cloudB(0);
-assert.equal(cloudA(60000) - leftA, 96, "upper cloud should drift 96 native pixels in 60 seconds");
-assert.equal(cloudB(60000) - leftB, 54, "lower cloud should drift 54 native pixels in 60 seconds");
-assert.equal(cloudA(118750), leftA, "upper cloud should keep its slow 118.75-second loop");
-assert.equal(cloudB(233334), leftB, "lower cloud should keep its slow 233.33-second loop");
-
-const starPattern = (t) => renderNightOrMorning("night", t)
-  .filter((r) => r.color === "#D7DEF2")
-  .map((r) => (r.w === 2 ? 1 : 0))
-  .join("");
-const starsAtOneSecond = starPattern(1000);
-assert.ok(starsAtOneSecond.includes("1"), "one second after start, some stars should be twinkling");
-for (let t = 1000; t <= 1020; t++) {
-  assert.equal(starPattern(t), starsAtOneSecond, `star twinkle must stay calm at t=${t}ms`);
-}
-
-const glowProfile = (t) => renderNightOrMorning("night", t)
-  .filter((r) => r.color === "#FFD37A")
-  .map((r) => r.alpha);
-const glowAtOneSecond = glowProfile(1000);
-assert.ok(glowAtOneSecond.length > 0, "night street lamps should keep their glow");
-for (let t = 1000; t <= 1080; t += 16) {
-  const next = glowProfile(t);
-  assert.equal(next.length, glowAtOneSecond.length);
-  next.forEach((alpha, i) => {
-    assert.ok(Math.abs(alpha - glowAtOneSecond[i]) < 0.01, `lamp glow must change gently at t=${t}ms`);
-  });
-}
-
-console.log("Chainsaw Man street clock passed: clouds drift at 1.6 and 0.9 px/s, stars and lamps stay calm.");

@@ -17,7 +17,7 @@ import { ECHOSHORE_FAMILIES, ECHOSHORE_SPRITES } from "./echoshore-sprites";
 import { YUZU_FAMILIES, YUZU_SPRITES } from "./yuzu-sprites";
 import { KIMETSU_FAMILIES, KIMETSU_SPRITES } from "./kimetsu-sprites";
 import { CHAINSAW_FAMILIES, CHAINSAW_SPRITES } from "./chainsaw-sprites";
-import { drawChainsawBackdrop } from "./chainsaw-backdrop";
+import { drawChainsawBackdrop, releaseChainsawMotion } from "./chainsaw-backdrop";
 import kimetsuAtlasUrl from "./kimetsu-backdrop.png?inline";
 import { drawKimetsuMotion } from "./kimetsu-motion";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
@@ -893,14 +893,15 @@ function drawMoon(ctx: Ctx, col: string) {
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
 export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
+  // Drop the large animation sheet when a new companion comes from another world.
+  if (world !== "chainsaw") releaseChainsawMotion();
+  else if (drawChainsawBackdrop(ctx, part, t)) return;
   // The First Home layers the creek and kettle house over a moving sky.
   if (world === "origin" && drawOriginBackdrop(ctx, part, t)) return;
   // Windloom companions bring the sun-warmed dye terrace, its turning mill and hanging cloth.
   if (world === "windloom" && drawWindloomBackdrop(ctx, part, t)) return;
   // JOJO companions bring the Golden Wind canal; plates and FX layers run on the shared stage clock.
   if (world === "jojo" && drawJojoBackdrop(ctx, part, t)) return;
-  // Chainsaw companions arrive on a quiet city lane that keeps six local light palettes.
-  if (world === "chainsaw" && drawChainsawBackdrop(ctx, part, t)) return;
   // The tide and flock share the stage clock, including its reduced-motion pose.
   if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part, t)) return;
   if (world === "yuzu" && drawYuzuBackdrop(ctx, part)) return;
