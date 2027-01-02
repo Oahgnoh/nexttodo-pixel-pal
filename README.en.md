@@ -6,6 +6,7 @@
 
 ## How to use
 
+- **Smaller download · v2.56.1**: After Hours now draws the train, birds and puddle reflections in layers. All six scenes keep their original artwork, 20 fps and 10-second loop. No need to hatch again. Saves and permissions are unchanged.
 - **Swipe right on phones · v2.56.0**: On supported versions of NextTodo, swipe right in the den or on the hatch screen to open the sidebar. You can still drag your pal on the canvas. The gesture stays off in the name field, growth archive, dex and dialogs. Older versions of NextTodo work as before.
 - **Chainsaw Man World · v2.55.0 — After Hours**: The rain has stopped, but the bakery lights are still on. A train rolls past and red signals ripple in the puddles. Across the street, a sealed red door stays shut. All ten companions get the new backdrop automatically, with no need to hatch again. Names, progress and dex entries stay intact.
 - **Chainsaw Man World · v2.54.0**: Rewrote the ten companions' introductions and their six-part greetings, care replies, interactions, dreams and max-level dialogue so Denji, Power, Makima, Aki and the rest sound more like themselves. Fixed Katana Man being written as a wandering swordsman or blade fiend, along with Himeno's eyepatch and sacrifice, Power's horns and dislike of baths, and the position of Denji's cord. Kobeni's new tag is “Rookie”, Katana Man's is “Blade” and Makima's is “Boss”. Each companion now replies in character when you finish a task. Existing pals, progress, single-form rules and saves are unchanged.

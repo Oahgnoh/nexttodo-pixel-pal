@@ -1,19 +1,15 @@
-/** 四课下班路 / After Hours. Each transparent frame is relative to its own still,
- * not the previous frame, so the stage can skip frames or resume at any time. */
+/** 四课下班路 / After Hours. Keep the original still available even if the
+ * embedded browser disallows reading pixels from an offscreen canvas. */
 import type { DayPart } from "./core";
 import stillsUrl from "./chainsaw-street/stills.png?inline";
-import dawn from "./chainsaw-street/dawn.webp?inline";
-import morning from "./chainsaw-street/morning.webp?inline";
-import afternoon from "./chainsaw-street/afternoon.webp?inline";
-import dusk from "./chainsaw-street/dusk.webp?inline";
-import twilight from "./chainsaw-street/twilight.webp?inline";
-import night from "./chainsaw-street/night.webp?inline";
+import layersUrl from "./chainsaw-street/layers.png?inline";
+import { createStreetRenderer, FRAMES, LAYER_HEIGHT } from "./chainsaw-motion";
 
 const ROW: Record<DayPart, number> = { dawn: 0, morning: 1, afternoon: 2, dusk: 3, twilight: 4, night: 5 };
-const FILM: Record<DayPart, string> = { dawn, morning, afternoon, dusk, twilight, night };
-const W = 160, H = 100, COLUMNS = 10, FRAMES = 200, FRAME_MS = 50;
+const W = 160, H = 100, FRAME_MS = 50;
 let stills: HTMLImageElement | undefined;
-let motion: { part: DayPart; image: HTMLImageElement } | undefined;
+let motion: { frame: ImageData; render: ReturnType<typeof createStreetRenderer> } | undefined;
+let pending: HTMLImageElement | undefined;
 
 /** Only the home page needs the strip; the tray and task panels share the sprite loader. */
 export async function preloadChainsawBackdrop(): Promise<void> {
@@ -29,30 +25,44 @@ export async function preloadChainsawBackdrop(): Promise<void> {
 }
 
 export function releaseChainsawMotion(): void {
+  pending = undefined;
   motion = undefined;
+}
+
+async function prepareMotion(strip: HTMLImageElement) {
+  const image = new Image();
+  pending = image;
+  image.src = layersUrl;
+  try {
+    await image.decode();
+    if (pending !== image || image.naturalWidth !== W || image.naturalHeight !== LAYER_HEIGHT) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = LAYER_HEIGHT;
+    const c = canvas.getContext("2d", { willReadFrequently: true });
+    if (!c) return;
+    c.drawImage(strip, 0, 0);
+    const plates = c.getImageData(0, 0, W, 6 * H);
+    c.drawImage(image, 0, 0);
+    const layers = c.getImageData(0, 0, W, LAYER_HEIGHT);
+    const frame = c.createImageData(W, H);
+    motion = { frame, render: createStreetRenderer(plates.data, layers.data, frame.data) };
+    pending = undefined;
+  } catch {
+    // Keep the still, and don't retry every tick. Re-entering resets the loader.
+  }
 }
 
 export function drawChainsawBackdrop(ctx: CanvasRenderingContext2D, part: DayPart, ms: number): boolean {
   if (!stills) return false;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(stills, 0, ROW[part] * H, W, H, 0, 0, W, H);
-  if (ms <= 0) {
-    releaseChainsawMotion();
-    return true;
-  }
-
-  // Retain only the current sheet. During a change of light, draw the new still
-  // immediately; a late or failed load must never paint a different day part.
-  if (motion?.part !== part) {
-    const image = new Image();
-    image.decoding = "async";
-    image.src = FILM[part];
-    motion = { part, image };
-  }
-  const { image } = motion;
-  if (image.complete && image.naturalWidth === W * COLUMNS && image.naturalHeight === H * FRAMES / COLUMNS) {
-    const frame = Math.floor(ms / FRAME_MS) % FRAMES;
-    ctx.drawImage(image, (frame % COLUMNS) * W, Math.floor(frame / COLUMNS) * H, W, H, 0, 0, W, H);
+  if (ms <= 0) releaseChainsawMotion();
+  else if (!motion && !pending) void prepareMotion(stills);
+  if (motion) {
+    motion.render(ROW[part], Math.floor(ms / FRAME_MS) % FRAMES);
+    ctx.putImageData(motion.frame, 0, 0);
+  } else {
+    ctx.drawImage(stills, 0, ROW[part] * H, W, H, 0, 0, W, H);
   }
   return true;
 }

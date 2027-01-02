@@ -893,7 +893,7 @@ function drawMoon(ctx: Ctx, col: string) {
 
 /** Draws the 160×100 backdrop for a day part. `unlock` adds the fully-grown scene detail of that species. */
 export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species | null, world: World | null = null) {
-  // Drop the large animation sheet when a new companion comes from another world.
+  // Drop the street renderer when a new companion comes from another world.
   if (world !== "chainsaw") releaseChainsawMotion();
   else if (drawChainsawBackdrop(ctx, part, t)) return;
   // The First Home layers the creek and kettle house over a moving sky.

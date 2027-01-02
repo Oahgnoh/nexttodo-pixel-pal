@@ -20,6 +20,12 @@
 
 原创伙伴的属性标签统一为**单个汉字**，由 `scripts/check-species-tags.mjs` 在构建与检查前自动校验。核心数值与存档规则在 `src/core.ts`；内嵌像素帧及布景在 `src/*sprites.ts`、`src/*backdrop.ts`。
 
+### 四课下班路（v2.56.1）
+
+`src/chainsaw-street/stills.png` 是六张 160×100 的原画。`layers.png` 是不透明 RGB 数据图，不可调色、量化或缩放。前六段各 119 行：前 100 行记录移动物下方露出的原色（黑色复用静景），接下来的 19 行含电车、调色板和纸片姿态；最后 100 行的红通道是六时段共享的逐像素遮挡标记。位定义见 `src/chainsaw-motion.ts`。仅在启用动态效果且进入该世界后读取图层，按 50 ms 时钟从底图重绘，不能读取画布时使用静景。
+
+`node scripts/check-chainsaw-motion.mjs` 对比 v2.56.0 六时段的无损基准。每个摘要按 0–199 帧顺序串联 160×100 RGBA 字节；旧版参考帧由对应静景叠加旧 WebP 图集中 10 列 × 20 行的透明帧还原。不要用待测的新渲染器刷新基准。
+
 ### 插件卡片（v2.29.0）
 
 - 类型定义在 `node_modules/@nexttodo/plugin/types/api/types/Card.d.ts`；手写卡片在 `src/cards.ts`，卡片像素图在 `src/card-sprites.ts`，样式在根目录 `cards.css`（由 `plugin.json` 的 `cards.css` 字段引用，≤ 8 KB，只能出现宿主允许的选择器与属性，不写 `:host`、不引外链）。
