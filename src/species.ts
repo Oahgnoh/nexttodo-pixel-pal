@@ -45,6 +45,8 @@ export interface SpeciesLines {
   dirty: string[];
   evolve: string[];
   level: string[];
+  /** Optional short reply after the player finishes a task; the UI adds the completion count. */
+  task?: string[];
   dizzy: string[];
   ok: string[];
   max: string[];

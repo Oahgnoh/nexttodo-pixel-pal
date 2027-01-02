@@ -43,7 +43,7 @@ try {
     assert.equal(worldName("chainsaw", hatch), lang === "zh" ? "电锯人世界" : "Chainsaw Man World");
     for (const id of ["pipnut", "nodkin", "foldlet", ...speciesIdsForWorld("kimetsu"), ...speciesIdsForWorld("chainsaw")]) {
       const { time, ...events } = SPECIES[id].lines[lang];
-      assert.equal(Object.keys(events).length, 16);
+      assert.equal(Object.keys(events).length, SPECIES[id].lines[lang].task ? 17 : 16);
       assert.deepEqual(Object.keys(time).sort(), ["afternoon", "dawn", "dusk", "morning", "night", "twilight"]);
       for (const [event, lines] of Object.entries({ ...events, ...time })) {
         assert.ok(lines.length >= 2 && lines.every((line) => line.trim()), `${id} ${lang}: ${event} lines`);

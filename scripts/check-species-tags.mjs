@@ -8,7 +8,7 @@ const source = ["../src/species.ts", "../src/chainsaw-species.ts"]
   .join("\n");
 const tags = [...source.matchAll(/tag:\s*\{\s*zh:\s*"([^"]+)",\s*en:\s*"([^"]+)"\s*\}/g)];
 const problems = [];
-const twoGlyph = new Set(["波纹", "探知", "时停", "复原", "创生", "丝化", "回转", "剥取", "链锯", "支配", "退魔", "幽灵", "猎魔"]);
+const twoGlyph = new Set(["波纹", "探知", "时停", "复原", "创生", "丝化", "回转", "剥取", "链锯", "支配", "退魔", "幽灵", "猎魔", "上司", "新人", "公安", "刀刃"]);
 const breathing = new Set(["水之呼吸", "日之呼吸", "雷之呼吸", "兽之呼吸", "岩之呼吸", "风之呼吸", "霞之呼吸", "蛇之呼吸", "恋之呼吸", "音之呼吸", "炎之呼吸", "虫之呼吸"]);
 const special = new Map([["血鬼术·爆血", "Exploding Blood"]]);
 
