@@ -449,6 +449,7 @@ function enterStorageDown() {
     setHidden(viewHatch, true);
     setHidden(viewHome, true);
     setHidden(viewArchive, true);
+    syncSidebarSwipe();
     if (S.hatchSpecies) refreshHatchSelection();
   }
   S.storageDown = true;
@@ -1342,6 +1343,14 @@ function renderWorldButton() {
 
 let worldDialogOpen = false;
 
+// API 1.13+ handles the gesture outside inputs, horizontal scrollers and the draggable stage.
+// Use the visible layers, not the back handlers: a device back pops its handler before closing.
+function syncSidebarSwipe() {
+  const atRoot = !viewHome.hidden || !viewHatch.hidden;
+  const modalOpen = worldDialogOpen || !gradOverlay.hidden || !confirmOverlay.hidden || !dexOverlay.hidden;
+  nt.ui.sidebarSwipe?.(atRoot && !modalOpen);
+}
+
 function canPickWorld() {
   return S.view === "hatch" && !S.hatching && !S.storageDown;
 }
@@ -1349,6 +1358,7 @@ function canPickWorld() {
 async function openWorldDialog() {
   if (worldDialogOpen || !canPickWorld()) return;
   worldDialogOpen = true;
+  syncSidebarSwipe();
   hatchBtn.disabled = true;
   worldOpen.setAttribute("aria-expanded", "true");
   let focusTarget: HTMLElement = worldOpen;
@@ -1375,6 +1385,7 @@ async function openWorldDialog() {
     toast(T.notice.saveFailed);
   } finally {
     worldDialogOpen = false;
+    syncSidebarSwipe();
     worldOpen.setAttribute("aria-expanded", "false");
     if (canPickWorld()) {
       refreshHatchLabel();
@@ -1524,6 +1535,7 @@ function showHatch() {
   S.view = "hatch";
   window.scrollTo(0, 0);
   renderHatch();
+  syncSidebarSwipe();
 }
 
 function renderHomeTexts() {
@@ -1550,6 +1562,7 @@ function showHome() {
   setHidden(viewHatch, true);
   setHidden(viewArchive, true);
   setHidden(viewHome, false);
+  syncSidebarSwipe();
   renderHomeTexts();
   ensureSegs(xpBar);
   for (const row of statRows) ensureSegs(row.seg);
@@ -1582,6 +1595,7 @@ function dropModalBack() {
 }
 
 function pushModalBack(close: () => void, title: string) {
+  syncSidebarSwipe();
   dropModalBack();
   try {
     modalBackOff = nt.ui.onBack(() => {
@@ -1822,6 +1836,7 @@ function showDexModal(species: Species, day: string, shownDate: string) {
 function hideDexModal(restoreFocus = false) {
   dropModalBack();
   dexOverlay.hidden = true;
+  syncSidebarSwipe();
   const species = S.dexModalSpecies;
   S.dexModalSpecies = null;
   S.dexModalDay = "";
@@ -2021,6 +2036,7 @@ function showArchive() {
   setHidden(viewHome, true);
   setHidden(viewHatch, true);
   setHidden(viewArchive, false);
+  syncSidebarSwipe();
   setArchTab("current");
   void renderArchive();
   registerArchiveBack();
@@ -2063,6 +2079,7 @@ function showGraduationModal(species: Species) {
 function hideGraduationModal(restoreFocus = false) {
   dropModalBack();
   gradOverlay.hidden = true;
+  syncSidebarSwipe();
   S.gradSpecies = null;
   if (restoreFocus && S.view === "home") stage.focus({ preventScroll: true });
 }
@@ -2147,6 +2164,7 @@ function showNewPalConfirm() {
 function hideNewPalConfirm() {
   dropModalBack();
   confirmOverlay.hidden = true;
+  syncSidebarSwipe();
 }
 
 function closeNewPalConfirm() {

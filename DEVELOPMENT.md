@@ -16,6 +16,7 @@
 | `npm run dev` | 改了文件就重新打包，为 NextTodo 开发者模式提供页面 |
 | `npm run build` | 检查类型、属性标签与构建，打出 `dist/plugin.zip` |
 | `npm run check` | 检查插件包；加 `-- --strict` 时不合开发规范也算不过 |
+| `npm run check:swipe` | 构建后在 Chromium 模拟手机页面，检查右滑开关和旧版兼容。首次运行前执行 `npx playwright-core install chromium`，或把 `CHROMIUM_PATH` 指向已有浏览器。 |
 
 原创伙伴的属性标签统一为**单个汉字**，由 `scripts/check-species-tags.mjs` 在构建与检查前自动校验。核心数值与存档规则在 `src/core.ts`；内嵌像素帧及布景在 `src/*sprites.ts`、`src/*backdrop.ts`。
 
@@ -25,7 +26,7 @@
 - 发布的名字是 `pet` 和 `archive`；卡片标题是「名字 · 世界名」与「成长图鉴」，长度上限分别是 20、200、12、4 KB。数据全部来自 `readSnapshot`，不新增存档键、不改数值。
 - `scheduleCards()` 会去抖 300ms，先 `nt.cards.list()` 比较，只有内容变化才写，避免写限额和 data 事件回环。可见页面（`main.ts`、`panel-next.ts`、`panel-tray.ts`）与 `background.ts` 都会调用它；任务事件、`changed`、`context`、定时器都会触发更新。
 - 宿主里每个页面是 sandbox iframe（opaque origin），各页面不能直接互通，所以靠「每次写完自己比较」与 background 的定时检查同步。
-- 当前 SDK 1.7.0 的 `build` 会按 `plugin.json` 清单自动把 `cards.css` 拷进包，并生成 `dist/plugin.zip`；`npm run dev` 也不需要额外的打包脚本。
+- SDK 的 `build` 会按 `plugin.json` 清单自动把 `cards.css` 拷进包，并生成 `dist/plugin.zip`；`npm run dev` 也不需要额外的打包脚本。
 - README 只面向用户（`## 怎么用`、`## 设置`、`## 权限`、`## 常见问题`）；严格检查不允许 README 出现开发/安装/素材许可等给开发者看的二级标题和 `npm` 等命令，所以它们移到了本文件。两份 README 的版本记录要同步维护。
 
 ### 存档布局（v2.39.4）
@@ -43,11 +44,13 @@
 
 ## Development notes (English)
 
-Requires Node.js 22.12 or newer. `npm run build` runs the type check, the single-character species-tag check and `nexttodo-plugin build`; SDK 1.7.0's builder includes the manifest's `cards.css` and writes `dist/plugin.zip`. `npm run check -- --strict` must report that the package can be installed without rule findings. User-facing READMEs keep only usage, settings, permissions and FAQ; development, install and asset-licence notes live here.
+Requires Node.js 22.12 or newer. `npm run build` runs the type check, the single-character species-tag check and `nexttodo-plugin build`; the builder includes the manifest's `cards.css` and writes `dist/plugin.zip`. `npm run check -- --strict` must report that the package can be installed without rule findings. User-facing READMEs keep only usage, settings, permissions and FAQ; development, install and asset-licence notes live here.
+
+The SDK is 1.13.0, but the minimum API stays at 1.7. The main page calls `nt.ui.sidebarSwipe` only when available. After building, run `npm run check:swipe` with a mock host in Chromium (`npx playwright-core install chromium` or set `CHROMIUM_PATH`). The native drawer gesture itself needs a phone running NextTodo.
 
 ### Plugin cards
 
-`plugin.json` requires API 1.7 and names `cards.css`, which the SDK 1.7.0 builder includes automatically. `src/cards.ts` publishes `pet` and `archive` through `nt.cards`: the pal card carries a sanitised HTML layout with the current form's sprite (24/28/32px frames, rendered at 56px) plus `title`, `value`, `text` and `progress` fallbacks used by text-only views; the archive card is a standard card. All values come from `readSnapshot`; no save keys, growth numbers, backdrops or pages changed. Writes are debounced, compared against `nt.cards.list()` and sent only when something differs. Visible frames (home, Up next, tray) and the background schedule updates on data, task events, `changed`, context changes and a one-minute tick.
+`src/cards.ts` publishes `pet` and `archive` through `nt.cards`: the pal card carries a sanitised HTML layout with the current form's sprite (24/28/32px frames, rendered at 56px) plus `title`, `value`, `text` and `progress` fallbacks used by text-only views; the archive card is a standard card. All values come from `readSnapshot`; no save keys, growth numbers, backdrops or pages changed. Writes are debounced, compared against `nt.cards.list()` and sent only when something differs. Visible frames (home, Up next, tray) and the background schedule updates on data, task events, `changed`, context changes and a one-minute tick.
 
 ### Save layout (v2.39.4)
 

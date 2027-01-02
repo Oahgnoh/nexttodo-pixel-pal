@@ -6,10 +6,12 @@
     "dev": "nexttodo-plugin dev",
     "prebuild": "node scripts/check-species-tags.mjs",
     "build": "tsc && nexttodo-plugin build",
+    "check:swipe": "node scripts/check-sidebar-swipe.mjs",
     "check": "node scripts/check-species-tags.mjs && node scripts/check-evolutions.mjs && node scripts/check-names-journey.mjs && node scripts/check-storage-safety.mjs && node scripts/check-chainsaw-motion.mjs && nexttodo-plugin check"
   },
   "devDependencies": {
-    "@nexttodo/plugin": "^1.7.0",
+    "@nexttodo/plugin": "^1.13.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^6.0.3",
     "vite": "^8.3.5"
   }
