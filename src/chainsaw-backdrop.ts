@@ -55,6 +55,8 @@ function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 export function drawChainsawBackdrop(ctx: CanvasRenderingContext2D, part: DayPart, t: number): boolean {
   const c = STREET[part];
   ctx.imageSmoothingEnabled = false;
+  // The stage clock passes milliseconds; keep every ambient motion in seconds.
+  const seconds = t / 1000;
   const late = part === "dusk" || part === "twilight" || part === "night";
   const lit = part === "night" ? 0.8 : part === "twilight" ? 0.68 : part === "dusk" ? 0.55 : 0.14;
 
@@ -74,7 +76,7 @@ export function drawChainsawBackdrop(ctx: CanvasRenderingContext2D, part: DayPar
     if (part === "night") {
       const stars = [[17, 8], [35, 17], [51, 6], [74, 12], [96, 7], [111, 21], [147, 9], [61, 23], [89, 18], [25, 25]];
       for (let i = 0; i < stars.length; i++) {
-        const twinkle = t > 0 && Math.sin(t * 1.4 + i * 1.7) > 0.7 ? 2 : 1;
+        const twinkle = t > 0 && Math.sin(seconds * 1.4 + i * 1.7) > 0.7 ? 2 : 1;
         px(ctx, stars[i][0], stars[i][1], twinkle, twinkle, "#D7DEF2");
       }
     }
@@ -85,8 +87,8 @@ export function drawChainsawBackdrop(ctx: CanvasRenderingContext2D, part: DayPar
   }
 
   // Two thin clouds drifting at different speeds; t=0 keeps the reduced-motion still.
-  const driftA = ((part === "night" ? 11 : 25) + Math.floor((t * 1.6) % 190)) % 190;
-  const driftB = ((part === "night" ? 67 : 83) + Math.floor((t * 0.9) % 210)) % 210;
+  const driftA = ((part === "night" ? 11 : 25) + Math.floor((seconds * 1.6) % 190)) % 190;
+  const driftB = ((part === "night" ? 67 : 83) + Math.floor((seconds * 0.9) % 210)) % 210;
   const cloud = (x: number, y: number, w: number, h: number) => {
     px(ctx, x, y, w, h, c.cloud);
     px(ctx, x + 7, y - 3, w - 17, 3, c.cloud);
@@ -163,7 +165,7 @@ export function drawChainsawBackdrop(ctx: CanvasRenderingContext2D, part: DayPar
     px(ctx, x + 3, 45, 5, 3, lit ? c.lamp : c.trim);
     px(ctx, x - 2, 70, 6, 2, c.roof);
     if (late) {
-      const flicker = t > 0 ? 0.75 + 0.25 * Math.sin(t * 2.1 + i * 2.4) : 1;
+      const flicker = t > 0 ? 0.75 + 0.25 * Math.sin(seconds * 2.1 + i * 2.4) : 1;
       const alpha = String(0.12 + 0.1 * flicker);
       ctx.save();
       ctx.globalAlpha = Number(alpha);
