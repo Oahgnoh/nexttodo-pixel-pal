@@ -10,7 +10,7 @@ const ZH = {
   hatch: {
     worldLabel: "选择世界包",
     worldTitle: "先选一只陪你",
-    worldSub: "从九个世界挑一位初遇伙伴。",
+    worldSub: "从十个世界挑一位初遇伙伴。",
     worldGroupOriginal: "原创世界",
     worldGroupGuest: "来访世界",
     worldCount: "{n} 位",
@@ -23,6 +23,7 @@ const ZH = {
     worldRoco: "洛克世界",
     worldJojo: "JOJO世界",
     worldKimetsu: "鬼灭世界",
+    worldChainsaw: "电锯人世界",
     worldTagOrigin: "一把缺了盖的茶壶，第一次等人回家",
     worldTagRainlamp: "雨夜、青瓦屋和一串暖灯",
     worldTagWindloom: "山脊上晒布，六种风色",
@@ -32,6 +33,7 @@ const ZH = {
     worldTagRoco: "洛克王国的老朋友，都在这里",
     worldTagJojo: "八位 JOJO，跨过八个篇章",
     worldTagKimetsu: "炭治郎一行与九柱，相聚紫藤花下",
+    worldTagChainsaw: "东京街角，恶魔猎人与链锯犬的日常",
     worldShortOrigin: "溪边壶屋，第四杯留给你",
     worldShortRainlamp: "雨夜、青瓦屋和一串暖灯",
     worldShortWindloom: "山脊上晒布，六种风色",
@@ -41,6 +43,7 @@ const ZH = {
     worldShortRoco: "洛克王国的老朋友，都在这里",
     worldShortJojo: "八位 JOJO，跨过八个篇章",
     worldShortKimetsu: "十三位伙伴，各有想要守护的人",
+    worldShortChainsaw: "十位伙伴，在霓虹街角歇脚",
     switchLabel: "换世界",
     pickLabel: "挑一位伙伴",
     pickCount: "{n} 位初遇伙伴",
@@ -239,7 +242,7 @@ const EN: typeof ZH = {
   hatch: {
     worldLabel: "Choose a world pack",
     worldTitle: "Pick one to stay with you",
-    worldSub: "Choose a first friend from nine worlds.",
+    worldSub: "Choose a first friend from ten worlds.",
     worldGroupOriginal: "Originals",
     worldGroupGuest: "Guest worlds",
     worldCount: "{n} pals",
@@ -252,6 +255,7 @@ const EN: typeof ZH = {
     worldRoco: "Roco World",
     worldJojo: "JOJO World",
     worldKimetsu: "Demon Slayer World",
+    worldChainsaw: "Chainsaw Man World",
     worldTagOrigin: "A lidless kettle becomes a home by the creek",
     worldTagRainlamp: "Rainy night, tiled roofs and a string of warm lamps",
     worldTagWindloom: "Cloth on a ridge, six colours of wind",
@@ -261,6 +265,7 @@ const EN: typeof ZH = {
     worldTagRoco: "Old friends from Roco Kingdom, all here",
     worldTagJojo: "Eight JoJos, from Phantom Blood to JoJolion",
     worldTagKimetsu: "Tanjiro and friends meet the nine Hashira under the wisteria",
+    worldTagChainsaw: "Devil hunters and a little chainsaw pup on a Tokyo street",
     worldShortOrigin: "The fourth cup is yours",
     worldShortRainlamp: "Lanterns in the rain",
     worldShortWindloom: "Cloth in six winds",
@@ -270,6 +275,7 @@ const EN: typeof ZH = {
     worldShortRoco: "Friends from Roco Kingdom",
     worldShortJojo: "Eight JoJos, eight sagas",
     worldShortKimetsu: "Thirteen hearts, one promise",
+    worldShortChainsaw: "Ten pals on a lamp-lit lane",
     switchLabel: "Switch",
     pickLabel: "Pick a partner",
     pickCount: "{n} first friends",
@@ -473,6 +479,7 @@ export function worldName(w: World, t: Ui["hatch"]): string {
   if (w === "kimetsu") return t.worldKimetsu;
   if (w === "roco") return t.worldRoco;
   if (w === "jojo") return t.worldJojo;
+  if (w === "chainsaw") return t.worldChainsaw;
   return t.worldPokemon;
 }
 

@@ -16,6 +16,8 @@ import { JOJO_FAMILIES, JOJO_SPRITES } from "./jojo-sprites";
 import { ECHOSHORE_FAMILIES, ECHOSHORE_SPRITES } from "./echoshore-sprites";
 import { YUZU_FAMILIES, YUZU_SPRITES } from "./yuzu-sprites";
 import { KIMETSU_FAMILIES, KIMETSU_SPRITES } from "./kimetsu-sprites";
+import { CHAINSAW_FAMILIES, CHAINSAW_SPRITES } from "./chainsaw-sprites";
+import { drawChainsawBackdrop } from "./chainsaw-backdrop";
 import kimetsuAtlasUrl from "./kimetsu-backdrop.png?inline";
 import { drawKimetsuMotion } from "./kimetsu-motion";
 import { drawJojoBackdrop, preloadJojoBackdrop } from "./jojo-backdrop-runtime";
@@ -127,6 +129,17 @@ export const PAL: Record<Species, Pal> = {
   tengen: { base: "#C28E2B", shade: "#8F6418", outline: "#2A1C09", belly: "#FCF1C2", cheek: "#F3A192" },
   rengoku: { base: "#D2542E", shade: "#9C351C", outline: "#2D140C", belly: "#FFE6B0", cheek: "#F3A17D" },
   shinobu: { base: "#8E6EAE", shade: "#644685", outline: "#20172D", belly: "#F5EAF8", cheek: "#F0A7B5" },
+  // Chainsaw Man World: one recovered frame per companion; palettes feed egg spots and shared typing.
+  denji: { base: "#D9772B", shade: "#9B4B20", outline: "#2A1710", belly: "#F5E6D2", cheek: "#E99B75" },
+  pochita: { base: "#E26836", shade: "#A14122", outline: "#2B1510", belly: "#F5D3AE", cheek: "#EE946C" },
+  chainsaw: { base: "#C9483D", shade: "#822A29", outline: "#241315", belly: "#E4DED4", cheek: "#DA7A69" },
+  makima: { base: "#C9564B", shade: "#8E3736", outline: "#27181B", belly: "#F2DED0", cheek: "#E9A58B" },
+  aki: { base: "#4D5E8B", shade: "#303D60", outline: "#151A2B", belly: "#E9E3DD", cheek: "#DFA086" },
+  power: { base: "#D9BC69", shade: "#A1843F", outline: "#2B2317", belly: "#F6ECD3", cheek: "#EB9F88" },
+  himeno: { base: "#49638D", shade: "#2E415F", outline: "#151A29", belly: "#EDE5DB", cheek: "#E7A087" },
+  kobeni: { base: "#C97888", shade: "#8F4B5B", outline: "#28171E", belly: "#EFE3DC", cheek: "#F0A691" },
+  kishibe: { base: "#626A75", shade: "#3C4450", outline: "#15181E", belly: "#E5E1D8", cheek: "#D6A38C" },
+  katana: { base: "#8B8C92", shade: "#555A67", outline: "#1B1E26", belly: "#EEEBE4", cheek: "#D8A48F" },
 };
 
 /* ------------------------------------------------- embedded Pokémon frames */
@@ -194,6 +207,10 @@ function allPokeFrames(): [string, "1" | "2" | "3", PokeFrame][] {
   }
   for (const fam of KIMETSU_FAMILIES) {
     const frame = KIMETSU_SPRITES[fam]["1"];
+    if (frame) list.push([fam, "1", frame]);
+  }
+  for (const fam of CHAINSAW_FAMILIES) {
+    const frame = CHAINSAW_SPRITES[fam]["1"];
     if (frame) list.push([fam, "1", frame]);
   }
   return list;
@@ -882,6 +899,8 @@ export function drawBackdrop(ctx: Ctx, part: DayPart, t: number, unlock: Species
   if (world === "windloom" && drawWindloomBackdrop(ctx, part, t)) return;
   // JOJO companions bring the Golden Wind canal; plates and FX layers run on the shared stage clock.
   if (world === "jojo" && drawJojoBackdrop(ctx, part, t)) return;
+  // Chainsaw companions arrive on a quiet city lane that keeps six local light palettes.
+  if (world === "chainsaw" && drawChainsawBackdrop(ctx, part, t)) return;
   // The tide and flock share the stage clock, including its reduced-motion pose.
   if (world === "echoshore" && drawEchoshoreBackdrop(ctx, part, t)) return;
   if (world === "yuzu" && drawYuzuBackdrop(ctx, part)) return;

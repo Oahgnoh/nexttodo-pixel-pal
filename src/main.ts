@@ -1292,6 +1292,7 @@ function worldShortTag(w: World): string {
   if (w === "echoshore") return T.hatch.worldShortEchoshore;
   if (w === "yuzu") return T.hatch.worldShortYuzu;
   if (w === "kimetsu") return T.hatch.worldShortKimetsu;
+  if (w === "chainsaw") return T.hatch.worldShortChainsaw;
   if (w === "roco") return T.hatch.worldShortRoco;
   if (w === "jojo") return T.hatch.worldShortJojo;
   return T.hatch.worldShortPokemon;

@@ -10,11 +10,13 @@ import { ECHOSHORE_FAMILIES } from "./echoshore-sprites";
 import { YUZU_FAMILIES } from "./yuzu-sprites";
 import { JOJO_FAMILIES } from "./jojo-sprites";
 import { KIMETSU_FAMILIES } from "./kimetsu-sprites";
+import { CHAINSAW_FAMILIES } from "./chainsaw-sprites";
+import { CHAINSAW_SPECIES } from "./chainsaw-species";
 import type { DayPart } from "./core";
 
 /** A world is the set of companions that share one hatch pool; picked in the settings page. */
 /** Hatch worlds. The four Poke families share one world since v2.21.0; older saves map through normalizeWorld(). */
-export type World = "origin" | "rainlamp" | "windloom" | "echoshore" | "yuzu" | "pokemon" | "roco" | "jojo" | "kimetsu";
+export type World = "origin" | "rainlamp" | "windloom" | "echoshore" | "yuzu" | "pokemon" | "roco" | "jojo" | "kimetsu" | "chainsaw";
 export type PokeId = (typeof POKEMON_FAMILIES)[number] | (typeof POKEMON2_FAMILIES)[number] | (typeof POKEMON3_FAMILIES)[number] | (typeof POKEMON4_FAMILIES)[number];
 export type RocoId = (typeof ROCO_FAMILIES)[number];
 export type JojoId = (typeof JOJO_FAMILIES)[number];
@@ -23,8 +25,9 @@ export type WindloomId = (typeof WINDLOOM_FAMILIES)[number];
 export type EchoshoreId = (typeof ECHOSHORE_FAMILIES)[number];
 export type YuzuId = (typeof YUZU_FAMILIES)[number];
 export type KimetsuId = (typeof KIMETSU_FAMILIES)[number];
+export type ChainsawId = (typeof CHAINSAW_FAMILIES)[number];
 export type OriginId = "sprout" | "ember" | "aqua";
-export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId | EchoshoreId | YuzuId | KimetsuId;
+export type EmbeddedId = OriginId | PokeId | RocoId | JojoId | RainId | WindloomId | EchoshoreId | YuzuId | KimetsuId | ChainsawId;
 export type Species = OriginId | EmbeddedId;
 export type Lang = "zh" | "en";
 
@@ -62,9 +65,9 @@ export interface SpeciesInfo {
 }
 
 // Original world packs always come before third-party packs.
-export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "echoshore", "yuzu", "pokemon", "roco", "jojo", "kimetsu"];
+export const WORLDS: World[] = ["origin", "rainlamp", "windloom", "echoshore", "yuzu", "pokemon", "roco", "jojo", "kimetsu", "chainsaw"];
 export const ORIGIN_IDS: OriginId[] = ["sprout", "ember", "aqua"];
-export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...ECHOSHORE_FAMILIES, ...YUZU_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES, ...KIMETSU_FAMILIES];
+export const SPECIES_IDS: Species[] = [...ORIGIN_IDS, ...RAINLAMP_FAMILIES, ...WINDLOOM_FAMILIES, ...ECHOSHORE_FAMILIES, ...YUZU_FAMILIES, ...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES, ...ROCO_FAMILIES, ...JOJO_FAMILIES, ...KIMETSU_FAMILIES, ...CHAINSAW_FAMILIES];
 export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   origin: [...ORIGIN_IDS],
   rainlamp: [...RAINLAMP_FAMILIES],
@@ -74,7 +77,8 @@ export const SPECIES_IDS_BY_WORLD: Record<World, Species[]> = {
   pokemon: [...POKEMON_FAMILIES, ...POKEMON2_FAMILIES, ...POKEMON3_FAMILIES, ...POKEMON4_FAMILIES],
   roco: [...ROCO_FAMILIES],
   jojo: [...JOJO_FAMILIES],
-  kimetsu: [...KIMETSU_FAMILIES]
+  kimetsu: [...KIMETSU_FAMILIES],
+  chainsaw: [...CHAINSAW_FAMILIES]
 };
 
 /** The three first-meeting silhouettes shown on a world's cover and in the world picker.
@@ -88,7 +92,8 @@ export const WORLD_COVERS: Record<World, Species[]> = {
   pokemon: ["bulba", "char", "squirtle"],
   roco: ["miao", "spark", "bubbl"],
   jojo: ["jonathan", "joseph", "jotaro"],
-  kimetsu: ["giyu", "tanjiro", "nezuko"]
+  kimetsu: ["giyu", "tanjiro", "nezuko"],
+  chainsaw: ["denji", "pochita", "chainsaw"]
 };
 
 /** True for species backed by embedded sprite frames (all worlds, including the original home since v2.11.0). */
@@ -105,12 +110,13 @@ export function hasSpriteFrames(sp: Species): sp is EmbeddedId {
     (WINDLOOM_FAMILIES as readonly string[]).includes(sp) ||
     (ECHOSHORE_FAMILIES as readonly string[]).includes(sp) ||
     (YUZU_FAMILIES as readonly string[]).includes(sp) ||
-    (KIMETSU_FAMILIES as readonly string[]).includes(sp)
+    (KIMETSU_FAMILIES as readonly string[]).includes(sp) ||
+    (CHAINSAW_FAMILIES as readonly string[]).includes(sp)
   );
 }
 
 export function isWorld(v: unknown): v is World {
-  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "echoshore" || v === "yuzu" || v === "pokemon" || v === "roco" || v === "jojo" || v === "kimetsu";
+  return v === "origin" || v === "rainlamp" || v === "windloom" || v === "echoshore" || v === "yuzu" || v === "pokemon" || v === "roco" || v === "jojo" || v === "kimetsu" || v === "chainsaw";
 }
 
 /** v2.20 and earlier stored four separate Poke worlds. All map to the merged Poke World on read. */
@@ -4837,7 +4843,8 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
         }
       }
     }
-  }
+  },
+  ...CHAINSAW_SPECIES
 
 };
 

@@ -31,7 +31,7 @@ try {
     }
   }
 
-  const worldKeys = { origin: "worldOrigin", rainlamp: "worldRainlamp", windloom: "worldWindloom", echoshore: "worldEchoshore", yuzu: "worldYuzu", pokemon: "worldPokemon", roco: "worldRoco", jojo: "worldJojo", kimetsu: "worldKimetsu" };
+  const worldKeys = { origin: "worldOrigin", rainlamp: "worldRainlamp", windloom: "worldWindloom", echoshore: "worldEchoshore", yuzu: "worldYuzu", pokemon: "worldPokemon", roco: "worldRoco", jojo: "worldJojo", kimetsu: "worldKimetsu", chainsaw: "worldChainsaw" };
   assert.deepEqual(SPECIES.nezuko.tag, { zh: "血鬼术·爆血", en: "Exploding Blood" });
   assert.match(SPECIES.obanai.intro.en, /Serpent Hashira/);
   for (const lang of ["zh", "en"]) {
@@ -40,7 +40,8 @@ try {
     assert.equal(worldName("echoshore", hatch), lang === "zh" ? "回音屿" : "Echoshore");
     assert.equal(worldName("yuzu", hatch), lang === "zh" ? "柚汤谷" : "Yuzu Vale");
     assert.equal(worldName("kimetsu", hatch), lang === "zh" ? "鬼灭世界" : "Demon Slayer World");
-    for (const id of ["pipnut", "nodkin", "foldlet", ...speciesIdsForWorld("kimetsu")]) {
+    assert.equal(worldName("chainsaw", hatch), lang === "zh" ? "电锯人世界" : "Chainsaw Man World");
+    for (const id of ["pipnut", "nodkin", "foldlet", ...speciesIdsForWorld("kimetsu"), ...speciesIdsForWorld("chainsaw")]) {
       const { time, ...events } = SPECIES[id].lines[lang];
       assert.equal(Object.keys(events).length, 16);
       assert.deepEqual(Object.keys(time).sort(), ["afternoon", "dawn", "dusk", "morning", "night", "twilight"]);
@@ -89,7 +90,7 @@ try {
         assert.notEqual(rows[2].desc, t.journeyGradDesc);
       }
     }
-    assert.deepEqual(counts, { none: 23, once: 4, twice: 38 }, `all 65 species were checked in ${lang}`);
+    assert.deepEqual(counts, { none: 33, once: 4, twice: 38 }, `all 75 species were checked in ${lang}`);
   }
   assert.equal(ui("zh").home.journeyLit, "点亮图鉴");
   assert.equal(ui("en").home.journeyLit, "Light the Dex");
@@ -209,7 +210,7 @@ try {
   assert.deepEqual([snap.pet.name, snap.pet.nameMode], ["大耳帽兜", "default"], "old pending hatch localises after recovery");
   assert.equal((await core.readSnapshot(NOW + 1, "en")).snap.pet.name, "Big-Ear Bonnet");
 
-  console.log("Names and Growth journey passed: 65 species × 2 languages; 23/4/38 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
+  console.log("Names and Growth journey passed: 75 species × 2 languages; 33/4/38 timelines; default names follow form and language; custom names stay put; old pets, archives and pending hatches migrate on read.");
 } finally {
   await server.close();
 }

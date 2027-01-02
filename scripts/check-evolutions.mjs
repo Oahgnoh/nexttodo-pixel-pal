@@ -31,9 +31,11 @@ try {
   const jojo = ["jonathan", "joseph", "jotaro", "josuke", "giorno", "jolyne", "johnny", "gappy"];
   const kimetsu = ["giyu", "tanjiro", "nezuko", "zenitsu", "inosuke", "gyomei", "sanemi", "muichiro", "obanai", "mitsuri", "tengen", "rengoku", "shinobu"];
   const kimetsuCover = ["giyu", "tanjiro", "nezuko"];
-  const singleForm = ["abu", "dimo", ...jojo, ...kimetsu];
-  assert.equal(SPECIES_IDS.length, 65);
-  assert.deepEqual(SPECIES_IDS, [...legacyOriginals, ...echoshore, ...yuzu, ...legacyGuests, ...newcomers, ...newRoco, ...jojo, ...kimetsu], "companions keep their order");
+  const chainsaw = ["denji", "pochita", "chainsaw", "makima", "aki", "power", "himeno", "kobeni", "kishibe", "katana"];
+  const chainsawCover = ["denji", "pochita", "chainsaw"];
+  const singleForm = ["abu", "dimo", ...jojo, ...kimetsu, ...chainsaw];
+  assert.equal(SPECIES_IDS.length, 75);
+  assert.deepEqual(SPECIES_IDS, [...legacyOriginals, ...echoshore, ...yuzu, ...legacyGuests, ...newcomers, ...newRoco, ...jojo, ...kimetsu, ...chainsaw], "companions keep their order");
   assert.deepEqual(speciesIdsForWorld("yuzu"), yuzu, "Yuzu Vale hatch order");
   assert.deepEqual(WORLD_COVERS.yuzu, yuzu, "Yuzu Vale cover order");
   const { cardSprite } = await server.ssrLoadModule("/src/card-sprites.ts");
@@ -64,6 +66,20 @@ try {
   for (const id of kimetsu) {
     const png = Buffer.from(cardSprite(id, 1).split(",")[1], "base64");
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], kimetsuSizes[id], `${id}'s card uses the recovered frame`);
+  }
+  assert.deepEqual(speciesIdsForWorld("chainsaw"), chainsaw, "Chainsaw Man World dex order");
+  assert.deepEqual(speciesIdsForHatch("chainsaw"), chainsaw, "Chainsaw Man World hatch order");
+  assert.deepEqual(WORLD_COVERS.chainsaw, chainsawCover, "Chainsaw Man World cover order");
+  const chainsawSizes = {
+    denji: [19, 30], pochita: [23, 23], chainsaw: [26, 33], makima: [19, 29], aki: [18, 34],
+    power: [18, 33], himeno: [19, 29], kobeni: [18, 29], kishibe: [17, 29], katana: [31, 30]
+  };
+  for (const id of chainsaw) {
+    assert.equal(SPECIES[id].world, "chainsaw", `${id} belongs to Chainsaw Man World`);
+    for (const stage of [1, 2, 3]) {
+      const png = Buffer.from(cardSprite(id, stage).split(",")[1], "base64");
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], chainsawSizes[id], `${id}'s card keeps its recovered frame at stage ${stage}`);
+    }
   }
   for (const id of jojo) {
     assert.deepEqual(levels(id), [], `${id} has no evolution levels`);
@@ -242,7 +258,7 @@ try {
     });
   });
 
-  console.log("Evolution rules passed: 65 companions; all previous timelines unchanged; all thirteen Demon Slayer companions keep their single recovered form; 0/1/2-evolution timelines, cards and saves checked.");
+  console.log("Evolution rules passed: 75 companions; all previous timelines unchanged; all thirteen Demon Slayer and ten Chainsaw Man companions keep their single recovered form; 0/1/2-evolution timelines, cards and saves checked.");
 } finally {
   await server.close();
 }
